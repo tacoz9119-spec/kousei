@@ -764,6 +764,55 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
   :root .tab-tools-page{display:flex;justify-content:flex-end;align-items:center;min-height:32px;margin:-8px 0 8px}
   :root .tab-tools-page .tab-tools{margin-left:0}
 }
+/* ===== ボタンをなくす（1.53） =====
+   押すものは枠も塗りもない文字にする（Tebikae の設定メニューと同じ考え）。押せる範囲は32pxのまま。
+   ・操作の文字：墨色14px。ダイアログの決める操作は太字、削除などは赤の太字、「キャンセル」「閉じる」は薄い色
+   ・追加：「＋ 〜を追加」の文字。点線の枠はやめ、カードの下の行に置く
+   ・選ぶ部品：枠も塗りもない「文字＋⌄」
+   ・設定などのまとまった操作：枠で囲んだ一覧の行（行の区切りは線。別の画面が開く行には ›） */
+:root .btn{min-height:32px;padding:0 2px;border:0;border-radius:0;background:transparent;color:var(--accent-strong);font-size:14px;font-weight:400;gap:4px;box-shadow:none}
+:root .btn:hover{border-color:transparent;opacity:.7}
+:root .btn.primary,:root .btn.danger{background:transparent;border-color:transparent;font-weight:700}
+:root .btn.primary{color:var(--accent-strong)}
+:root .btn.danger{color:var(--danger)}
+:root .btn:disabled{opacity:.4}
+:root .btn svg{width:14px;height:14px}
+:root .modal-actions .btn:not(.primary):not(.danger),:root .btn.m-close{color:var(--fg2)}
+:root .modal-actions{gap:20px}
+:root .modal .phead{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:12px}
+:root .modal .phead .m-close{flex:none;margin-right:-2px}
+:root .add-dash,:root .add-dash.card-add,:root .add-dash.ch-add,:root .add-dash.ref-add{width:auto;min-height:32px;height:auto;padding:0 2px;border:0;border-radius:0;background:transparent;color:var(--accent-strong);font-size:14px;font-weight:400;justify-content:flex-start;gap:4px;flex:none;align-self:flex-start}
+:root .add-dash:hover{border-color:transparent;opacity:.7}
+:root .add-dash svg{width:14px;height:14px}
+:root .add-row,:root .cards .add-row{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px 24px}
+:root .ref-grid + .add-row{margin-top:12px}
+:root .sel,:root .bcard .sel,:root .unit-sel,:root .box-sel,:root .box-side .box-sel{-webkit-appearance:none;appearance:none;width:auto;max-width:100%;height:32px;min-height:0;padding:0 18px 0 2px;border:0;border-radius:0;background-color:transparent;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868c90' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 2px center;background-size:12px 12px;color:var(--fg);flex:none}
+:root .box-side .box-sel{align-self:flex-start}
+:root .sel:focus{outline:none;border:0}
+:root .sel:focus-visible{outline:2px solid var(--accent-weak);outline-offset:2px}
+:root .over-pill,:root .over-pill.short{background:transparent;padding:0;border-radius:0;font-size:12px;font-weight:700}
+:root .over-pill{color:var(--danger)}
+:root .over-pill.short{color:var(--short)}
+.plist{display:flex;flex-direction:column;width:100%;box-sizing:border-box;border:1px solid var(--line2);border-radius:10px;background:var(--surface);overflow:hidden}
+.prow{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:32px;box-sizing:border-box;margin:0;padding:6px 13px;border:0;background:transparent;color:var(--fg);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.prow + .prow::before,.prow + input + .prow::before,.sr + .prow::before{content:"";position:absolute;left:13px;right:0;top:0;border-top:1px solid var(--line)}
+.prow:hover{background:var(--sunken)}
+.prow svg{flex:none;width:14px;height:14px;color:var(--muted)}
+.prow .aux{flex:none;font-size:12px;color:var(--muted)}
+.prow.danger{color:var(--danger)}
+.prow.strong{font-weight:700;color:var(--accent-strong)}
+.prow .pr-t{display:flex;align-items:baseline;gap:10px;min-width:0}
+.prow .pr-t small{font-size:12px;color:var(--muted)}
+.kind-list .prow[aria-pressed="true"]{font-weight:700}
+.kind-list .prow[aria-pressed="true"] small{font-weight:400}
+.kind-list .prow svg{color:var(--accent-strong);width:16px;height:16px}
+:root .modal.settings .pgroup > h3{align-self:flex-start}
+/* 配色の切り替え（1.53）：Tebikae と同じく、枠で囲んで区切り線でつなぎ、選んだものは背景を薄い灰色にして太字 */
+:root .seg.boxed{display:flex;flex-direction:row;width:100%;height:32px;gap:0;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--surface)}
+:root .seg.boxed button{flex:1 1 auto;padding:0 10px;border:0;border-left:1px solid var(--line);border-bottom:0;background:transparent;color:var(--fg2);font-weight:400}
+:root .seg.boxed button:first-child{border-left:0}
+:root .seg.boxed button[aria-pressed="true"]{background:var(--sunken);color:var(--fg);font-weight:700}
+:root .seg.boxed button[aria-pressed="true"],:root .seg.boxed button[aria-pressed="true"] + button{border-left-color:transparent}
 /* 作品の画面のアイコン（1.51）：絵と絵のあいだを、どの端末でも16pxにそろえる。アイコンの枠は32pxのまま。
    絵の幅がアイコンごとに少し違うため、測った値で左の余白を打ち消す（検索→戻す・戻す→やり直す・やり直す→以前の版・以前の版→PDF出力） */
 :root .hd-icons{display:inline-flex;align-items:center;flex:none}
@@ -821,7 +870,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .modal.settings{max-width:600px;padding:20px;gap:16px;border-radius:14px;margin-top:-16px}
 :root .modal.settings:focus{outline:none}
 :root .modal.settings .phead{display:flex;justify-content:space-between;align-items:center;gap:12px}
-:root .modal.settings .pgroup{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+:root .modal.settings .pgroup{display:flex;flex-direction:column;align-items:stretch;gap:10px}
 :root .modal.settings h3{margin:0;font-size:14px;font-weight:700;line-height:1.6;color:var(--fg)}
 :root .modal.settings .pbtns{display:flex;flex-wrap:wrap;gap:10px}
 :root .modal.settings .small{margin:0;font-size:12px;line-height:1.6;color:var(--muted)}
@@ -838,7 +887,14 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 }
 .sync-form{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .sf-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.sync-form .in{width:260px;max-width:100%}
+.sf-row{width:100%}
+.sf-row .in{flex:1 1 auto;width:100%;max-width:none}
+.sync-form{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.sync-form .linkish{align-self:flex-start}
+.sync-row{cursor:default}
+.sync-row:hover{background:transparent}
+.sync-mail{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sync-form .in{width:100%;max-width:none}
 .sync-who{font-size:14px;color:var(--fg2);flex-basis:100%}
 .linkish{background:none;border:0;padding:0;color:var(--accent);font-size:13px;text-decoration:underline;min-height:0}
 </style>
@@ -857,7 +913,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.52';
+var VERSION = '1.53';
 var KINDS = {
   single:{label:'単発脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -921,6 +977,9 @@ function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function toInt(v, min, max){ var n = parseInt(String(v).replace(/[^\d]/g,''), 10); if(isNaN(n)) return null; return Math.min(max, Math.max(min, n)); }
 
 var ICON = {
+  /* 一覧の行の印（1.53）：選んだ行の ✓ と、別の画面が開く行の › */
+  check:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  chev:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>',
   /* PDF出力（1.49）：書類に下向きの矢印。ファイルにして書き出すことを表す */
   pdf:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></svg>',
   gear:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -1668,7 +1727,7 @@ function paintStatus(){
   var i = statusInfo();
   var mk = document.getElementById('syncMark');
   if(mk){ mk.setAttribute('data-st', i.st); mk.setAttribute('title', i.text); mk.setAttribute('aria-label', i.text); }
-  var sn = document.getElementById('st-now'); if(sn){ sn.textContent = '今の状態：' + i.text; sn.classList.toggle('err-text', i.err); }
+  var sn = document.getElementById('st-now'); if(sn){ sn.textContent = (sn.getAttribute('data-pre') || '') + i.text; sn.classList.toggle('err-text', i.err); }
 }
 /* ---------- 以前の版（この端末の中だけに残す。脚本エディタと同じ仕組み） ----------
    作品を開いたとき・別の端末の変更を受け取る前・書いている途中（30分ごと）などに、作品の全体を自動で残す。
@@ -1783,11 +1842,10 @@ function histModalHTML(m){
   var dead = m.dead.length ? '<div class="hdead"><h3>削除された作品</h3><p class="sub-l">削除してから30日間は、この端末に残っている版から作り直せます。</p><ul class="hlist">' + m.dead.map(function(x){
     return '<li><button type="button" class="hitem" data-act="hist-dead" data-v="' + esc(String(x.doc)) + '"><span class="t">' + esc(x.title || '無題の作品') + '</span><span class="m">最後の版：' + histWhen(x.at) + '</span></button></li>';
   }).join('') + '</ul></div>' : '';
-  return '<h2 id="m-title">以前の版</h2>' +
+  return mhead('以前の版') +
     (head ? '<p class="hhead">' + head + (m.back ? '　<button type="button" class="link-btn" data-act="hist-back">← この作品に戻る</button>' : '') + '</p>' : '') +
     '<p class="sub-l">版は、この端末の中だけに残ります。作品を開いたとき・別の端末の変更を受け取る前・書いている途中（30分ごと）などに、自動で残します。残すのは直近の5件と、それより前は30日分を1日1件です。</p>' +
-    list + (m.doc && !cur ? '' : dead) +
-    '<div class="modal-actions"><button type="button" class="btn" data-act="close-modal">閉じる</button></div>';
+    list + (m.doc && !cur ? '' : dead);
 }
 async function histRestore(k){
   var x = (S.modal && S.modal.all || []).find(function(y){ return y.k === k; });
@@ -1966,7 +2024,7 @@ function renderList(){
   var filters = [['all','すべて']].concat(KIND_ORDER.map(function(k){ return [k, KINDS[k].label]; }));
   var rows;
   if(total === 0){
-    rows = '<div class="empty"><p>まだ作品がありません。「新規作成」から、最初の作品を作ってください。</p><button type="button" class="btn primary" data-act="new-work">新規作成</button></div>';
+    rows = '<div class="empty"><p>まだ作品がありません。「新規作成」から、最初の作品を作ってください。</p><button type="button" class="btn" data-act="new-work">' + ICON.plus + '新規作成</button></div>';
   } else if(works.length === 0){
     rows = '<div class="empty"><p>この種類の作品はまだありません。</p></div>';
   } else {
@@ -1993,12 +2051,13 @@ function renderList(){
 /* ---------- 設定メニュー（1.45）：トップ画面のギヤのアイコンから開く。並びと書き方は Tebikae の設定メニューに合わせる ----------
    配色 → バックアップ → 同期 → 書体と Version（Hongaki と同じ2行）。配色と同期はウェブアプリ版だけ */
 function settingsHTML(){
-  var backup = '<button type="button" class="btn" data-act="export">バックアップを保存</button>';
-  return '<div class="phead"><h2 id="m-title">設定</h2><button type="button" class="btn" data-act="close-modal">閉じる</button></div>' +
+  var backup = '<button type="button" class="prow" data-act="export">すべての作品をバックアップ</button>';
+  return mhead('設定') +
     settingsTheme() +
-    '<div class="pgroup"><h3>バックアップ</h3><div class="pbtns">' + backup +
-    '<label class="btn" for="import-file">バックアップを読み込む</label><input id="import-file" class="sr" type="file" accept=".json,application/json">' +
-    '<button type="button" class="btn" data-act="open-hist">削除した作品を戻す</button></div>' +
+    '<div class="pgroup"><h3>バックアップ</h3><div class="plist">' + backup +
+    '<label class="prow" for="import-file">バックアップから戻す</label><input id="import-file" class="sr" type="file" accept=".json,application/json">' +
+    '<button type="button" class="prow" data-act="open-hist">削除した作品を戻す' + ICON.chev + '</button></div>' +
+    (S.dl ? '' : '<p class="small">この表示ではファイルを保存できないため、バックアップの保存は使えません。</p>') +
     '<p class="small">すべての作品を1つのファイルに保存します。</p></div>' +
     settingsSync() +
     '<p class="small aux">PDFの書体：Noto Sans JP（SIL Open Font License 1.1）</p>' +
@@ -2019,7 +2078,7 @@ if(darkMQ){ if(darkMQ.addEventListener) darkMQ.addEventListener('change', applyT
 applyTheme();
 function settingsTheme(){
   var t = getTheme();
-  return '<div class="pgroup"><h3>配色</h3><div class="seg" role="group" aria-label="配色">' +
+  return '<div class="pgroup"><h3>配色</h3><div class="seg boxed" role="group" aria-label="配色">' +
     [['auto','端末の設定に合わせる'],['light','ライト'],['dark','ダーク']].map(function(o){ return '<button type="button" data-act="set-theme" data-v="' + o[0] + '" aria-pressed="' + (t === o[0]) + '">' + o[1] + '</button>'; }).join('') +
     '</div><p class="small">配色は、この端末に記憶されます。</p></div>';
 }
@@ -2045,20 +2104,23 @@ function syncPanel(){
   } else if(Store.user){
     var err = Store.ready && lastError && lastError.code === 'permission-denied'
       ? '<p class="err-text">このアカウントには同期の許可がありません。Firestoreのルールに書いたUIDと、ログインしたアカウントが同じか確かめてください。</p>' : '';
-    body = '<p class="sync-who">ログイン中：' + esc(Store.user.email || '') + '</p>' + stNow() + err +
-      '<button type="button" class="btn" data-act="sign-out"' + (syncBusy ? ' disabled' : '') + '>ログアウト</button>';
+    /* ログイン中（1.53）：Tebikae と同じく、「メールアドレス・今の状態」の行と、赤い「ログアウト」の行 */
+    body = '<div class="plist"><div class="prow sync-row"><span class="sync-mail">' + esc(Store.user.email || '') + '</span>' + stNow(true) + '</div>' +
+      '<button type="button" class="prow danger" data-act="sign-out"' + (syncBusy ? ' disabled' : '') + '>ログアウト</button></div>' + err;
   } else {
     body = '<p class="small">ログインすると、ほかの端末と同期します。</p>' + stNow() +
       '<div class="sync-form">' +
       '<div class="sf-row"><label class="sr" for="si-mail">メールアドレス</label><input id="si-mail" class="in" type="email" autocomplete="username" placeholder="メールアドレス" required></div>' +
-      '<div class="sf-row"><label class="sr" for="si-pass">パスワード</label><input id="si-pass" class="in" type="password" autocomplete="current-password" placeholder="パスワード" required>' +
-      '<button type="button" class="btn primary" data-act="sign-in"' + (syncBusy ? ' disabled' : '') + '>ログイン</button></div>' +
+      '<div class="sf-row"><label class="sr" for="si-pass">パスワード</label><input id="si-pass" class="in" type="password" autocomplete="current-password" placeholder="パスワード" required></div>' +
+      '<div class="plist"><button type="button" class="prow strong" data-act="sign-in"' + (syncBusy ? ' disabled' : '') + '>ログイン</button></div>' +
       '<button type="button" class="linkish" data-act="reset-pass">パスワードを忘れた場合</button>' +
       '</div>';
   }
   return '<div class="pgroup"><h3>同期</h3>' + body + '</div>';
 }
-function stNow(){ var i = statusInfo(); return '<p class="small' + (i.err ? ' err-text' : '') + '" id="st-now">今の状態：' + esc(i.text) + '</p>'; }
+function stNow(inRow){ var i = statusInfo();
+  if(inRow) return '<span class="aux' + (i.err ? ' err-text' : '') + '" id="st-now" data-pre="">' + esc(i.text) + '</span>';
+  return '<p class="small' + (i.err ? ' err-text' : '') + '" id="st-now" data-pre="今の状態：">今の状態：' + esc(i.text) + '</p>'; }
 function authError(e){
   var c = e && e.code || '';
   if(c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials') return 'メールアドレスかパスワードが違います';
@@ -2285,11 +2347,11 @@ function boxesBlock(w, ctx){
       (cards.length ? '<button type="button" class="icon-btn grp-copy" data-act="copy-grp" data-v="' + seg.k + '" aria-label="' + segName(seg) + 'のシーンをコピー" title="' + segName(seg) + 'のシーンをコピー">' + ICON.dup + '</button>' : '') + '</div><div class="cards">' +
       (cont ? '<div class="ch-cont">' + esc(chLabel(cont, ci.ch[cont.id])) + 'のつづき</div>' : '') +
       items.map(function(x){ return isCh(x) ? chHTML(x, ci.ch[x.id], w) : cardHTML(x, numOf[x.id], schema, w); }).join('') +
-      /* シーンのない段では、2つの追加ボタンを1行に並べる */
-      (useCh && !items.length ? '<div class="add-row">' : '') +
+      /* 追加（1.53）：枠のない「＋ 〜を追加」の文字を、カードの下の行に並べる */
+      '<div class="add-row">' +
       '<button type="button" class="add-dash card-add' + (items.length ? '' : ' first') + '" data-act="add-scene" data-v="' + seg.k + '">' + ICON.plus + segName(seg) + 'にシーンを追加</button>' +
       (useCh ? '<button type="button" class="add-dash ch-add" data-act="add-ch" data-v="' + seg.k + '">' + ICON.plus + '章の区切りを追加</button>' : '') +
-      (useCh && !items.length ? '</div>' : '') +
+      '</div>' +
       '</div></section>';
   }).join('');
   return '<div class="split">' + side + '<div class="side-main">' + body + '</div></div>';
@@ -2346,7 +2408,7 @@ function renderRefs(w){
       '<div class="ref-view">' + linkify(c.text) + '</div></div></div></section>';
   }).join('');
   return '<main class="page gut"><div class="wrap">' +
-    '<div class="ref-grid">' + cards + '<button type="button" class="add-dash ref-add" data-act="add-ref">' + ICON.plus + 'カードを追加</button></div></div></main>';
+    '<div class="ref-grid">' + cards + '</div><div class="add-row"><button type="button" class="add-dash ref-add" data-act="add-ref">' + ICON.plus + 'カードを追加</button></div></div></main>';
 }
 /* 資料：本文のURLにリンクを付ける。入力欄の上に同じ文字の層を重ね、編集中は入力欄だけを見せる */
 var URL_RE = /https?:\/\/[^\s<>"'「」『』【】（）、。，]+/g;
@@ -2393,7 +2455,7 @@ function renderSeries(w){
     return '<div class="chips">' + (list.length ? list.map(function(id){ return '<span class="chip">第' + epNo(w,id) + '話</span>'; }).join('') : '<span class="none">まだ割り当てていません</span>') + '</div>'; }
   function act(k, label, extra){
     return '<section class="col pcol" aria-label="シリーズの' + label + '"><div class="pcol-hd b' + k.slice(1) + '"><b>' + label + '</b></div><div class="pcol-bd">' + chips(k) +
-      '<button type="button" class="btn" data-act="assign" data-v="' + k + '">話を割り当て</button>' +
+      '<button type="button" class="btn" data-act="assign" data-v="' + k + '">' + ICON.plus + '話を割り当て</button>' +
       '<textarea id="sr-' + k + '-text" class="ta grow" rows="8" aria-label="シリーズの' + label + 'の内容" data-bind="W|series|' + k + '|text">' + esc(getPath(s, [k,'text'])) + '</textarea>' + (extra||'') + '</div></section>';
   }
   function point(k, label){ return '<div class="point"><label for="sr-' + k + '">' + ICON.dia + label + '</label><textarea id="sr-' + k + '" class="ta" rows="2" data-bind="W|series|' + k + '">' + esc(s[k]) + '</textarea></div>'; }
@@ -2423,10 +2485,13 @@ function renderEpisodes(w){
 }
 
 /* ---------- modals ---------- */
+/* ダイアログの題名の行（1.53）：「閉じる」は枠のない文字で、題名の右に置く（Tebikae の設定メニューと同じ） */
+function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="btn m-close" data-act="close-modal"' + (busy ? ' disabled' : '') + '>閉じる</button></div>'; }
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
   if(m.type === 'new'){
-    var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><b>' + KINDS[k].label + '</b><small>' + KINDS[k].hint + '</small></button>'; }).join('');
+    /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
+    var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '<small>' + KINDS[k].hint + '</small></span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
     var len = m.kind === 'serial'
       ? '<div class="boxed"><div class="inline"><div class="field"><label class="fl" for="nw-eps">話数</label><div class="num"><input id="nw-eps" class="in" type="text" inputmode="numeric" value="' + esc(m.eps) + '"><span>話</span></div></div>' +
         '<div class="field"><label class="fl" for="nw-base">基本の1話の長さ</label><div class="num"><input id="nw-base" class="in" type="text" inputmode="numeric" value="' + esc(m.base) + '">' + unitSel('nw-unit', m.unit, '', m.kind) + '</div></div></div>' +
@@ -2435,7 +2500,7 @@ function modalHTML(m){
     var venue = '<div class="field"><label class="fl" for="nw-venue">掲載先・応募先</label><input id="nw-venue" class="in" type="text" placeholder="空欄のままでもかまいません" value="' + esc(m.venue || '') + '"></div>';
     return '<h2 id="m-title">新しい作品を作る</h2>' +
       '<div class="field"><label class="fl" for="nw-title">作品名</label><input id="nw-title" class="in" type="text" placeholder="作品名を入力" value="' + esc(m.title) + '"></div>' +
-      '<fieldset style="margin:0;padding:0;border:none" class="field"><legend class="fl" style="margin-bottom:8px">作品の種類</legend><div class="kind-grid">' + kindBtns + '</div></fieldset>' +
+      '<fieldset style="margin:0;padding:0;border:none" class="field"><legend class="fl" style="margin-bottom:8px">作品の種類</legend><div class="plist kind-list">' + kindBtns + '</div></fieldset>' +
       len + venue + (m.err ? '<p class="err-text">' + esc(m.err) + '</p>' : '') +
       '<div class="modal-actions"><button type="button" class="btn" data-act="close-modal">キャンセル</button><button type="button" class="btn primary" data-act="nw-create">作成</button></div>';
   }
@@ -2459,15 +2524,13 @@ function modalHTML(m){
       '<div class="modal-actions"><button type="button" class="btn" data-act="close-modal">キャンセル</button><button type="button" class="btn primary" data-act="as-save">割り当てる</button></div>';
   }
   if(m.type === 'search'){
-    return '<h2 id="m-title">作品内を検索</h2>' +
+    return mhead('作品内を検索') +
       '<div class="field"><label class="sr" for="search-q">検索する言葉</label><input id="search-q" class="in" type="search" placeholder="検索する言葉を入力" autocomplete="off" value="' + esc(m.q || '') + '"></div>' +
-      '<div id="search-results">' + searchResultsHTML(m.q || '') + '</div>' +
-      '<div class="modal-actions"><button type="button" class="btn" data-act="close-modal">閉じる</button></div>';
+      '<div id="search-results">' + searchResultsHTML(m.q || '') + '</div>';
   }
   if(m.type === 'copy'){
-    return '<h2 id="m-title">' + esc(m.title) + '</h2><p>自動でコピーできなかったため、下の文章を選択してコピーしてください。</p>' +
-      '<label class="sr" for="copy-text">コピーする文章</label><textarea id="copy-text" class="ta" rows="12" readonly>' + esc(m.text) + '</textarea>' +
-      '<div class="modal-actions"><button type="button" class="btn primary" data-act="close-modal">閉じる</button></div>';
+    return mhead(esc(m.title)) + '<p>自動でコピーできなかったため、下の文章を選択してコピーしてください。</p>' +
+      '<label class="sr" for="copy-text">コピーする文章</label><textarea id="copy-text" class="ta" rows="12" readonly>' + esc(m.text) + '</textarea>';
   }
   if(m.type === 'confirm'){
     return '<h2 id="m-title">' + esc(m.title) + '</h2><p>' + esc(m.msg) + '</p>' +
@@ -2478,11 +2541,11 @@ function modalHTML(m){
     var opts = w4.kind === 'serial'
       ? [['basic','基本'],['people','人物'],['refs','資料'],['series','シリーズ構成'],['eps','各話（すべての話の筋書きと箱書き）']]
       : [['basic','基本'],['people','人物'],['refs','資料'],['plot','筋書き'],['boxes','箱書き']];
-    return '<h2 id="m-title">PDF出力</h2><p>PDFに入れる内容を選んでください。A4縦・横書きで出力します。</p>' +
+    return mhead('PDF出力', m.busy) + '<p>PDFに入れる内容を選んでください。A4縦・横書きで出力します。</p>' +
       '<div class="checks">' + opts.map(function(o){ return '<label class="check"><input type="checkbox" data-change="pdf-check" value="' + o[0] + '"' + (m.sel[o[0]] ? ' checked' : '') + (m.busy ? ' disabled' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div>' +
       (m.busy ? '<p role="status">PDFを作成しています…（初回はフォントの読み込みに時間がかかります）</p>' : '') +
       (m.err ? '<p class="err-text">' + esc(m.err) + '</p>' : '') +
-      '<div class="modal-actions"><button type="button" class="btn" data-act="close-modal"' + (m.busy ? ' disabled' : '') + '>閉じる</button><button type="button" class="btn primary" data-act="pdf-make"' + (m.busy || !S.dl ? ' disabled' : '') + '>PDFを作成</button></div>';
+      '<div class="modal-actions"><button type="button" class="btn primary" data-act="pdf-make"' + (m.busy || !S.dl ? ' disabled' : '') + '>PDFを作成</button></div>';
   }
   return '';
 }
