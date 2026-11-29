@@ -90,9 +90,10 @@ button{cursor:pointer}
 /* 幅480px以下では帯の空きを詰めているため、ギヤを右へ寄せる */
 .list-top [data-act="open-settings"]{margin-left:auto}
 /* 歯車・PDF出力と雲のあいだ（1.49）：絵の端から端までを16pxにする（帯の部品の間隔14px、幅480px以下は8pxを打ち消す） */
-#syncMark{margin-left:-13.25px}
-[data-act="pdf"] + #syncMark{margin-left:-14.25px}
-@media (max-width:480px){ #syncMark{margin-left:-7.25px} [data-act="pdf"] + #syncMark{margin-left:-8.25px} }
+.list-top #syncMark{margin-left:-13.25px}
+@media (max-width:480px){ .list-top #syncMark{margin-left:-7.25px} }
+/* 作品の画面（1.51）：PDF出力と雲のあいだも、ほかのアイコンと同じく絵と絵のあいだを16pxにする */
+.hd-icons #syncMark{margin-left:0}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding-block:0}
 .topbar-in.has-tabs{padding-bottom:2px}
 .tab{min-height:44px;padding:0 20px;border:none;background:transparent;color:var(--fg2);font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
@@ -755,6 +756,14 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .topbar-in.has-tabs{flex-wrap:nowrap}
 :root .has-tabs .wtitle{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root .has-tabs .back,:root .has-tabs .meta{flex:none;white-space:nowrap}
+/* 作品の画面のアイコン（1.51）：絵と絵のあいだを、どの端末でも16pxにそろえる。アイコンの枠は32pxのまま。
+   絵の幅がアイコンごとに少し違うため、測った値で左の余白を打ち消す（検索→戻す・戻す→やり直す・やり直す→以前の版・以前の版→PDF出力） */
+:root .hd-icons{display:inline-flex;align-items:center;flex:none}
+:root .hd-icons #btn-undo{margin-left:-2px}
+:root .hd-icons #btn-redo{margin-left:-3px}
+:root .hd-icons [data-act="open-hist"]{margin-left:-1px}
+:root .hd-icons [data-act="pdf"]{margin-left:-3px}
+:root .hd-icons .status{margin:0 8px}
 @media (max-width:600px){
   :root .has-tabs .back{font-size:0;gap:0;min-width:32px}
   :root .has-tabs .meta{display:none}
@@ -840,7 +849,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.50';
+var VERSION = '1.51';
 var KINDS = {
   single:{label:'単発脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1913,13 +1922,13 @@ function workHeader(w){
     '<button type="button" class="back" data-act="go-list">' + ICON.back + '作品一覧</button>' +
     '<h1 class="wtitle" id="hdr-title">' + esc(w.title || '無題の作品') + '</h1>' +
     '<span class="meta">（' + esc(workMeta(w)) + '）</span>' +
-    '<span class="spacer"></span>' +
+    '<span class="spacer"></span><span class="hd-icons">' +
     '<button type="button" class="icon-btn" data-act="open-search" aria-label="作品内を検索" title="作品内を検索">' + ICON.search + '</button>' +
     '<button type="button" class="icon-btn" id="btn-undo" data-act="undo" aria-label="元に戻す" title="元に戻す"' + (H.undo.length ? '' : ' disabled') + '>' + ICON.undo + '</button>' +
     '<button type="button" class="icon-btn" id="btn-redo" data-act="redo" aria-label="やり直す" title="やり直す"' + (H.redo.length ? '' : ' disabled') + '>' + ICON.redo + '</button>' +
     '<button type="button" class="icon-btn" data-act="open-hist" aria-label="以前の版" title="以前の版">' + ICON.hist + '</button>' +
     '<button type="button" class="icon-btn" data-act="pdf" aria-label="PDF出力" title="PDF出力">' + ICON.pdf + '</button>' + syncMarkHTML(st) +
-    '</div><div class="tabs-row"><nav class="tabs" aria-label="作品のタブ">' +
+    '</span></div><div class="tabs-row"><nav class="tabs" aria-label="作品のタブ">' +
     tabs.map(function(t){ return '<button type="button" class="tab" data-act="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') +
     '</nav>' + boxInfo(w) + '</div></div></header>';
 }
