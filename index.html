@@ -337,7 +337,7 @@ label.btn{box-sizing:border-box}
 .point .ta{min-height:56px}
 .hook label{font-size:13px}
 .grow{min-height:220px}
-/* プロットの幕の欄：初期の高さは15行分（行の高さ24px） */
+/* 筋書きの幕の欄：初期の高さは15行分（行の高さ24px） */
 .plot-grid .grow{min-height:378px}
 .ta.fit,.ta.fit2{resize:none;overflow:hidden}
 .ta.fit,.ta.fit2:not(.side-ta){padding-top:5px;padding-bottom:5px}
@@ -421,7 +421,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .fw-half{flex:0 0 calc(50% - 12px);min-width:0}
 .fw-fill{flex:1 1 200px;min-width:0}
 .fw-full{flex:1 1 100%;min-width:0}
-/* 1行の入力欄は35px（文字15px・行の高さ1.5倍・上下の余白5px）。基本設定・人物・プロットでそろえる */
+/* 1行の入力欄は35px（文字15px・行の高さ1.5倍・上下の余白5px）。基本設定・人物・筋書きでそろえる */
 .ta.auto{resize:none;overflow:hidden;line-height:1.5;padding:5px 10px;min-height:0;height:calc(var(--rows,1) * 1.5em + 12.5px)}
 .cf .ta.auto{padding:6px 9px;min-height:0;height:calc(var(--rows,1) * 1.5em + 14px)}
 .arc-box{display:block}
@@ -509,7 +509,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .grp-h.b1 span,.grp-h.b2 span,.grp-h.b3 span{color:inherit;opacity:.85}
 .grp-h.pt{background:var(--point-bg);color:var(--point-fg);gap:8px}
 .grp-h.pt span{color:inherit;opacity:.85}
-/* カードの見出しを、プロットの第一幕と同じ色の帯にする */
+/* カードの見出しを、筋書きの第一幕と同じ色の帯にする */
 .bcard{padding:0 0 20px;overflow:hidden}
 .bcard > .frow,.bcard > .arc-flow,.bcard > p{margin-left:20px;margin-right:20px}
 .bcard > .bcard-h,.bcard-top{background:var(--act1);color:var(--act1-fg)}
@@ -595,7 +595,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .p-top .p-nm{flex:1 1 200px;min-width:0}
 .p-top .f-role{flex:none;margin-left:auto}
 /* 囲みの見出し */
-/* 見出しの高さ・文字の大きさは、プロットの幕の見出しにそろえる（上の余白12px・下8px・文字14px） */
+/* 見出しの高さ・文字の大きさは、筋書きの幕の見出しにそろえる（上の余白12px・下8px・文字14px） */
 .bcard{padding-top:0}
 .bcard > .bcard-h,.bcard-top{background:transparent;color:var(--fg);border-bottom:1px solid var(--line);margin:0 20px 12px;padding:12px 0 8px 12px;position:relative;font-size:14px;line-height:22px}
 .bcard > .bcard-h::before,.bcard-top::before{display:block;content:"";position:absolute;left:0;top:15px;width:4px;height:16px;border-radius:2px;background:var(--mark)}
@@ -607,7 +607,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .bcard > .bcard-top:only-child{margin-bottom:12px}
 /* 左パネル（人物・段）の見出し */
 .side .side-top{background:transparent;border-bottom:1px solid var(--line);margin:0 10px 8px;padding:12px 2px 8px;height:43px;box-sizing:border-box}
-/* プロットの幕の見出し：幕の色は左の印で示す */
+/* 筋書きの幕の見出し：幕の色は左の印で示す */
 .pcol-hd.b1,.pcol-hd.b2,.pcol-hd.b3{background:transparent;color:var(--fg);border-bottom:1px solid var(--line);margin:0 16px;padding:12px 0 8px 12px;position:relative;height:43px;box-sizing:border-box}
 .pcol-hd::before{content:"";position:absolute;left:0;top:15px;width:4px;height:16px;border-radius:2px}
 .pcol-hd.b1::before,.grp-h.b1::before{background:var(--mk1)}
@@ -655,7 +655,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .cards .card{border-radius:14px}
 .cards .in,.cards .ta,.cards .sel{background:var(--sunken);border-color:transparent}
 .cards .in:focus,.cards .ta:focus,.cards .sel:focus{background:var(--input-bg);border-color:var(--accent)}
-/* プロット・シリーズ構成：幕の色の見出しを付けたカード */
+/* 筋書き・シリーズ構成：幕の色の見出しを付けたカード */
 .pcol{padding:0;gap:0;overflow:hidden;border-radius:14px}
 .pcol-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:7px 16px;font-size:14px}
 .pcol-hd b{font-weight:700}
@@ -723,11 +723,10 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .icon-btn:not(.card *){width:32px;height:32px}
 :root .grp-h .grp-copy{width:32px;height:32px;margin:-9px -8px -9px auto}
 :root .chdiv .icon-btn{width:32px;height:32px}
-/* 切り替え（1.42）：Hongaki の左パネルと同じ形。枠線で囲み、ボタンどうしは区切り線でつなぐ。選んだものは墨色 */
-:root .seg,:root .people-a .seg,:root .people-a .f-role .seg{display:inline-flex;flex-wrap:nowrap;align-items:stretch;height:32px;box-sizing:border-box;padding:0;gap:0;border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:var(--surface)}
-:root .seg button,:root .people-a .seg button,:root .people-a .f-role .seg button{min-height:0;height:100%;margin:0;padding:0 13px;border:0;border-left:1px solid var(--line2);border-radius:0;background:var(--surface);color:var(--fg);font-weight:400;box-shadow:none}
-:root .seg button:first-child,:root .people-a .f-role .seg button:first-child{border-left:0}
-:root .seg button[aria-pressed="true"],:root .people-a .seg button[aria-pressed="true"],:root .people-a .f-role .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:400}
+/* 切り替え（1.47）：枠で囲んだボタン型をやめ、作品の画面のタブと同じ下線の形にする。文字は14px、選んだものは太字と下線 */
+:root .seg,:root .people-a .seg,:root .people-a .f-role .seg{display:inline-flex;flex-wrap:nowrap;align-items:stretch;height:32px;box-sizing:border-box;padding:0;gap:0;border:0;border-radius:0;overflow:visible;background:transparent}
+:root .seg button,:root .people-a .seg button,:root .people-a .f-role .seg button{min-height:0;height:100%;margin:0;padding:0 var(--seg-pad,12px);border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--fg2);font-size:14px;font-weight:400;box-shadow:none;white-space:nowrap}
+:root .seg button[aria-pressed="true"],:root .people-a .seg button[aria-pressed="true"],:root .people-a .f-role .seg button[aria-pressed="true"]{background:transparent;color:var(--accent-strong);font-weight:700;border-bottom-color:var(--accent)}
 /* トップ画面の作品の一覧（1.42）：Hongaki の原稿の一覧と同じ形。1つの枠の中に行を区切り線で並べ、1段目に作品名、2段目に掲載先、3段目に「種類・長さ・最終更新」 */
 :root .work-rows{gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
 :root .work-row{border:0;border-radius:0;background:transparent;padding:0 4px 0 0;gap:0}
@@ -760,7 +759,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .ref-title,:root .chdiv .ch-title{font-weight:700}
 :root .half .point label{font-size:14px!important}
 /* 文字：枠のあるボタン（13px。1.44）。文字のボタン、切り替え、点線の追加ボタン、新しい作品の種類の選択。アイコンも文字と同じ大きさ */
-:root .btn:not(.side-copy),:root .bcard-top .btn,:root .seg button,:root .add-dash,:root .kind-grid b{font-size:13px}
+:root .btn:not(.side-copy),:root .bcard-top .btn,:root .add-dash,:root .kind-grid b{font-size:13px}
 :root .btn:not(.side-copy) svg,:root .bcard-top .btn svg{width:13px;height:13px}
 /* 文字：文字のリンク（12px。1.44） */
 :root .link-btn,:root .linkish{font-size:12px}
@@ -774,8 +773,12 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .card-menu svg{width:16px;height:16px}
 /* 角の丸み：左の一覧の枠もパネルと同じ14px */
 :root .side{border-radius:14px}
-/* トップ画面（1.45）：「新規」は「すべて〜小説」の切り替えのすぐ右に置く */
-:root .list-head{justify-content:flex-start;gap:12px}
+/* トップ画面（1.47）：「すべて〜小説」は下線のタブ。「新規」は枠のない押すもので、行の右端に置く */
+:root .list-head{justify-content:flex-start;flex-wrap:nowrap;gap:12px}
+:root .new-link{margin-left:auto;display:inline-flex;align-items:center;gap:2px;min-height:32px;padding:0;border:0;background:transparent;color:var(--accent-strong);font-size:14px;white-space:nowrap}
+:root .new-link svg{width:14px;height:14px}
+/* 幅380px以下（iPhone SE など）は、タブの左右の余白を10pxに詰めて、「新規」と1行に収める */
+@media (max-width:380px){:root .list-head .seg{--seg-pad:10px}}
 /* 設定メニュー（1.45）：Tebikae の設定メニューと同じ寸法（幅600・余白20・角14・部品の間16、見出し14太字、説明12） */
 :root .modal.settings{max-width:600px;padding:20px;gap:16px;border-radius:14px;margin-top:-16px}
 :root .modal.settings:focus{outline:none}
@@ -816,7 +819,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.46';
+var VERSION = '1.47';
 var KINDS = {
   single:{label:'単発脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -834,7 +837,7 @@ var SEGS = [
 ];
 var SEG_INDEX = {}; SEGS.forEach(function(s,i){ SEG_INDEX[s.k]=i; });
 var SEG_BY = {}; SEGS.forEach(function(s){ SEG_BY[s.k]=s; });
-/* 箱書きの本体（帯・コピー・追加ボタン）では略称を使う。左パネル・プロット欄・PDFは正式名のまま */
+/* 箱書きの本体（帯・コピー・追加ボタン）では略称を使う。左パネル・筋書き欄・PDFは正式名のまま */
 function segName(s){ return s.short || s.label; }
 var ACTS = [['a1','第一幕'],['a2','第二幕'],['a3','第三幕']];
 var TPL_TABS = [['basic','基本'],['person','人物'],['arc','アーク'],['card','箱書きカード']];
@@ -1877,7 +1880,7 @@ function flowRows(fields, cell, lead, trail, groupLead){
 function workHeader(w){
   var tabs = w.kind === 'serial'
     ? [['basic','基本'],['people','人物'],['refs','資料'],['series','シリーズ構成'],['episodes','各話']]
-    : [['basic','基本'],['people','人物'],['refs','資料'],['plot','プロット'],['boxes','箱書き']];
+    : [['basic','基本'],['people','人物'],['refs','資料'],['plot','筋書き'],['boxes','箱書き']];
   var st = statusInfo();
   return '<header class="topbar"><div class="wrap gut"><div class="topbar-in has-tabs">' +
     '<button type="button" class="back" data-act="go-list">' + ICON.back + '作品一覧</button>' +
@@ -1942,7 +1945,7 @@ function renderList(){
     '<main class="page gut"><div class="wrap list-w">' +
     '<div class="list-head"><h1 class="sr">作品一覧</h1><div class="seg" role="group" aria-label="作品の種類で絞り込む">' +
     filters.map(function(f){ return '<button type="button" data-act="list-filter" data-v="' + f[0] + '" aria-pressed="' + (S.listFilter === f[0]) + '">' + f[1] + '</button>'; }).join('') +
-    '</div><button type="button" class="btn" data-act="new-work">新規</button></div>' + rows +
+    '</div><button type="button" class="new-link" data-act="new-work">' + ICON.plus + '新規</button></div>' + rows +
     '</div></main>';
 }
 /* ---------- 設定メニュー（1.45）：トップ画面のギヤのアイコンから開く。並びと書き方は Tebikae の設定メニューに合わせる ----------
@@ -2160,7 +2163,7 @@ function plotBlock(root, obj, L, withHook){
 }
 
 /* ---------- boxes ---------- */
-/* 段の色：幕はプロット画面と同じ色、プロットポイントは赤 */
+/* 段の色：幕は筋書き画面と同じ色、プロットポイントは赤 */
 function segBand(seg){ return seg.point ? 'pt' : (seg.k === 'a1' ? 'b1' : seg.k === 'a3' ? 'b3' : 'b2'); }
 function segMark(seg){ return seg.point ? '<span class="mk">' + ICON.dia + '</span>' : '<span class="mk sq ' + segBand(seg) + '"></span>'; }
 function sortScenes(list){
@@ -2196,9 +2199,9 @@ function chLabel(x, i){ return x.nonum ? (x.title || '番号なしの区切り')
 function sidePlot(w, ctx){
   if(S.boxFilter === 'all') return '';
   var seg = SEG_BY[S.boxFilter], root = w.kind === 'serial' ? 'E' : 'W', plot = ctx.owner.plot || {};
-  return '<div class="side-plot"><label class="fl" for="sp-' + seg.k + '">プロット：' + segName(seg) + '</label>' +
+  return '<div class="side-plot"><label class="fl" for="sp-' + seg.k + '">筋書き：' + segName(seg) + '</label>' +
     '<textarea id="sp-' + seg.k + '" class="ta fit2 side-ta" rows="' + (seg.point ? 3 : 8) + '" data-bind="' + root + '|plot|' + seg.k + '">' + esc(plot[seg.k]) + '</textarea>' +
-    '<p class="side-plot-note">ここで直した内容は、プロット画面にも反映されます。</p></div>';
+    '<p class="side-plot-note">ここで直した内容は、筋書きの画面にも反映されます。</p></div>';
 }
 var ACT_PP = {a1:'pp1', a2a:'mp', a2b:'pp2'}, PP_ACT = {pp1:'a1', mp:'a2a', pp2:'a2b'};
 function boxesBlock(w, ctx){
@@ -2370,7 +2373,7 @@ function renderEpisodes(w){
     var act = actOfEp(w, ep.id);
     main = '<div class="ep-head"><h2>第' + epNo(w, ep.id) + '話</h2><span>' + ep.length + U(w) + (act ? '・シリーズの' + act : '') + '</span>' +
       '<div class="seg" role="group" aria-label="第' + epNo(w, ep.id) + '話の表示" style="margin-left:auto">' +
-      '<button type="button" data-act="ep-sub" data-v="plot" aria-pressed="' + (S.epSub === 'plot') + '">プロット</button>' +
+      '<button type="button" data-act="ep-sub" data-v="plot" aria-pressed="' + (S.epSub === 'plot') + '">筋書き</button>' +
       '<button type="button" data-act="ep-sub" data-v="boxes" aria-pressed="' + (S.epSub === 'boxes') + '">箱書き</button></div></div>' +
       (S.epSub === 'plot' ? plotBlock('E', ep, ep.length, true) : boxesBlock(w, sceneCtx()));
   }
@@ -2431,8 +2434,8 @@ function modalHTML(m){
   if(m.type === 'pdf'){
     var w4 = curWork();
     var opts = w4.kind === 'serial'
-      ? [['basic','基本'],['people','人物'],['refs','資料'],['series','シリーズ構成'],['eps','各話（すべての話のプロットと箱書き）']]
-      : [['basic','基本'],['people','人物'],['refs','資料'],['plot','プロット'],['boxes','箱書き']];
+      ? [['basic','基本'],['people','人物'],['refs','資料'],['series','シリーズ構成'],['eps','各話（すべての話の筋書きと箱書き）']]
+      : [['basic','基本'],['people','人物'],['refs','資料'],['plot','筋書き'],['boxes','箱書き']];
     return '<h2 id="m-title">PDF出力</h2><p>PDFに入れる内容を選んでください。A4縦・横書きで出力します。</p>' +
       '<div class="checks">' + opts.map(function(o){ return '<label class="check"><input type="checkbox" data-change="pdf-check" value="' + o[0] + '"' + (m.sel[o[0]] ? ' checked' : '') + (m.busy ? ' disabled' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div>' +
       (m.busy ? '<p role="status">PDFを作成しています…（初回はフォントの読み込みに時間がかかります）</p>' : '') +
@@ -3036,7 +3039,7 @@ function searchEntries(w){
     add('資料・' + cn, c.text, {tab:'refs', focus:'#rb-' + c.id});
   });
   if(w.kind !== 'serial'){
-    plots(w, 'プロット・', {tab:'plot'});
+    plots(w, '筋書き・', {tab:'plot'});
     scenes(w.scenes || [], '箱書き・', {tab:'boxes'});
   } else {
     var s = w.series || {};
@@ -3044,7 +3047,7 @@ function searchEntries(w){
     [['pp1','プロットポイント1'],['mp','ミッドポイント'],['pp2','プロットポイント2']].forEach(function(a){ add('シリーズ構成・' + a[1], s[a[0]], {tab:'series', focus:'#sr-' + a[0]}); });
     epsOf(w).forEach(function(ep, i){
       var pre = '第' + (i+1) + '話・';
-      plots(ep, pre + 'プロット・', {tab:'episodes', ep:ep.id, epSub:'plot'});
+      plots(ep, pre + '筋書き・', {tab:'episodes', ep:ep.id, epSub:'plot'});
       scenes(ep.scenes || [], pre + '箱書き・', {tab:'episodes', ep:ep.id, epSub:'boxes'});
     });
   }
@@ -3055,7 +3058,7 @@ function searchResultsHTML(q){
   S.searchHits = [];
   q = String(q || '').trim();
   var w = curWork();
-  if(!q) return '<p class="sub-l">' + (w && w.kind === 'serial' ? '基本・人物・資料・シリーズ構成・各話' : '基本・人物・資料・プロット・箱書き') + 'に書いた文字を検索します。</p>';
+  if(!q) return '<p class="sub-l">' + (w && w.kind === 'serial' ? '基本・人物・資料・シリーズ構成・各話' : '基本・人物・資料・筋書き・箱書き') + 'に書いた文字を検索します。</p>';
   if(!w) return '';
   var nq = normText(q), hits = [];
   searchEntries(w).forEach(function(e){ var at = normText(e.text).indexOf(nq); if(at >= 0) hits.push({e:e, at:at, len:q.length}); });
@@ -3310,7 +3313,7 @@ async function makePdf(){
       (w.refs || []).forEach(function(c){ P.h2(c.title || '無題のカード'); P.linkPara(c.text); });
     }
     if(w.kind !== 'serial'){
-      if(m.sel.plot){ section('プロット'); pdfPlot(P, w, w.length, false); }
+      if(m.sel.plot){ section('筋書き'); pdfPlot(P, w, w.length, false); }
       if(m.sel.boxes){ section('箱書き'); pdfScenes(P, w, w.scenes); }
     } else {
       if(m.sel.series){
@@ -3327,7 +3330,7 @@ async function makePdf(){
       if(m.sel.eps){
         epsOf(w).forEach(function(ep, i){
           section('第' + (i+1) + '話（' + ep.length + U(w) + '）');
-          P.h2('プロット', P.C.accent); pdfPlot(P, ep, ep.length, true);
+          P.h2('筋書き', P.C.accent); pdfPlot(P, ep, ep.length, true);
           P.space(4); P.h2('箱書き', P.C.accent); pdfScenes(P, w, ep.scenes);
         });
       }
