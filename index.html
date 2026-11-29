@@ -756,6 +756,14 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .topbar-in.has-tabs{flex-wrap:nowrap}
 :root .has-tabs .wtitle{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root .has-tabs .back,:root .has-tabs .meta{flex:none;white-space:nowrap}
+/* 資料・箱書きの件数（1.52）：幅700px以下（iPhone）は、タブの行に入りきらず帯が高くなるため、帯からは出さず、画面の中身のいちばん上に右寄せで置く。
+   帯の高さは、基本・資料・箱書きのどれでも同じになる。iPad と Mac は今までどおりタブの行の右端 */
+.tab-tools-page{display:none}
+@media (max-width:700px){
+  :root .tabs-row .tab-tools{display:none}
+  :root .tab-tools-page{display:flex;justify-content:flex-end;align-items:center;min-height:32px;margin:-8px 0 8px}
+  :root .tab-tools-page .tab-tools{margin-left:0}
+}
 /* 作品の画面のアイコン（1.51）：絵と絵のあいだを、どの端末でも16pxにそろえる。アイコンの枠は32pxのまま。
    絵の幅がアイコンごとに少し違うため、測った値で左の余白を打ち消す（検索→戻す・戻す→やり直す・やり直す→以前の版・以前の版→PDF出力） */
 :root .hd-icons{display:inline-flex;align-items:center;flex:none}
@@ -849,7 +857,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.51';
+var VERSION = '1.52';
 var KINDS = {
   single:{label:'単発脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -2511,6 +2519,9 @@ function render(){
     else if(S.tab === 'boxes') html += '<main class="page gut"><div class="wrap">' + boxesBlock(w, sceneCtx()) + '</div></main>';
     else if(S.tab === 'series') html += renderSeries(w);
     else if(S.tab === 'episodes') html += renderEpisodes(w);
+    /* 件数とコピーのボタン（1.52）：画面の中身のいちばん上にも置き、帯のタブの行に入りきらない幅では、こちらだけを出す */
+    var ti = boxInfo(w);
+    if(ti) html = html.replace('<main class="page gut"><div class="wrap">', '<main class="page gut"><div class="wrap"><div class="tab-tools-page">' + ti + '</div>');
   }
   /* 上部のメニューの枠は作り直さず、中身だけを入れ替える（iPadOS 26 のホーム画面のアプリでは、
      上端の無地の帯が一度でも消えると、画面の上端がぼかされるため） */
