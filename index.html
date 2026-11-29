@@ -750,6 +750,15 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .work-row .icon-btn{margin:0}
 :root .empty{border-radius:14px}
 /* iPhone などの狭い幅：ボタンが大きくなった分、上部の帯が2段にならないよう、間隔とボタンの左右の余白を詰める */
+/* 作品の画面の上部の帯（1.50）：部品を折り返さず1行に並べる。作品名が長いときは途中で切って「…」を付ける。
+   幅600px以下（iPhone の縦向き）は、「作品一覧」の文字と（種類・長さ）を出さず、戻る矢印だけにする（読み上げでは「作品一覧」と読む） */
+:root .topbar-in.has-tabs{flex-wrap:nowrap}
+:root .has-tabs .wtitle{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root .has-tabs .back,:root .has-tabs .meta{flex:none;white-space:nowrap}
+@media (max-width:600px){
+  :root .has-tabs .back{font-size:0;gap:0;min-width:32px}
+  :root .has-tabs .meta{display:none}
+}
 @media (max-width:480px){
   :root .topbar-in{column-gap:8px}
   :root .list-top .spacer{display:none}
@@ -831,7 +840,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.49';
+var VERSION = '1.50';
 var KINDS = {
   single:{label:'単発脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
