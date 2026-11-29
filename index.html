@@ -81,6 +81,14 @@ button{cursor:pointer}
 .meta{font-size:14px;color:var(--muted)}
 .status{font-size:13px;color:var(--muted);white-space:nowrap}
 .status.err{color:var(--danger)}
+/* 同期の雲のアイコン（1.48。Hongaki 1.63 と同じ）。エラーのときだけ、このアプリのエラーの色（朱）にする */
+#syncMark{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin-right:-6px;color:var(--muted);cursor:default;flex:none}
+#syncMark svg{width:18px;height:18px}
+#syncMark .m{display:none}
+#syncMark[data-st="done"] .m-done,#syncMark[data-st="busy"] .m-busy,#syncMark[data-st="off"] .m-off,#syncMark[data-st="err"] .m-err{display:inline}
+#syncMark[data-st="err"]{color:var(--danger)}
+/* 幅480px以下では帯の空きを詰めているため、ギヤを右へ寄せる */
+.list-top [data-act="open-settings"]{margin-left:auto}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding-block:0}
 .topbar-in.has-tabs{padding-bottom:2px}
 .tab{min-height:44px;padding:0 20px;border:none;background:transparent;color:var(--fg2);font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
@@ -819,7 +827,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.47';
+var VERSION = '1.48';
 var KINDS = {
   single:{label:'単発脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1606,24 +1614,28 @@ function errorText(e){
   if(e.code === 'invalid_argument') return 'データが大きすぎて同期できませんでした。';
   return '同期できませんでした（この端末には保存済み）';
 }
-/* 表示の文言は脚本エディタと同じ */
+/* 表示の文言は脚本エディタと同じ。st は意味で4つに分けた状態（ウェブアプリ版の雲のアイコンで使う）：done 同期済み・busy 接続中や同期中・off 同期なし・err エラー */
 function statusInfo(){
   var waiting = Store.mode === 'db' && anyDirty();
-  if(localError) return {text:'端末に保存できません', err:true};
-  if(syncWait) return {text:'最新の版を確認中…', err:false};
-  if(editPending) return {text:'保存中…', err:false};
-  if(Store.mode === 'pending') return {text:'端末に保存済み', err:false};
-  if(Store.mode !== 'db') return {text:Store.signedOut && Store.signedOut() ? '端末に保存済み・未ログイン' : '端末に保存済み（同期なし）', err:false};
-  if(isOffline()) return {text:waiting ? '端末に保存済み・同期待ち（オフライン）' : '端末に保存済み（オフライン）', err:false};
-  if(!Store.ready) return lastError ? {text:'同期に失敗（再試行します）', err:true} : {text:'最新の版を確認中…', err:false};
-  if(lastError) return {text:'同期に失敗（再試行します）', err:true};
-  if(inflight > 0) return {text:'同期中…', err:false};
-  if(waiting) return {text:'端末に保存済み・同期待ち', err:false};
-  return {text:'同期済み', err:false};
+  if(localError) return {text:'端末に保存できません', err:true, st:'err'};
+  if(syncWait) return {text:'最新の版を確認中…', err:false, st:'busy'};
+  if(editPending) return {text:'保存中…', err:false, st:'busy'};
+  if(Store.mode === 'pending') return {text:'端末に保存済み', err:false, st:'busy'};
+  if(Store.mode !== 'db') return {text:Store.signedOut && Store.signedOut() ? '端末に保存済み・未ログイン' : '端末に保存済み（同期なし）', err:false, st:'off'};
+  if(isOffline()) return {text:waiting ? '端末に保存済み・同期待ち（オフライン）' : '端末に保存済み（オフライン）', err:false, st:'off'};
+  if(!Store.ready) return lastError ? {text:'同期に失敗（再試行します）', err:true, st:'err'} : {text:'最新の版を確認中…', err:false, st:'busy'};
+  if(lastError) return {text:'同期に失敗（再試行します）', err:true, st:'err'};
+  if(inflight > 0) return {text:'同期中…', err:false, st:'busy'};
+  if(waiting) return {text:'端末に保存済み・同期待ち', err:false, st:'busy'};
+  return {text:'同期済み', err:false, st:'done'};
+}
+function syncMarkHTML(i){
+  return '<span id="syncMark" role="status" data-st="' + i.st + '" aria-label="' + esc(i.text) + '" title="' + esc(i.text) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/><path class="m m-done" d="M9.5 14.2l1.8 1.8 3.4-3.6"/><path class="m m-busy" d="M9.3 14.6h.01M12 14.6h.01M14.7 14.6h.01" stroke-width="2.4"/><path class="m m-off" d="M3.5 3.5l17 17"/><path class="m m-err" d="M12 11.3v2.6M12 16.4h.01" stroke-width="2.2"/></svg></span>';
 }
 function paintStatus(){
-  var el = document.getElementById('status'); if(!el) return;
-  var i = statusInfo(); el.textContent = i.text; el.classList.toggle('err', i.err);
+  var i = statusInfo();
+  var mk = document.getElementById('syncMark');
+  if(mk){ mk.setAttribute('data-st', i.st); mk.setAttribute('title', i.text); mk.setAttribute('aria-label', i.text); }
   var sn = document.getElementById('st-now'); if(sn){ sn.textContent = '今の状態：' + i.text; sn.classList.toggle('err-text', i.err); }
 }
 /* ---------- 以前の版（この端末の中だけに残す。脚本エディタと同じ仕組み） ----------
@@ -1891,8 +1903,7 @@ function workHeader(w){
     '<button type="button" class="icon-btn" id="btn-undo" data-act="undo" aria-label="元に戻す" title="元に戻す"' + (H.undo.length ? '' : ' disabled') + '>' + ICON.undo + '</button>' +
     '<button type="button" class="icon-btn" id="btn-redo" data-act="redo" aria-label="やり直す" title="やり直す"' + (H.redo.length ? '' : ' disabled') + '>' + ICON.redo + '</button>' +
     '<button type="button" class="icon-btn" data-act="open-hist" aria-label="以前の版" title="以前の版">' + ICON.hist + '</button>' +
-    '<span class="status' + (st.err ? ' err' : '') + '" id="status" role="status">' + esc(st.text) + '</span>' +
-    '<button type="button" class="btn" data-act="pdf">PDF出力</button>' +
+    '<button type="button" class="btn" data-act="pdf">PDF出力</button>' + syncMarkHTML(st) +
     '</div><div class="tabs-row"><nav class="tabs" aria-label="作品のタブ">' +
     tabs.map(function(t){ return '<button type="button" class="tab" data-act="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') +
     '</nav>' + boxInfo(w) + '</div></div></header>';
@@ -1939,8 +1950,7 @@ function renderList(){
   var st = statusInfo();
   return '<header class="topbar"><div class="wrap list-w gut"><div class="topbar-in list-top">' +
     '<div class="brand">Kousei</div><span class="spacer"></span>' +
-    '<span class="status' + (st.err ? ' err' : '') + '" id="status" role="status">' + esc(st.text) + '</span>' +
-    '<button type="button" class="icon-btn" data-act="open-settings" aria-label="設定" title="設定">' + ICON.gear + '</button>' +
+    '<button type="button" class="icon-btn" data-act="open-settings" aria-label="設定" title="設定">' + ICON.gear + '</button>' + syncMarkHTML(st) +
     '</div></div></header>' +
     '<main class="page gut"><div class="wrap list-w">' +
     '<div class="list-head"><h1 class="sr">作品一覧</h1><div class="seg" role="group" aria-label="作品の種類で絞り込む">' +
