@@ -885,6 +885,17 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .sf-row .in{flex:1 1 auto;width:100%;max-width:none}
 .sync-form{display:flex;flex-direction:column;align-items:stretch;gap:10px}
 .sync-form .linkish{align-self:flex-start}
+/* 1.58：ログインの欄（一覧の2行）。行の中の入力欄は枠も塗りもなくし、行そのものを入力欄に見せる */
+.modal.settings .pgroup > .linkish{align-self:flex-start}
+.sync-list .prow.sf{padding:0 0 0 13px;cursor:text;gap:4px}
+.sync-list .prow.sf:hover{background:transparent}
+:root .sync-list .in,:root .sync-list .in:focus{flex:1 1 auto;min-width:0;width:auto;height:34px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none}
+:root .sync-list .sf-go{flex:none;width:32px;height:32px;margin-right:2px;color:var(--fg)}
+:root .sync-list .sf-go svg{width:16px;height:16px}
+:root .modal .phead .m-close{width:32px;height:32px;margin-right:-8px;color:var(--fg2)}
+/* バックアップの行のファイル名：行の言葉は折り返さず、幅が足りないとき（幅375pxの iPhone）はファイル名の終わりを「…」にする */
+.modal.settings [data-act="export"]{white-space:nowrap}
+.modal.settings [data-act="export"] .aux{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
 .sync-row{cursor:default}
 .sync-row:hover{background:transparent}
 .sync-mail{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -907,7 +918,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.57';
+var VERSION = '1.58';
 var KINDS = {
   single:{label:'単発脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -971,6 +982,8 @@ function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function toInt(v, min, max){ var n = parseInt(String(v).replace(/[^\d]/g,''), 10); if(isNaN(n)) return null; return Math.min(max, Math.max(min, n)); }
 
 var ICON = {
+  /* ダイアログを閉じる ×（1.58） */
+  close:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   /* 一覧の行の印（1.53）：選んだ行の ✓ と、別の画面が開く行の › */
   check:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   chev:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>',
@@ -2044,14 +2057,15 @@ function renderList(){
 /* ---------- 設定メニュー（1.45）：トップ画面のギヤのアイコンから開く。並びと書き方は Tebikae の設定メニューに合わせる ----------
    配色 → バックアップ → 同期 → 書体と Version（Hongaki と同じ2行）。配色と同期はウェブアプリ版だけ */
 function settingsHTML(){
-  var backup = '<button type="button" class="prow" data-act="export">すべての作品をバックアップ</button>';
+  /* 1.58：Tebikae と同じく「すべてをバックアップ」とし、保存するファイルの名前を行の右端に出す（一覧の下の説明はなくす） */
+  var backup = '<button type="button" class="prow" data-act="export">すべてをバックアップ<span class="aux">Kousei-backup-日付.json</span></button>';
   return mhead('設定') +
     settingsTheme() +
     '<div class="pgroup"><h3>バックアップ</h3><div class="plist">' + backup +
     '<label class="prow" for="import-file">バックアップから戻す</label><input id="import-file" class="sr" type="file" accept=".json,application/json">' +
     '<button type="button" class="prow" data-act="open-hist">削除した作品を戻す' + ICON.chev + '</button></div>' +
     (S.dl ? '' : '<p class="small">この表示ではファイルを保存できないため、バックアップの保存は使えません。</p>') +
-    '<p class="small">すべての作品を1つのファイルに保存します。</p></div>' +
+    '</div>' +
     settingsSync() +
     '<p class="small aux">PDFの書体：Noto Sans JP（SIL Open Font License 1.1）</p>' +
     '<p class="small aux">Version ' + VERSION + '</p>';
@@ -2101,13 +2115,15 @@ function syncPanel(){
     body = '<div class="plist"><div class="prow sync-row"><span class="sync-mail">' + esc(Store.user.email || '') + '</span>' + stNow(true) + '</div>' +
       '<button type="button" class="prow danger" data-act="sign-out"' + (syncBusy ? ' disabled' : '') + '>ログアウト</button></div>' + err;
   } else {
-    body = '<p class="small">ログインすると、ほかの端末と同期します。</p>' + stNow() +
-      '<div class="sync-form">' +
-      '<div class="sf-row"><label class="sr" for="si-mail">メールアドレス</label><input id="si-mail" class="in" type="email" autocomplete="username" placeholder="メールアドレス" required></div>' +
-      '<div class="sf-row"><label class="sr" for="si-pass">パスワード</label><input id="si-pass" class="in" type="password" autocomplete="current-password" placeholder="パスワード" required></div>' +
-      '<div class="plist"><button type="button" class="prow strong" data-act="sign-in"' + (syncBusy ? ' disabled' : '') + '>ログイン</button></div>' +
-      '<button type="button" class="linkish" data-act="reset-pass">パスワードを忘れた場合</button>' +
-      '</div>';
+    /* ログイン前（1.58）：Tebikae と同じく、メールアドレスとパスワードを一覧の2行にまとめ、パスワードの行の右端の → でログインする。
+       「ログイン」の行はなくす。パスワードの欄で Enter を押してもログインする。今の状態は「パスワードを忘れた場合」の下 */
+    body = '<p class="small">ログインすると、ほかの端末と同期します。</p>' +
+      '<div class="plist sync-list">' +
+      '<div class="prow sf"><label class="sr" for="si-mail">メールアドレス</label><input id="si-mail" class="in" type="email" autocomplete="username" placeholder="メールアドレス" required></div>' +
+      '<div class="prow sf"><label class="sr" for="si-pass">パスワード</label><input id="si-pass" class="in" type="password" autocomplete="current-password" placeholder="パスワード" required>' +
+      '<button type="button" class="icon-btn sf-go" data-act="sign-in" aria-label="ログイン" title="ログイン"' + (syncBusy ? ' disabled' : '') + '>' + ICON.arrow + '</button></div>' +
+      '</div>' +
+      '<button type="button" class="linkish" data-act="reset-pass">パスワードを忘れた場合</button>' + stNow();
   }
   return '<div class="pgroup"><h3>同期</h3>' + body + '</div>';
 }
@@ -2475,7 +2491,8 @@ function renderEpisodes(w){
 
 /* ---------- modals ---------- */
 /* ダイアログの題名の行（1.53）：「閉じる」は枠のない文字で、題名の右に置く（Tebikae の設定メニューと同じ） */
-function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="btn m-close" data-act="close-modal"' + (busy ? ' disabled' : '') + '>閉じる</button></div>'; }
+/* 1.58：「閉じる」の文字をやめ、Tebikae と同じく右上の × で閉じる */
+function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="icon-btn m-close" data-act="close-modal" aria-label="閉じる" title="閉じる"' + (busy ? ' disabled' : '') + '>' + ICON.close + '</button></div>'; }
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
   if(m.type === 'new'){
@@ -2548,6 +2565,11 @@ function openModal(m){ S.modal = m; renderModal(); }
 function closeModal(){ S.modal = null; renderModal(); }
 function askConfirm(title, msg, ok, danger, onOk){ openModal({type:'confirm', title:title, msg:msg, ok:ok, danger:danger, onOk:onOk}); }
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && S.modal && !S.modal.busy) closeModal(); });
+/* パスワードの欄で Enter を押したときも、→ と同じくログインする（変換の確定の Enter は除く） */
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Enter' || e.isComposing || !e.target || e.target.id !== 'si-pass') return;
+  e.preventDefault(); if(!syncBusy) signInNow();
+});
 
 var toastTimer = null;
 function toast(msg, ms){
