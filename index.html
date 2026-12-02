@@ -13,16 +13,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
-<link rel="apple-touch-icon" id="touchIcon" href="icon-180.png">
-<script>
-/* ホーム画面のアイコン：iPadはホーム画面に追加したときに1回だけアイコンを取り込む。
-   そのときの外観がダークなら黒背景に白文字、ライトなら白背景に黒文字のアイコンを使う */
-(function(){
-  var l=document.getElementById('touchIcon'), m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');
-  function u(){ l.href=(m&&m.matches)?'icon-180-dark.png':'icon-180.png'; }
-  u(); if(m){ if(m.addEventListener) m.addEventListener('change',u); else if(m.addListener) m.addListener(u); }
-})();
-</script>
+<link rel="apple-touch-icon" href="icon-180.png">
 <script>
 /* 配色：設定メニューで「ライト」か「ダーク」を選んでいれば、表示の前に当てる（画面が一瞬ちがう色になるのを防ぐ）。
    選んでいなければ（端末の設定に合わせる）、何もしない */
@@ -916,7 +907,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.56';
+var VERSION = '1.57';
 var KINDS = {
   single:{label:'単発脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
