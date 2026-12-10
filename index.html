@@ -1114,6 +1114,114 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .kx .chdiv .ch-title{height:calc(1.6em + 2px);font-size:14px;font-weight:700;flex:0 1 20em}
 :root .kx .chdiv .ch-no{font-size:14px}
 @media (max-width:640px){ :root .kx .card.chdiv{padding:8px 8px} :root .kx .chdiv .ch-title,:root .kx .chdiv .ch-no{font-size:16px} }
+/* ===== 1.62 資料：Tebikae と同じ3列（カテゴリ・見出し・中身）。幅は1300より広い画面で少しずつ広げ、1700で上限 ===== */
+.kr{padding-top:0}
+.kr-w{display:flex;align-items:stretch;min-height:calc(100vh - 120px)}
+.kr-cats{width:clamp(210px, calc(210px + (100vw - 1300px) * .125), 260px);flex:none;box-sizing:content-box;padding:24px 20px 24px 0;border-right:1px solid var(--hair)}
+.kr-list{width:clamp(338px, calc(338px + (100vw - 1300px) * .23), 430px);flex:none;box-sizing:content-box;padding:24px 20px;border-right:1px solid var(--hair)}
+.kr-doc{flex:1;min-width:0;padding:24px 0 24px 24px;display:flex;flex-direction:column}
+.kr-doc > *{width:100%;max-width:clamp(720px, calc(720px + (100vw - 1300px) * .2), 800px)}
+.kr-cl{padding-top:8px;display:flex;flex-direction:column}
+.kr-cr{border-radius:5px;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.kr-cr:hover{background:var(--hov)}
+.kr-cr[aria-current="true"]{background:var(--sel)}
+.kr-cb{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0 10px;border:0;background:transparent;color:var(--fg);font-size:14px;text-align:left}
+.kr-cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kr-n{flex:none;font-size:12px;color:var(--muted)}
+.kr-cr.editing{background:var(--sel);padding:0 10px}
+.kr-ci{display:block;width:100%;height:36px;margin:0;padding:0;border:0;background:transparent;color:var(--fg);font-size:14px;outline:none}
+.kr-add{display:flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:14px;text-align:left}
+.kr-add:hover{background:var(--hov);color:var(--fg)}
+.kr-new{display:flex;align-items:center;gap:9px;height:44px;margin-top:8px;padding:0 12px;border-bottom:1px solid var(--hair)}
+.kr-plus{width:14px;text-align:center;color:var(--muted)}
+#ref-new{flex:1;min-width:0;height:40px;margin:0;padding:0;border:0;background:transparent;color:var(--fg);font-size:14px;outline:none}
+#ref-new::placeholder{color:var(--muted);opacity:1}
+.kr-go{width:28px;height:28px;padding:0;border:0;background:transparent;color:var(--fg);font-size:15px}
+.kr-rows{display:block;padding-top:6px}
+.kr-r{display:flex;flex-direction:row;align-items:center;gap:0;text-align:left;min-height:36px;margin-top:2px;padding:0 8px 0 0;border:0;border-radius:5px;background:transparent;box-shadow:none}
+.kr-r:hover{background:var(--hov)}
+.kr-r[aria-current="true"]{background:var(--sel)}
+.kr-r .grip{width:34px;height:36px;flex:none;margin:0;padding:0;border:0;background:transparent;color:var(--muted);opacity:.6;display:flex;align-items:center;justify-content:center;cursor:grab}
+.kr-r .grip svg{width:12px;height:12px}
+.kr-rb{flex:1;min-width:0;height:36px;padding:0;border:0;background:transparent;color:var(--fg);font-size:14px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kr-mv{flex:none;padding:0 2px;border:0;background:transparent;color:var(--muted);font-size:14px}
+.kr-mv:hover{color:var(--fg)}
+.kr-back{display:none}
+.kr-dh{justify-content:space-between}
+.kr-date{font-size:12px;color:var(--muted);line-height:1.5}
+.kr-dh .card-more{width:28px;height:24px;margin:0 -4px -4px 0}
+.kr-in{flex:1;padding:16px 4px 24px}
+:root .kr .ta.auto:not(.k0){display:block;width:100%;box-sizing:border-box;height:calc(1.85em + 2px);min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg);font-size:14px;line-height:1.85;resize:none;overflow:hidden}
+:root .kr .ta:focus{outline:none;background:transparent;box-shadow:none}
+:root .kr ::placeholder{color:var(--muted);opacity:.5}
+:root .kr .kr-title.ta.auto:not(.k0){font-size:22px;font-weight:700;line-height:1.45;height:calc(1.45em + 2px)}
+.kr-tw{margin-top:10px}
+:root .kr .kr-tw .ref-view{padding:0;border:0;font-size:14px;line-height:1.85}
+.kr-olgo{margin-top:14px;padding:0;border:0;background:transparent;color:var(--muted);font-size:14px}
+.kr-olgo:hover{color:var(--fg)}
+.kr-ol{margin-top:12px}
+.ol-row{position:relative;display:flex;align-items:flex-start;gap:0;padding-left:22px;border-radius:5px}
+.ol-dot{position:absolute;left:6px;top:calc(.925em - 2.5px);width:5px;height:5px;border-radius:50%;background:var(--fg)}
+.ol-dot.cl{box-shadow:0 0 0 3px var(--sel)}
+:root .kr .ol-t.ta.auto:not(.k0){flex:1;line-height:1.85;height:calc(1.85em + 2px)}
+.ol-row.done .ol-t{text-decoration:line-through;color:var(--muted) !important}
+.ol-tog{flex:none;display:flex;align-items:center;gap:4px;height:calc(1.85em);padding:0 4px;border:0;background:transparent;color:var(--muted);font-size:12px}
+.ol-kids{margin-left:8px;padding-left:8px;border-left:1px solid var(--hair)}
+.kr-keys{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:auto;padding-top:10px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted)}
+.kr-keys b{margin-right:4px;font-weight:500;color:var(--fg)}
+.card-menu [aria-current="true"]{color:var(--fg)}
+.card-menu button svg:last-child:not(:first-child){margin-left:auto}
+@media (max-width:1100px){ .kr-keys{display:none} }
+/* iPhone などの狭い幅：カテゴリは横に並べ、見出しを押すと中身の画面に替わる */
+@media (max-width:640px){
+  .kr-w{display:block;min-height:0}
+  .kr-cats{width:auto;padding:0;border-right:0;border-bottom:1px solid var(--hair);margin:0 -16px;padding:8px 16px}
+  .kr-cats .pn-h{display:none}
+  .kr-cl{flex-direction:row;gap:4px;padding:0;overflow-x:auto;scrollbar-width:none}
+  .kr-cl::-webkit-scrollbar{display:none}
+  .kr-cr{flex:none}
+  .kr-cb{min-height:32px;padding:0 10px;gap:5px;white-space:nowrap}
+  .kr-cn{overflow:visible}
+  .kr-cr.editing{min-width:10em}
+  .kr-ci{height:32px;font-size:16px}
+  .kr-add{flex:none;min-height:32px}
+  .kr-addl{display:none}
+  .kr-list{width:auto;padding:10px 0 24px;border-right:0}
+  .kr-list .pn-h{display:none}
+  .kr-new{margin-top:0}
+  #ref-new,.kr-rb,.kr-cb,.kr-add{font-size:16px}
+  .kr-r{min-height:44px}
+  .kr-rb{height:44px}
+  .kr-doc{padding:6px 0 40px}
+  .kr.show-doc .kr-cats,.kr.show-doc .kr-list{display:none}
+  .kr:not(.show-doc) .kr-doc{display:none}
+  .kr-back{display:flex;align-items:center;gap:4px;height:40px;margin:0 0 4px -4px;padding:0 4px;border:0;background:transparent;color:var(--fg);font-size:14px}
+  .kr-dh{height:auto;padding-bottom:8px}
+  .kr-in{padding:12px 0 24px}
+  :root .kr .ta.auto:not(.k0){font-size:16px}
+  :root .kr .kr-title.ta.auto:not(.k0){font-size:22px}
+  :root .kr .kr-tw .ref-view{font-size:16px}
+}
+/* iPad の縦など（641〜1100px）：カテゴリは見出しの列の上に横に並べ、見出しと中身の2列にする */
+@media (min-width:641px) and (max-width:1100px){
+  .kr-w{flex-wrap:wrap;align-content:flex-start}
+  .kr-cats{flex:1 1 100%;width:auto;padding:12px 0 10px;border-right:0;border-bottom:1px solid var(--hair)}
+  .kr-cats .pn-h{display:none}
+  .kr-cl{flex-direction:row;flex-wrap:wrap;gap:4px;padding:0}
+  .kr-cr{flex:none}
+  .kr-cb{min-height:32px;gap:6px;white-space:nowrap}
+  .kr-cn{overflow:visible}
+  .kr-cr.editing{min-width:10em}
+  .kr-add{min-height:32px}
+  .kr-list{padding:14px 20px 24px 0}
+  .kr-doc{padding-top:14px}
+}
+/* iPhone で入力欄を16pxにそろえる決まり（拡大を防ぐ）より、大きく見せる欄を優先する */
+@media (pointer:coarse) and (max-width:700px),(pointer:coarse) and (max-height:500px){
+  :root .kb .kb-title .in,:root .kp .kp-name .in{font-size:24px!important}
+  :root .kb .kb-log .ta{font-size:18px!important}
+  :root .kr .kr-title{font-size:22px!important}
+}
 </style>
 </head>
 <body>
@@ -1130,7 +1238,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.61';
+var VERSION = '1.62';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -2167,7 +2275,9 @@ document.addEventListener('input', function(e){
   var el = e.target.closest && e.target.closest('[data-bind]'); if(!el) return;
   var r = resolve(el.dataset.bind); if(!r.root) return;
   if(el.dataset.bind.indexOf('T:') !== 0) textCheckpoint(el.dataset.bind);
-  setPath(r.root, r.path, el.value); r.save();
+  setPath(r.root, r.path, el.value);
+  if(el.dataset.bind.indexOf('R:') === 0){ r.root.updated = Date.now(); var rd = document.querySelector('.kr-date'); if(rd) rd.textContent = fmtStamp(r.root.updated); if(r.path[0] === 'title'){ var rn = document.querySelector('.kr-r[data-rid="' + r.root.id + '"] .kr-rb'); if(rn) rn.textContent = el.value || '無題'; } }
+  r.save();
   fitOne(el);
   var b = el.dataset.bind;
   if(b === 'W|title'){ var h = document.getElementById('hdr-title'); if(h) h.textContent = el.value || '無題の作品'; }
@@ -2233,7 +2343,7 @@ function workHeader(w){
 function boxInfo(w){
   var ctx;
   /* 資料：カードの枚数をタブの行の右端に出す（箱書きのシーン件数と同じ位置） */
-  if(S.tab === 'refs') return '<div class="tab-tools"><span class="tab-info">カード ' + (w.refs || []).length + '枚</span></div>';
+  if(S.tab === 'refs') return '';
   if(S.tab === 'boxes' && w.kind !== 'serial') ctx = sceneCtx();
   else if(S.tab === 'episodes' && S.epSub === 'boxes'){
     var eps = epsOf(w); if(!eps.some(function(e){ return e.id === S.epId; })) S.epId = eps.length ? eps[0].id : null;
@@ -2603,21 +2713,206 @@ function cardHTML(sc, n, schema, w){
 
 
 /* ---------- 資料 ---------- */
-/* 作品の設定や調べたことを、タイトルと本文のカードにして並べておく（w.refs）。並べ替えはつまみのドラッグか矢印キー */
+/* 1.62：Tebikae と同じ3列。左にカテゴリ、中央に見出しの一覧、右に中身（題名・本文・アウトライン）。
+   カテゴリは作品ごとに自分で追加する（初めは「未分類」だけ）。名前の変更と削除は、行の右クリックか長押しのメニューから。
+   削除したカテゴリの資料は未分類に戻る。iPhone などの狭い幅では、カテゴリを横に並べ、見出しを押すと中身の画面に替わる */
+function refCats(w){ return w.refCats || (w.refCats = []); }
+function refCatOf(w, r){ var c = r.cat || ''; return c && refCats(w).some(function(x){ return x.id === c; }) ? c : ''; }
+function refCatName(w, c){ if(!c) return '未分類'; var x = refCats(w).find(function(k){ return k.id === c; }); return x ? (x.name || '無題のカテゴリ') : '未分類'; }
+function refsInCat(w, c){ return (w.refs || []).filter(function(r){ return refCatOf(w, r) === c; }); }
+function olCount(items){ return (items || []).reduce(function(a, x){ return a + 1 + olCount(x.ch); }, 0); }
+function fmtStamp(t){ if(!t) return ''; var d = new Date(t); return fmtDate(t) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 function renderRefs(w){
-  var list = w.refs || [];
-  var cards = list.map(function(c, i){
-    var nm = esc(c.title || '無題のカード');
-    return '<section class="ref-card" data-rid="' + c.id + '" aria-label="' + nm + '">' +
-      '<div class="ref-head"><button type="button" class="grip rgrip" data-rid="' + c.id + '" aria-label="' + nm + 'を移動（ドラッグ、または矢印キー）" title="ドラッグして並べ替え">' + ICON.grip + '</button>' +
-      '<input id="rt-' + c.id + '" class="ref-title" type="text" placeholder="タイトル" aria-label="カード' + (i+1) + 'のタイトル" value="' + esc(c.title || '') + '" data-bind="R:' + c.id + '|title">' +
-      /* 複製と削除は「…」のメニューにまとめる（箱書きのカードと同じ） */
-      '<button type="button" class="icon-btn card-more" data-act="ref-menu" data-id="' + c.id + '" aria-haspopup="menu" aria-expanded="false" aria-label="' + nm + 'のメニュー（複製・削除）" title="複製・削除">' + ICON.more + '</button></div>' +
-      '<div class="ref-body"><div class="ref-tawrap' + (hasUrl(c.text) ? ' has-link' : '') + '"><textarea id="rb-' + c.id + '" class="ta fit ref-ta" rows="1" aria-label="' + nm + 'の内容" data-bind="R:' + c.id + '|text">' + esc(c.text || '') + '</textarea>' +
-      '<div class="ref-view">' + linkify(c.text) + '</div></div></div></section>';
+  if(S.refCat && !refCats(w).some(function(x){ return x.id === S.refCat; })) S.refCat = '';
+  var cat = S.refCat || '', list = refsInCat(w, cat);
+  if(!list.some(function(r){ return r.id === S.refId; })) S.refId = list.length ? list[0].id : null;
+  var r = list.find(function(x){ return x.id === S.refId; });
+  var catRow = function(c){
+    var id = c ? c.id : '', name = c ? (c.name || '無題のカテゴリ') : '未分類', n = refsInCat(w, id).length;
+    if(c && S.catEdit === id) return '<div class="kr-cr editing" data-cat="' + id + '"><label class="sr" for="cat-in">カテゴリの名前</label><input id="cat-in" class="kr-ci" type="text" value="' + esc(c.name || '') + '" placeholder="カテゴリの名前" data-cat="' + id + '" enterkeyhint="done"></div>';
+    return '<div class="kr-cr" data-cat="' + id + '"' + (id === cat ? ' aria-current="true"' : '') + '><button type="button" class="kr-cb" data-act="ref-cat" data-v="' + id + '"><span class="kr-cn">' + esc(name) + '</span><span class="kr-n">' + n + '</span></button></div>';
+  };
+  var cats = '<aside class="kr-cats" aria-label="カテゴリ"><div class="pn-h"><h2>カテゴリ</h2><span class="pn-c">' + refCats(w).length + '</span></div>' +
+    '<div class="kr-cl">' + catRow(null) + refCats(w).map(catRow).join('') +
+    '<button type="button" class="kr-add" data-act="add-refcat" aria-label="カテゴリを追加">＋<span class="kr-addl"> カテゴリを追加</span></button></div></aside>';
+  var rows = list.map(function(x){
+    var nm = esc(x.title || '無題');
+    return '<div class="ref-card kr-r" data-rid="' + x.id + '"' + (r && x.id === r.id ? ' aria-current="true"' : '') + '>' +
+      '<button type="button" class="grip rgrip" data-rid="' + x.id + '" aria-label="' + nm + 'を移動（ドラッグ、または矢印キー）" title="ドラッグして並べ替え">' + ICON.grip + '</button>' +
+      '<button type="button" class="kr-rb" data-act="pick-ref" data-id="' + x.id + '">' + nm + '</button>' +
+      '<button type="button" class="kr-mv" data-act="ref-move" data-id="' + x.id + '" aria-haspopup="menu">移す</button></div>';
   }).join('');
-  return '<main class="page gut"><div class="wrap">' +
-    '<div class="ref-grid">' + cards + '</div><div class="add-row"><button type="button" class="add-dash ref-add" data-act="add-ref">' + ICON.plus + 'カードを追加</button></div></div></main>';
+  var mid = '<section class="kr-list" aria-label="見出し"><div class="pn-h"><h2>見出し</h2><span class="pn-c">' + list.length + '件</span></div>' +
+    '<div class="kr-new"><span class="kr-plus" aria-hidden="true">＋</span><label class="sr" for="ref-new">見出しを書く</label><input id="ref-new" type="text" placeholder="見出しを書く" enterkeyhint="done">' +
+    '<button type="button" class="kr-go" data-act="ref-new-go" aria-label="見出しを追加">↓</button></div>' +
+    '<div class="ref-grid kr-rows">' + rows + '</div></section>';
+  var doc = '';
+  if(r){
+    var items = r.items || [];
+    doc = '<button type="button" class="kr-back" data-act="ref-back">' + ICON.back + esc(refCatName(w, cat)) + '</button>' +
+      '<div class="pn-h kr-dh"><span class="kr-date">' + fmtStamp(r.updated) + '</span><button type="button" class="icon-btn card-more" data-act="ref-menu" data-id="' + r.id + '" aria-haspopup="menu" aria-expanded="false" aria-label="この資料のメニュー（複製・削除）" title="複製・削除">' + ICON.more + '</button></div>' +
+      '<div class="kr-in"><label class="sr" for="rt-' + r.id + '">題名</label><textarea id="rt-' + r.id + '" class="ta auto kr-title" rows="1" data-bind="R:' + r.id + '|title" placeholder="題名">' + esc(r.title || '') + '</textarea>' +
+      '<div class="ref-tawrap kr-tw' + (hasUrl(r.text) ? ' has-link' : '') + '"><label class="sr" for="rb-' + r.id + '">本文</label><textarea id="rb-' + r.id + '" class="ta auto ref-ta kr-text" rows="1" data-bind="R:' + r.id + '|text" placeholder="本文">' + esc(r.text || '') + '</textarea>' +
+      '<div class="ref-view">' + linkify(r.text) + '</div></div>' +
+      (items.length ? '<div class="kr-ol" data-rid="' + r.id + '">' + olHTML(r, items) + '</div>' : '<button type="button" class="kr-olgo" data-act="ol-start" data-id="' + r.id + '">アウトライン</button>') + '</div>' +
+      '<div class="kr-keys" aria-hidden="true"><span><b>Return</b>次の項目</span><span><b>Tab</b>字下げ</span><span><b>⇧Tab</b>字上げ</span><span><b>⌘↑↓</b>移動</span><span><b>⌘.</b>開閉</span><span><b>⌘Return</b>打ち消し線</span><span><b>⌘Z</b>戻す</span></div>';
+  }
+  return '<main class="page gut kr' + (S.refDetail && r ? ' show-doc' : '') + '"><div class="kr-w">' + cats + mid + '<section class="kr-doc" aria-label="中身">' + doc + '</section></div></main>';
+}
+/* アウトライン（Tebikae と同じ操作）：Return で次の項目、Tab で字下げ、⇧Tab で字上げ、⌘↑↓ で移動、⌘. で開閉、⌘Return で打ち消し線 */
+function olHTML(r, items){
+  return items.map(function(it){
+    var kids = it.ch || [], nm = esc(it.t || '無題');
+    return '<div class="ol-i" data-oid="' + it.id + '"><div class="ol-row' + (it.x ? ' done' : '') + '">' +
+      '<span class="ol-dot' + (kids.length && it.c ? ' cl' : '') + '" aria-hidden="true"></span>' +
+      '<textarea id="ol-' + it.id + '" class="ta auto ol-t" rows="1" data-ol="' + r.id + '|' + it.id + '" aria-label="項目">' + esc(it.t || '') + '</textarea>' +
+      (kids.length ? '<button type="button" class="ol-tog" data-act="ol-tog" data-id="' + it.id + '" tabindex="-1" aria-label="' + (it.c ? '開く（' + olCount(kids) + '項目）' : '閉じる') + '">' + (it.c ? '<span>' + olCount(kids) + '</span>›' : '⌄') + '</button>' : '') +
+      '</div>' + (kids.length && !it.c ? '<div class="ol-kids">' + olHTML(r, kids) + '</div>' : '') + '</div>';
+  }).join('');
+}
+function olFind(items, id, parent){
+  for(var i = 0; i < (items || []).length; i++){
+    var it = items[i]; if(it.id === id) return {node:it, list:items, i:i, parent:parent || null};
+    var f = olFind(it.ch, id, it); if(f) return f;
+  }
+  return null;
+}
+function olVisible(items, out){ out = out || []; (items || []).forEach(function(it){ out.push(it.id); if(it.ch && it.ch.length && !it.c) olVisible(it.ch, out); }); return out; }
+function olNode(t){ return {id:'o' + uid(), t:t || '', ch:[]}; }
+function curRef(){ var w = curWork(); return w && (w.refs || []).find(function(x){ return x.id === S.refId; }); }
+function olCommit(r, focusId, pos){
+  var w = curWork(); r.updated = Date.now(); saveWorkSoon(w); render();
+  if(focusId) setTimeout(function(){ var t = document.getElementById(focusId); if(!t) return; t.focus({preventScroll:true}); var p = pos == null ? t.value.length : Math.min(pos, t.value.length); try{ t.setSelectionRange(p, p); }catch(e){} try{ t.scrollIntoView({block:'nearest'}); }catch(e){} }, 0);
+}
+function olOp(kind, id, pos){
+  var r = curRef(); if(!r) return; var f = olFind(r.items, id); if(!f) return;
+  var node = f.node, list = f.list, i = f.i;
+  if(kind === 'indent'){ if(i === 0) return; checkpoint(); var prev = list[i-1]; list.splice(i, 1); prev.ch = prev.ch || []; prev.ch.push(node); prev.c = false; }
+  else if(kind === 'outdent'){ if(!f.parent) return; checkpoint(); var pf = olFind(r.items, f.parent.id); list.splice(i, 1); pf.list.splice(pf.i + 1, 0, node); }
+  else if(kind === 'up'){ if(i === 0) return; checkpoint(); list.splice(i, 1); list.splice(i - 1, 0, node); }
+  else if(kind === 'down'){ if(i >= list.length - 1) return; checkpoint(); list.splice(i, 1); list.splice(i + 1, 0, node); }
+  else if(kind === 'toggle'){ if(!(node.ch || []).length) return; checkpoint(); node.c = !node.c; }
+  else if(kind === 'strike'){ checkpoint(); node.x = !node.x; }
+  olCommit(r, 'ol-' + id, pos);
+}
+document.addEventListener('input', function(e){
+  var el = e.target; if(!el.dataset || !el.dataset.ol) return;
+  var p = el.dataset.ol.split('|'), w = curWork(), r = w && (w.refs || []).find(function(x){ return x.id === p[0]; }); if(!r) return;
+  var f = olFind(r.items, p[1]); if(!f) return;
+  textCheckpoint('OL:' + p[1]);
+  var v = el.value.replace(/\n/g, ''); if(v !== el.value) el.value = v;
+  f.node.t = v; r.updated = Date.now(); saveWorkSoon(w); fitOne(el);
+});
+document.addEventListener('keydown', function(e){
+  var el = e.target; if(!el.dataset || !el.dataset.ol || e.isComposing || e.keyCode === 229) return;
+  var r = curRef(); if(!r) return;
+  var id = el.dataset.ol.split('|')[1], f = olFind(r.items, id); if(!f) return;
+  var node = f.node, mod = e.metaKey || e.ctrlKey, a = el.selectionStart, b = el.selectionEnd;
+  if(e.key === 'Enter' && mod){ e.preventDefault(); olOp('strike', id, a); return; }
+  if(e.key === '.' && mod){ e.preventDefault(); olOp('toggle', id, a); return; }
+  if(mod && (e.key === 'ArrowUp' || e.key === 'ArrowDown')){ e.preventDefault(); olOp(e.key === 'ArrowUp' ? 'up' : 'down', id, a); return; }
+  if(e.key === 'Tab'){ e.preventDefault(); olOp(e.shiftKey ? 'outdent' : 'indent', id, a); return; }
+  if(e.key === 'Enter'){
+    e.preventDefault();
+    /* 空の項目で Return を押すと、字上げする（いちばん外の段なら何もしない） */
+    if(!node.t && !(node.ch || []).length && f.parent){ olOp('outdent', id, 0); return; }
+    checkpoint();
+    var before = el.value.slice(0, a), after = el.value.slice(b), nn = olNode(after); node.t = before;
+    if(!before && after){ f.list.splice(f.i, 0, olNode('')); node.t = after; olCommit(r, 'ol-' + id, 0); return; }
+    if((node.ch || []).length && !node.c) node.ch.unshift(nn); else f.list.splice(f.i + 1, 0, nn);
+    olCommit(r, 'ol-' + nn.id, 0); return;
+  }
+  var vis = olVisible(r.items), vi = vis.indexOf(id);
+  if(e.key === 'Backspace' && a === 0 && b === 0){
+    if(!node.t && !(node.ch || []).length){
+      e.preventDefault(); checkpoint(); f.list.splice(f.i, 1);
+      if(!r.items.length){ delete r.items; olCommit(r, 'rb-' + r.id, null); return; }
+      olCommit(r, vi > 0 ? 'ol-' + vis[vi - 1] : 'rb-' + r.id, null); return;
+    }
+    if(!(node.ch || []).length && vi > 0){
+      e.preventDefault(); checkpoint();
+      var pv = olFind(r.items, vis[vi - 1]).node, L = pv.t.length; pv.t += node.t; f.list.splice(f.i, 1);
+      olCommit(r, 'ol-' + pv.id, L); return;
+    }
+  }
+  var oneLine = el.scrollHeight <= parseFloat(getComputedStyle(el).lineHeight) * 1.6;
+  if(e.key === 'ArrowUp' && !e.shiftKey && (a === 0 || oneLine)){
+    e.preventDefault(); var up = vi > 0 ? document.getElementById('ol-' + vis[vi - 1]) : document.getElementById('rb-' + r.id);
+    if(up){ up.focus(); var L2 = up.value.length; up.setSelectionRange(L2, L2); } return;
+  }
+  if(e.key === 'ArrowDown' && !e.shiftKey && (a === el.value.length || oneLine) && vi < vis.length - 1){
+    e.preventDefault(); var dn = document.getElementById('ol-' + vis[vi + 1]); if(dn){ dn.focus(); dn.setSelectionRange(0, 0); } return;
+  }
+});
+/* 見出しの行の「移す」とカテゴリのメニュー */
+function openRefMoveMenu(btn){
+  closeCardMenu();
+  var w = curWork(), id = btn.dataset.id, r = (w.refs || []).find(function(x){ return x.id === id; }); if(!r) return;
+  var cur = refCatOf(w, r), el = document.createElement('div'); el.className = 'card-menu'; el.setAttribute('role', 'menu');
+  el.innerHTML = [{id:'', name:'未分類'}].concat(refCats(w)).map(function(c){
+    return '<button type="button" role="menuitem" data-act="ref-to" data-id="' + id + '" data-v="' + c.id + '"' + (c.id === cur ? ' aria-current="true"' : '') + '>' + esc(c.name || '無題のカテゴリ') + (c.id === cur ? ICON.check : '') + '</button>';
+  }).join('');
+  document.body.appendChild(el);
+  var rc = btn.getBoundingClientRect(), mw = el.offsetWidth, mh = el.offsetHeight;
+  el.style.left = Math.max(8, Math.min(rc.right - mw, window.innerWidth - mw - 8)) + 'px';
+  el.style.top = (rc.bottom + 4 + mh > window.innerHeight - 8 ? rc.top - mh - 4 : rc.bottom + 4) + 'px';
+  cardMenu = {id:id, el:el, at:Date.now()};
+  el.querySelector('button').focus({preventScroll:true});
+}
+function openCatMenu(id, x, y){
+  if(!id) return;
+  closeCardMenu();
+  var el = document.createElement('div'); el.className = 'card-menu'; el.setAttribute('role', 'menu');
+  el.innerHTML = '<button type="button" role="menuitem" data-act="cat-rename" data-v="' + id + '">名前を変える</button>' +
+    '<button type="button" role="menuitem" class="danger" data-act="cat-del" data-v="' + id + '">' + ICON.trash + 'このカテゴリを削除</button>';
+  document.body.appendChild(el);
+  var mw = el.offsetWidth, mh = el.offsetHeight;
+  el.style.left = Math.max(8, Math.min(x, window.innerWidth - mw - 8)) + 'px';
+  el.style.top = Math.max(8, Math.min(y + 4, window.innerHeight - mh - 8)) + 'px';
+  cardMenu = {id:id, el:el, at:Date.now()};
+  el.querySelector('button').focus({preventScroll:true});
+}
+document.addEventListener('contextmenu', function(e){
+  if(S.view !== 'work' || S.tab !== 'refs') return;
+  var c = e.target.closest && e.target.closest('.kr-cr[data-cat]'); if(!c || !c.dataset.cat || c.classList.contains('editing')) return;
+  e.preventDefault(); openCatMenu(c.dataset.cat, e.clientX, e.clientY);
+});
+/* 指でカテゴリの行を長押し（動かさずに0.5秒）したら、メニューを出す */
+var catPress = null;
+document.addEventListener('pointerdown', function(e){
+  if(e.pointerType === 'mouse') return;
+  var c = e.target.closest && e.target.closest('.kr-cr[data-cat]'); if(!c || !c.dataset.cat || c.classList.contains('editing')) return;
+  var x = e.clientX, y = e.clientY;
+  catPress = {x:x, y:y, t:setTimeout(function(){ catPress = null; openCatMenu(c.dataset.cat, x, y); }, 500)};
+});
+document.addEventListener('pointermove', function(e){ if(catPress && Math.abs(e.clientX - catPress.x) + Math.abs(e.clientY - catPress.y) > 8){ clearTimeout(catPress.t); catPress = null; } });
+document.addEventListener('pointerup', function(){ if(catPress){ clearTimeout(catPress.t); catPress = null; } });
+document.addEventListener('pointercancel', function(){ if(catPress){ clearTimeout(catPress.t); catPress = null; } });
+/* カテゴリの名前の入力：Return か、欄の外を押すと決まる。新しいカテゴリを名前なしで決めたときは取り消す */
+function commitCatName(el){
+  var w = curWork(), c = refCats(w).find(function(x){ return x.id === el.dataset.cat; }); S.catEdit = null;
+  if(!c){ render(); return; }
+  var v = el.value.trim();
+  if(!v && !c.name){ w.refCats = refCats(w).filter(function(x){ return x !== c; }); if(S.refCat === c.id) S.refCat = ''; }
+  else if(v && v !== c.name){ checkpoint(); c.name = v; }
+  saveWorkSoon(w); render();
+}
+document.addEventListener('keydown', function(e){
+  if(e.target.id === 'cat-in'){
+    if(e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); e.target.blur(); }
+    else if(e.key === 'Escape'){ e.preventDefault(); e.target.value = ''; var w = curWork(), c = refCats(w).find(function(x){ return x.id === e.target.dataset.cat; }); if(c && c.name) e.target.value = c.name; e.target.blur(); }
+  } else if(e.target.id === 'ref-new' && e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); addRefFromInput(); }
+});
+document.addEventListener('focusout', function(e){ if(e.target.id === 'cat-in' && e.target.isConnected) setTimeout(function(){ if(document.getElementById('cat-in') === e.target) commitCatName(e.target); }, 0); });
+function addRefFromInput(){
+  var w = curWork(), inp = document.getElementById('ref-new'), t = inp ? inp.value.trim() : '';
+  checkpoint(); w.refs = w.refs || [];
+  var nr = {id:'r-' + uid(), title:t, text:'', updated:Date.now()}; if(S.refCat) nr.cat = S.refCat;
+  /* 新しい資料は、そのカテゴリの一覧のいちばん上に入れる */
+  var first = refsInCat(w, S.refCat || '')[0], at = first ? w.refs.indexOf(first) : w.refs.length;
+  w.refs.splice(at, 0, nr); S.refId = nr.id; saveWorkSoon(w);
+  if(t){ render(); focusSoon('#ref-new'); }
+  else { S.refDetail = true; render(); focusSoon('#rt-' + nr.id); }
 }
 /* 資料：本文のURLにリンクを付ける。入力欄の上に同じ文字の層を重ね、編集中は入力欄だけを見せる */
 var URL_RE = /https?:\/\/[^\s<>"'「」『』【】（）、。，]+/g;
@@ -2644,9 +2939,11 @@ function refView(el){
 document.addEventListener('input', function(e){ if(e.target.classList && e.target.classList.contains('ref-ta')) refView(e.target); });
 function moveRef(id, dir){
   var w = curWork(); if(!w || !w.refs) return;
-  var i = w.refs.findIndex(function(x){ return x.id === id; }), j = i + dir;
-  if(i < 0 || j < 0 || j >= w.refs.length) return;
-  checkpoint(); var t = w.refs[i]; w.refs[i] = w.refs[j]; w.refs[j] = t; saveWorkSoon(w); render(); focusSoon('.rgrip[data-rid="' + id + '"]');
+  var x = w.refs.find(function(r){ return r.id === id; }); if(!x) return;
+  var list = refsInCat(w, refCatOf(w, x)), i = list.indexOf(x), j = i + dir;
+  if(i < 0 || j < 0 || j >= list.length) return;
+  var a = w.refs.indexOf(x), b = w.refs.indexOf(list[j]);
+  checkpoint(); w.refs[a] = list[j]; w.refs[b] = x; saveWorkSoon(w); render(); focusSoon('.rgrip[data-rid="' + id + '"]');
 }
 
 /* ---------- series ---------- */
@@ -3050,15 +3347,37 @@ document.addEventListener('click', function(e){
     case 'add-scene': addScene(v); break;
     case 'scene-up': moveScene(id, -1); break;
     case 'scene-down': moveScene(id, 1); break;
-    case 'add-ref':
-      checkpoint(); w.refs = w.refs || []; var nr = {id:'r-' + uid(), title:'', text:''}; w.refs.push(nr); saveWorkSoon(w); render(); focusSoon('#rt-' + nr.id); break;
+    case 'add-ref': addRefFromInput(); break;
+    case 'ref-new-go': addRefFromInput(); break;
     case 'dup-ref':
       var ri = (w.refs || []).findIndex(function(x){ return x.id === id; }); if(ri < 0) break;
-      checkpoint(); var cp = {id:'r-' + uid(), title:(w.refs[ri].title || '') + (w.refs[ri].title ? '（複製）' : ''), text:w.refs[ri].text || ''};
-      w.refs.splice(ri + 1, 0, cp); saveWorkSoon(w); render(); focusSoon('#rt-' + cp.id); break;
+      checkpoint(); var cp = clone(w.refs[ri]); cp.id = 'r-' + uid(); if(cp.title) cp.title += '（複製）'; cp.updated = Date.now();
+      (function renew(l){ (l || []).forEach(function(it){ it.id = 'o' + uid(); renew(it.ch); }); })(cp.items);
+      w.refs.splice(ri + 1, 0, cp); S.refId = cp.id; saveWorkSoon(w); render(); focusSoon('#rt-' + cp.id); break;
     case 'del-ref':
-      checkpoint(); w.refs = (w.refs || []).filter(function(x){ return x.id !== id; }); saveWorkSoon(w); render();
-      toast('カードを削除しました。「元に戻す」で戻せます'); break;
+      checkpoint(); w.refs = (w.refs || []).filter(function(x){ return x.id !== id; }); S.refDetail = false; saveWorkSoon(w); render();
+      toast('資料を削除しました。「元に戻す」で戻せます'); break;
+    case 'pick-ref': S.refId = id; S.refDetail = true; render(); window.scrollTo(0, 0); break;
+    case 'ref-back': S.refDetail = false; render(); break;
+    case 'ref-cat': S.refCat = v; S.refId = null; S.refDetail = false; render(); break;
+    case 'add-refcat':
+      checkpoint(); var nc = {id:'k' + uid(), name:''}; refCats(w).push(nc); S.catEdit = nc.id; S.refCat = nc.id; S.refId = null; saveWorkSoon(w); render(); focusSoon('#cat-in'); break;
+    case 'cat-rename': S.catEdit = v; render(); setTimeout(function(){ var ci = document.getElementById('cat-in'); if(ci){ ci.focus(); ci.select(); } }, 30); break;
+    case 'cat-del':
+      var dc = refCats(w).find(function(x){ return x.id === v; }); if(!dc) break;
+      checkpoint(); w.refCats = refCats(w).filter(function(x){ return x !== dc; });
+      (w.refs || []).forEach(function(x){ if(x.cat === v) delete x.cat; });
+      if(S.refCat === v) S.refCat = ''; saveWorkSoon(w); render();
+      toast('カテゴリを削除しました。資料は未分類に戻りました'); break;
+    case 'ref-move': openRefMoveMenu(el); break;
+    case 'ref-to':
+      var mr = (w.refs || []).find(function(x){ return x.id === id; }); if(!mr || refCatOf(w, mr) === v) break;
+      checkpoint(); if(v) mr.cat = v; else delete mr.cat; saveWorkSoon(w); render();
+      toast('「' + (mr.title || '無題') + '」を' + refCatName(w, v) + 'へ移しました'); break;
+    case 'ol-start':
+      var orf = (w.refs || []).find(function(x){ return x.id === id; }); if(!orf) break;
+      checkpoint(); var on = olNode(''); orf.items = [on]; orf.updated = Date.now(); saveWorkSoon(w); render(); focusSoon('#ol-' + on.id); break;
+    case 'ol-tog': olOp('toggle', id); break;
     case 'add-ch': addCh(v); break;
     case 'ch-del':
       var cctx = sceneCtx();
@@ -3234,7 +3553,7 @@ function findDrop(){
   var el = document.elementFromPoint(drag.x, drag.y); if(!el || el.closest('.drag-ph')) return;
   if(drag.kind === 'ref'){
     var rc = el.closest('.ref-card'); if(!rc || rc === drag.card) return;
-    var rb = rc.getBoundingClientRect(); placePh(rc, drag.x < rb.left + rb.width / 2); return;
+    var rb = rc.getBoundingClientRect(); placePh(rc, rc.classList.contains('kr-r') ? drag.y < rb.top + rb.height / 2 : drag.x < rb.left + rb.width / 2); return;
   }
   if(drag.kind === 'person'){
     /* 人物は同じ役割の中でだけ動かせる */
@@ -3337,7 +3656,7 @@ document.addEventListener('pointerdown', function(e){
   var base = {pid:e.pointerId, x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY, started:false};
   if(h.dataset.rid){
     var card = h.closest('.ref-card');
-    drag = Object.assign(base, {kind:'ref', id:h.dataset.rid, card:card, label:(card.querySelector('.ref-title').value || '無題のカード')});
+    drag = Object.assign(base, {kind:'ref', id:h.dataset.rid, card:card, label:(card.querySelector('.kr-rb') ? card.querySelector('.kr-rb').textContent : '資料')});
   } else if(h.dataset.pid){
     var row = h.closest('.p-row');
     drag = Object.assign(base, {kind:'person', id:h.dataset.pid, rank:row.dataset.rank, card:row});
@@ -3400,8 +3719,10 @@ function searchEntries(w){
   });
   (w.refs || []).forEach(function(c){
     var cn = c.title || '無題のカード';
-    add('資料・' + cn + '・タイトル', c.title, {tab:'refs', focus:'#rt-' + c.id});
-    add('資料・' + cn, c.text, {tab:'refs', focus:'#rb-' + c.id});
+    var rg = {tab:'refs', ref:c.id, cat:refCatOf(w, c)};
+    add('資料・' + cn + '・題名', c.title, Object.assign({focus:'#rt-' + c.id}, rg));
+    add('資料・' + cn, c.text, Object.assign({focus:'#rb-' + c.id}, rg));
+    (function each(l){ (l || []).forEach(function(it){ add('資料・' + cn + '・アウトライン', it.t, Object.assign({focus:'#ol-' + it.id}, rg)); if(!it.c) each(it.ch); }); })(c.items);
   });
   if(w.kind !== 'serial'){
     plots(w, '筋書き・', {tab:'plot'});
@@ -3440,7 +3761,8 @@ function goSearchHit(i){
   var g = h.e.go;
   closeModal(); flushAll();
   S.tab = g.tab;
-  if(g.person) S.personId = g.person;
+  if(g.person){ S.personId = g.person; S.pDetail = true; }
+  if(g.ref){ S.refId = g.ref; S.refCat = g.cat || ''; S.refDetail = true; }
   if(g.ep){ S.epId = g.ep; S.epSub = g.epSub || 'plot'; }
   if(g.tab === 'boxes' || g.epSub === 'boxes') S.boxFilter = 'all';
   render();
@@ -3594,6 +3916,7 @@ function pdfWriter(doc){
     title: function(t, meta){ text(t, {size:20, after:1}); text(meta, {size:10, color:C.muted, after:8}); },
     h1: function(t, newPage){ if(newPage && y > MT){ doc.addPage(); y = MT; } need(lh(15) + 14); y += 4; text(t, {size:15, color:C.accent, after:1}); doc.setDrawColor(C.line[0], C.line[1], C.line[2]); doc.setLineWidth(0.3); doc.line(ML, y, PW - ML, y); y += 5; },
     h2: function(t, col){ need(lh(12) + 8); y += 2; text(t, {size:12, color:col || C.fg, after:1.5}); },
+    olItem: function(t, d){ text('・' + (t || ''), {size:10.5, indent:d * 5, after:0.5}); },
     field: function(label, value, indent){ need(lh(9) + lh(10.5)); text(label, {size:9, color:C.muted, indent:indent||0}); text(isBlank(value) ? '（未記入）' : value, {size:10.5, color:isBlank(value) ? C.muted : C.fg, indent:indent||0, after:3.5}); },
     /* 資料：URLを青い下線付きの文字にし、押すとページが開くリンクを付ける */
     linkPara: function(value){
@@ -3672,8 +3995,16 @@ async function makePdf(){
     }
     if(m.sel.refs){
       section('資料');
-      if(!(w.refs || []).length) P.note('資料のカードはまだありません。');
-      (w.refs || []).forEach(function(c){ P.h2(c.title || '無題のカード'); P.linkPara(c.text); });
+      if(!(w.refs || []).length) P.note('資料はまだありません。');
+      if(!(w.refs || []).length) {}
+      [''].concat(refCats(w).map(function(k){ return k.id; })).forEach(function(cid){
+        var rl = refsInCat(w, cid); if(!rl.length) return;
+        if(refCats(w).length) P.label(refCatName(w, cid));
+        rl.forEach(function(c){
+          P.h2(c.title || '無題'); if(!isBlank(c.text)) P.linkPara(c.text);
+          (function each(l, d){ (l || []).forEach(function(it){ P.olItem(it.t, d); each(it.ch, d + 1); }); })(c.items, 0);
+        });
+      });
     }
     if(w.kind !== 'serial'){
       if(m.sel.plot){ section('筋書き'); pdfPlot(P, w, w.length, false); }
