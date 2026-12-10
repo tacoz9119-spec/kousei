@@ -959,6 +959,93 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .modal .field .in{height:34px;padding:0 2px;border:0;border-bottom:1px solid var(--hair);border-radius:0;background:transparent}
 :root .modal .field .in:focus{border-bottom-color:var(--fg);outline:none;background:transparent}
 :root #search-q{background:transparent;border:0;border-bottom:1px solid var(--hair);border-radius:0;padding-left:2px}
+/* ===== 1.60 基本・人物：項目名は小さな文字で書く欄の上、書く欄には枠も塗りもない ===== */
+.kf{min-width:0}
+.kl{display:block;margin:0 0 3px;font-size:12px;font-weight:400;line-height:1.5;color:var(--muted)}
+.kl-link{margin-left:8px;font-size:11px;color:var(--muted);opacity:.8}
+.kv{font-size:14px;line-height:1.75}
+:root .kb .in,:root .kb .ta,:root .kp .in,:root .kp .ta{display:block;width:100%;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg);font-size:14px;line-height:1.75}
+:root .kb .ta.auto:not(.k0),:root .kp .ta.auto:not(.k0){height:calc(1.75em + 2px);min-height:0;padding:0;border:0;background:transparent;resize:none;overflow:hidden}
+:root .kb .in,:root .kp .in{height:calc(1.75em + 2px)}
+:root .kb .in:focus,:root .kb .ta:focus,:root .kp .in:focus,:root .kp .ta:focus{outline:none;background:transparent;box-shadow:none}
+:root .kb ::placeholder,:root .kp ::placeholder{color:var(--muted);opacity:.5}
+/* 基本 */
+.kb-w{max-width:880px;padding-top:14px;padding-bottom:48px}
+:root .kb .kb-title .in{height:auto;font-size:26px;font-weight:700;line-height:1.4}
+.kb-meta{display:grid;grid-template-columns:3fr 2fr 1.4fr;margin-top:18px;border-top:1px solid var(--fg);border-bottom:1px solid var(--hair)}
+.kb-meta > .kf{padding:10px 16px 12px;border-left:1px solid var(--hair)}
+.kb-meta > .kf:first-child{padding-left:0;border-left:0}
+.kb-len{display:flex;align-items:center;gap:6px}
+:root .kb .kb-num{width:5.5em;flex:none}
+:root .kb .unit-sel{height:calc(1.75em + 2px);width:auto;min-width:0;padding:0 18px 0 0;border:0;background-color:transparent;color:var(--muted);font-size:14px}
+.kb-core{display:flex;flex-direction:column;gap:20px;margin-top:30px}
+:root .kb .kb-log .ta{font-size:17px;line-height:1.8}
+.ks{margin-top:34px;min-width:0}
+.ks-h{margin:0;padding:0 0 8px;border-bottom:1px solid var(--fg);font-size:14px;font-weight:700;line-height:1.5}
+.ks-f{display:flex;flex-direction:column;gap:16px;padding-top:14px}
+.ks-pair{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}
+/* 人物 */
+.kp-w{display:flex;align-items:flex-start;max-width:none}
+:root .kp .kp-side{width:230px;flex:none;box-sizing:border-box;margin:0;padding:10px 20px 40px 0;gap:0;border:0;border-right:1px solid var(--hair);border-radius:0;background:transparent;align-self:stretch;min-height:calc(100vh - 140px)}
+.kp-side .pn-h{margin-bottom:6px}
+.kp-side .p-row{display:flex;align-items:center;gap:0;border-radius:5px}
+.kp-side .p-row:hover{background:var(--hov)}
+.kp-side .p-row:has(.kp-item[aria-current="true"]){background:var(--sel)}
+.kp-side .pgrip,.kp-side .pgrip-sp{width:24px;height:36px;flex:none}
+.kp-item{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px 0 2px;border:0;background:transparent;color:var(--fg);font-size:14px;text-align:left}
+.kp-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kp-rl{flex:none;font-size:12px;color:var(--muted)}
+.kp-add,.kp-copy{display:flex;align-items:center;gap:6px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:14px;text-align:left}
+.kp-add svg{width:14px;height:14px}
+.kp-copy{font-size:12px;min-height:30px}
+.kp-add:hover,.kp-copy:hover{background:var(--hov);color:var(--fg)}
+.kp-main{flex:1;min-width:0;max-width:900px;padding:24px 0 48px 32px}
+.kp-back{display:none}
+.kp-head{display:flex;align-items:flex-end;gap:16px;padding-bottom:10px;border-bottom:1px solid var(--fg)}
+.kp-name{flex:1}
+:root .kp .kp-name .in{height:auto;font-size:24px;font-weight:700;line-height:1.4}
+.kp-role{display:flex;gap:2px;flex:none}
+.kp-role button{height:30px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:14px}
+.kp-role button:hover{background:var(--hov);color:var(--fg)}
+.kp-role button[aria-pressed="true"]{background:var(--sel);color:var(--fg)}
+.kp-short{display:flex;border-bottom:1px solid var(--hair)}
+.kp-s{flex:1;min-width:0;padding:10px 14px 12px;border-left:1px solid var(--hair)}
+.kp-s:first-child{padding-left:0;border-left:0}
+.kp-s.fw-fill,.kp-s.fw-M{flex:3}
+.kp-r{padding:10px 0 12px;border-bottom:1px solid var(--hair)}
+.kp-arc{margin-top:30px}
+.kp-link{border:0;background:transparent;padding:0;color:var(--muted);font-size:14px}
+.kp-link:hover{color:var(--fg)}
+.ka{display:flex;align-items:stretch}
+.ka-c{flex:1;min-width:0;padding:12px 0}
+.ka-ar{width:34px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.kp-del{margin-top:22px;padding:0;border:0;background:transparent;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:2px}
+.kp-del:hover{color:var(--danger)}
+@media (max-width:900px){ .ks-pair{column-gap:28px} .kp-main{padding-left:24px} }
+/* iPhone などの狭い幅 */
+@media (max-width:640px){
+  :root .kb .in,:root .kb .ta,:root .kp .in,:root .kp .ta{font-size:16px}
+  :root .kb .kb-title .in{font-size:24px}
+  :root .kb .kb-log .ta{font-size:18px}
+  .kb-w{padding-top:6px}
+  .kb-meta{grid-template-columns:2fr 1fr;margin-top:14px}
+  .kb-meta > .kf.kb-venue{grid-column:1 / -1;border-bottom:1px solid var(--hair)}
+  .kb-meta > .kf:nth-child(2){padding-left:0;border-left:0}
+  .kb-core{margin-top:24px}
+  .ks{margin-top:26px}
+  .ks-pair{display:block}
+  .kp-w{display:block}
+  :root .kp .kp-side{width:auto;min-height:0;padding:6px 0 24px;border-right:0}
+  .kp-main{padding:6px 0 40px}
+  .kp.show-detail .kp-side{display:none}
+  .kp:not(.show-detail) .kp-main{display:none}
+  .kp-back{display:flex;align-items:center;gap:4px;height:40px;margin:0 0 8px -4px;padding:0 4px;border:0;background:transparent;color:var(--fg);font-size:14px}
+  .kp-head{flex-wrap:wrap}
+  .kp-name{flex:1 1 100%}
+  .ka{flex-direction:column}
+  .ka-ar{width:auto;height:20px;transform:rotate(90deg)}
+  .kp-item,.kp-add{min-height:44px;font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -975,7 +1062,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.59';
+var VERSION = '1.60';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1121,6 +1208,7 @@ function defaultTemplate(){
   migCard21(t);
   migCard22(t);
   migCard23(t);
+  migPerson24(t);
   return t;
 }
 function migPerson(list){
@@ -1229,6 +1317,12 @@ function migPerson18(sch){
   l.splice(i, 0, {id:'f18trait', label:'特徴・習慣', multi:true, rows:1, w:'half', nl:true});
 }
 /* 人物：1行目を年齢・性別・職業にする。性別は年齢と同じ幅 */
+/* 1.60：人物の「人物の概要」を、職業などの短い項目の後ろ（主要人物との関係の上）に加える。役割に関係なく出す */
+function migPerson24(sch){
+  var l = sch && sch.person; if(!l || l.some(isSummary)) return;
+  var i = l.findIndex(function(f){ return f.nl || f.w === 'full' || f.w === 'half'; }); if(i < 0) i = l.length;
+  l.splice(i, 0, {id:'f24summary', label:'人物の概要', multi:true, rows:1, w:'full', nl:true});
+}
 function migPerson19(sch){
   var l = sch && sch.person; if(!l || l.some(function(f){ return f.label === '性別'; })) return;
   var i = l.findIndex(function(f){ return f.label === '年齢'; }); if(i < 0) return;
@@ -1321,7 +1415,7 @@ function migMemoRows(sch){
 }
 function migrateTemplates(){
   var t = S.templates, ch = false;
-  if(!t){ t = S.templates = defaultTemplates(); ['mig2','mig3','mig4','mig5','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23'].forEach(function(k){ t[k] = true; }); return true; }
+  if(!t){ t = S.templates = defaultTemplates(); ['mig2','mig3','mig4','mig5','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24'].forEach(function(k){ t[k] = true; }); return true; }
   if(t.movie && !t.mig5){ t.single = t.movie; delete t.movie; delete t.other; ch = true; }
   if(!t.mig5){ t.mig5 = true; ch = true; }
   if(!t.single){ t.single = defaultTemplate(); ch = true; }
@@ -1350,6 +1444,7 @@ function migrateTemplates(){
   if(!t.mig21){ KIND_ORDER.forEach(function(k){ migCard21(t[k]); }); t.mig21 = true; ch = true; }
   if(!t.mig22){ KIND_ORDER.forEach(function(k){ migCard22(t[k]); }); t.mig22 = true; ch = true; }
   if(!t.mig23){ KIND_ORDER.forEach(function(k){ migCard23(t[k]); }); t.mig23 = true; ch = true; }
+  if(!t.mig24){ ['single','serial','novel'].forEach(function(k){ migPerson24(t[k]); }); t.mig24 = true; ch = true; }
   return ch;
 }
 function migrateWork(w){
@@ -1377,6 +1472,7 @@ function migrateWork(w){
   if(!w.mig21){ migCard21(w.schema, w); w.mig21 = true; ch = true; }
   if(!w.mig22){ migCard22(w.schema); w.mig22 = true; ch = true; }
   if(!w.mig23){ migCard23(w.schema, w); w.mig23 = true; ch = true; }
+  if(!w.mig24){ migPerson24(w.schema); w.mig24 = true; ch = true; }
   if(migScenes21(w)) ch = true;
   return ch;
 }
@@ -2019,9 +2115,9 @@ function inputFor(bind, value, multi, id, extra){
   if(multi) return '<textarea id="' + id + '" class="ta long" rows="2" data-bind="' + esc(bind) + '"' + extra + '>' + esc(value) + '</textarea>';
   return '<input id="' + id + '" class="in" type="text" value="' + esc(value) + '" data-bind="' + esc(bind) + '"' + extra + '>';
 }
-function fieldInput(bind, value, f, id){
+function fieldInput(bind, value, f, id, ph){
   var r = Math.max(1, Math.min(30, parseInt(f.rows, 10) || 1));
-  return '<textarea id="' + id + '" class="ta auto" rows="' + r + '" style="--rows:' + r + '" data-bind="' + esc(bind) + '">' + esc(value) + '</textarea>';
+  return '<textarea id="' + id + '" class="ta auto" rows="' + r + '" style="--rows:' + r + '" data-bind="' + esc(bind) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + esc(value) + '</textarea>';
 }
 function fwClass(w){ return 'fw-' + ({S:'S', M:'M', half:'half', fill:'fill', full:'full'}[w] || 'fill'); }
 function flowRows(fields, cell, lead, trail, groupLead){
@@ -2222,37 +2318,52 @@ function resetPass(){
 }
 
 /* ---------- basic ---------- */
+/* 1.60：表紙のような組み方（A案）。タイトルを大きく置き、その下の1行に掲載先・応募先・見出しの前の項目（ジャンルなど）・尺を並べる。
+   次にログライン（大きめの文字）とテーマ、その後ろに舞台と主人公を左右に並べ、メモは最後に1列で置く。
+   項目名は小さな文字で書く欄の上に置き、書く欄には枠も塗りもない */
+function kField(label, ctl, id, cls, extra){
+  return '<div class="kf' + (cls ? ' ' + cls : '') + '"><label class="kl" for="' + id + '">' + esc(label) + (extra || '') + '</label>' + ctl + '</div>';
+}
 function renderBasic(w){
   var lenText = w.kind === 'serial'
     ? '全' + (w.epOrder||[]).length + '話（基本の1話' + w.baseLength + U(w) + '）'
     : w.length + U(w);
-  var cell = function(f){
-    return '<div class="field ' + fwClass(f.w) + '"><label class="fl" for="b-' + f.id + '">' + esc(f.label) + '</label>' +
-      fieldInput('W|basic|' + f.id, getPath(w, ['basic', f.id]), f, 'b-' + f.id) + '</div>';
+  var cell = function(f, cls){
+    return kField(f.label, fieldInput('W|basic|' + f.id, getPath(w, ['basic', f.id]), f, 'b-' + f.id, '書く'), 'b-' + f.id, cls);
   };
-  var title = '<div class="field fw-title"><label class="fl" for="b-title">タイトル</label>' + inputFor('W|title', w.title, 'line', 'b-title') + '</div>';
-  var sch = w.schema.basic || [], hasH = sch.some(isHead), headEnd = 0;
-  if(hasH) while(headEnd < sch.length && !isHead(sch[headEnd])) headEnd++;
-  else while(headEnd < sch.length && !sch[headEnd].nl && sch[headEnd].w !== 'full') headEnd++;
+  var sch = w.schema.basic || [], headEnd = 0;
+  while(headEnd < sch.length && !isHead(sch[headEnd])) headEnd++;
   var groups = [], cur = null;
   sch.slice(headEnd).forEach(function(f){
     if(isHead(f)){ cur = {h:f, fields:[]}; groups.push(cur); return; }
     if(!cur){ cur = {h:null, fields:[]}; groups.push(cur); }
     cur.fields.push(f);
   });
+  /* ログラインのあるまとまり（作品の核）は、見出しを付けずにタイトルのすぐ下へ */
+  var isCore = function(g){ return g.fields.some(function(f){ return f.label === 'ログライン'; }); };
+  var core = groups.filter(isCore), rest = groups.filter(function(g){ return !isCore(g); });
   var len = w.kind === 'serial'
-    ? '<div class="field f-len"><span class="fl">尺</span><div class="readout">' + esc(lenText) + '</div></div>'
-    : '<div class="field f-len"><label class="fl" for="b-len">' + lenWord(w) + '</label><div class="num"><input id="b-len" class="in' + (unitOf(w) === 'char' ? ' wide-num' : '') + '" type="text" inputmode="numeric" data-change="w-len" value="' + w.length + '">' + unitSel('b-unit', w.unit, ' data-change="w-unit"', w.kind) + '</div></div>';
-  var venue = '<div class="field fw-venue"><label class="fl" for="b-venue">掲載先・応募先</label>' + inputFor('W|venue', w.venue || '', 'line', 'b-venue') + '</div>';
-  var cards = groups.map(function(g){
-    var half = g.h && g.h.w === 'half';
-    var fields = half ? g.fields.map(function(f){ return Object.assign({}, f, {w:'full', nl:true}); }) : g.fields;
-    return '<section class="bcard' + (half ? '' : ' wide') + '"' + (g.h ? ' aria-labelledby="bh-' + g.h.id + '"' : '') + '>' +
-      (g.h ? '<h2 class="bcard-h" id="bh-' + g.h.id + '">' + esc(g.h.label) + '</h2>' : '') +
-      (fields.length ? flowRows(fields, cell) : '<p class="sub-l">この見出しには項目がありません。</p>') + '</section>';
+    ? '<div class="kf"><span class="kl">尺</span><div class="kv">' + esc(lenText) + '</div></div>'
+    : kField(lenWord(w), '<div class="kb-len"><input id="b-len" class="in kb-num" type="text" inputmode="numeric" data-change="w-len" value="' + w.length + '">' + unitSel('b-unit', w.unit, ' data-change="w-unit"', w.kind) + '</div>', 'b-len', 'kb-lenf');
+  var meta = '<div class="kb-meta">' + kField('掲載先・応募先', inputFor('W|venue', w.venue || '', 'line', 'b-venue', ' placeholder="書く"'), 'b-venue', 'kb-venue') +
+    sch.slice(0, headEnd).map(function(f){ return cell(f); }).join('') + len + '</div>';
+  var coreHTML = core.map(function(g){
+    return '<div class="kb-core">' + g.fields.map(function(f){ return cell(f, f.label === 'ログライン' ? 'kb-log' : ''); }).join('') + '</div>';
   }).join('');
-  return '<main class="page gut basic-b"><div class="wrap"><div class="bhead"><section class="bcard wide" aria-labelledby="bh-top"><h2 class="bcard-h" id="bh-top">概要</h2>' + flowRows(sch.slice(0, headEnd), cell, [title, venue], [len]) + '</section></div>' +
-    (cards ? '<div class="bgrid">' + cards + '</div>' : '') + '</div></main>';
+  var sec = function(g){
+    return '<section class="ks"' + (g.h ? ' aria-labelledby="bh-' + g.h.id + '"' : '') + '>' + (g.h ? '<h2 class="ks-h" id="bh-' + g.h.id + '">' + esc(g.h.label) + '</h2>' : '') +
+      '<div class="ks-f">' + (g.fields.length ? g.fields.map(function(f){ return cell(f); }).join('') : '<p class="kl">この見出しには項目がありません。</p>') + '</div></section>';
+  };
+  /* 半分の幅のまとまりは2つずつ左右に並べる（最後に1つ残ったまとまり＝メモは1列） */
+  var body = '', i = 0;
+  while(i < rest.length){
+    var g = rest[i], n = rest[i+1];
+    if(g.h && g.h.w === 'half' && n && n.h && n.h.w === 'half' && i + 2 < rest.length){ body += '<div class="ks-pair">' + sec(g) + sec(n) + '</div>'; i += 2; }
+    else { body += sec(g); i++; }
+  }
+  return '<main class="page gut kb"><div class="wrap kb-w">' +
+    kField('タイトル', inputFor('W|title', w.title, 'line', 'b-title', ' placeholder="書く"'), 'b-title', 'kb-title') +
+    meta + coreHTML + body + '</div></main>';
 }
 
 /* ---------- people ---------- */
@@ -2261,63 +2372,66 @@ function roleLabel(r){ return r === 'main' ? '主人公' : r === 'major' ? '主�
 function roleChip(r){ return r ? '<span class="role-chip ' + r + '">' + roleLabel(r) + '</span>' : ''; }
 function roleRank(p){ return p.role === 'main' ? 0 : p.role === 'major' ? 1 : 2; }
 function sortPeople(arr){ return arr.map(function(p,i){ return {p:p,i:i}; }).sort(function(a,b){ return (roleRank(a.p) - roleRank(b.p)) || (a.i - b.i); }).map(function(x){ return x.p; }); }
+function isSummary(f){ return f.id === 'f24summary' || f.label === '人物の概要'; }
+/* 1.60：左に一覧（Tebikae と同じ形）、右に履歴書のような組み方の中身。
+   名前を大きく置き、役割は同じ行の右端。年齢・性別・職業のような短い項目は1行に横に並べ、そのほかは項目名の下に書く欄を置く行。
+   iPhone などの狭い幅では、一覧を押すと中身の画面に替わり、上の「‹ 人物」で一覧へ戻る */
 function renderPeople(w){
   w.people = sortPeople(w.people);
   if(!w.people.some(function(p){ return p.id === S.personId; })) S.personId = w.people.length ? w.people[0].id : null;
-  var list = w.people.map(function(p, idx){
-    var sub = '';
-    /* 一覧の名前の下には職業を出す（職業の欄がなければ2番目の項目） */
-    var psch = w.schema.person || [], firstLine = psch.find(function(f){ return f.label === '職業'; }) || psch[1] || psch[0];
-    if(firstLine) sub = getPath(p, ['values', firstLine.id]);
-    var item = '<button type="button" class="side-item" data-act="pick-person" data-id="' + p.id + '"' + (p.id === S.personId ? ' aria-current="true"' : '') + '>' +
-      '<span class="two"><span data-pname="' + p.id + '">' + esc(p.name || '名前未設定') + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
-      roleChip(p.role) + '</button>';
+  var list = w.people.map(function(p){
+    var nm = esc(p.name || '名前未設定');
+    var item = '<button type="button" class="kp-item" data-act="pick-person" data-id="' + p.id + '"' + (p.id === S.personId ? ' aria-current="true"' : '') + '>' +
+      '<span class="kp-nm" data-pname="' + p.id + '">' + nm + '</span>' + (p.role ? '<span class="kp-rl">' + roleLabel(p.role) + '</span>' : '') + '</button>';
     /* 同じ役割の人物が2人以上いるときは、左のつまみをドラッグして並べ替える（キーボードでは上下の矢印キー） */
-    var peers = w.people.filter(function(x){ return roleRank(x) === roleRank(p); }).length, nm = esc(p.name || '名前未設定');
+    var peers = w.people.filter(function(x){ return roleRank(x) === roleRank(p); }).length;
     var grip = peers > 1 ? '<button type="button" class="grip pgrip" data-pid="' + p.id + '" aria-label="' + nm + 'を移動（ドラッグ、または上下の矢印キー）" title="ドラッグして並べ替え">' + ICON.grip + '</button>'
       : '<span class="pgrip-sp" aria-hidden="true"></span>';
     return '<div class="p-row" data-pid="' + p.id + '" data-rank="' + roleRank(p) + '">' + grip + item + '</div>';
   }).join('');
-  var side = '<aside class="side narrow" aria-label="人物の一覧"><div class="side-top"><b>人物</b><span>' + w.people.length + '人</span></div>' + list +
-    '<button type="button" class="add-dash" data-act="add-person" style="margin-top:6px">' + ICON.plus + '人物を追加</button>' +
-    (w.people.length ? '<button type="button" class="btn quiet side-copy" data-act="copy-people">一覧をコピー</button>' : '') + '</aside>';
+  var side = '<aside class="side kp-side" aria-label="人物の一覧"><div class="pn-h"><h2>人物</h2><span class="pn-c">' + w.people.length + '人</span></div>' + list +
+    '<button type="button" class="kp-add" data-act="add-person">' + ICON.plus + '人物を追加</button>' +
+    (w.people.length ? '<button type="button" class="kp-copy" data-act="copy-people">一覧をコピー</button>' : '') + '</aside>';
   var main;
   var p = w.people.find(function(x){ return x.id === S.personId; });
   if(!p){
-    main = '<div class="empty"><p>まだ人物がいません。「人物を追加」から登場人物を登録してください。</p></div>';
+    main = '<div class="empty"><p>まだ人物がいません。</p></div>';
   } else {
-    var arc;
-    if(p.arc){
-      /* アークの欄は、始まりから終わりへ矢印でつないで横に並べる（5つ以上のときと狭い画面では縦） */
-      var arcF = w.schema.arc || [];
-      var arcCells = arcF.map(function(f){
-        return '<div class="field"><label class="fl" for="a-' + p.id + '-' + f.id + '">' + esc(f.label) + '</label>' +
-          fieldInput('P:' + p.id + '|arc|' + f.id, getPath(p, ['arc', f.id]), f, 'a-' + p.id + '-' + f.id) + '</div>';
-      }).join('<div class="arc-ar">' + ICON.arrow + '</div>');
-      arc = '<section class="bcard" aria-labelledby="arc-h-' + p.id + '"><div class="bcard-top"><h2 class="bcard-h" id="arc-h-' + p.id + '">アーク</h2>' +
-        '<button type="button" class="link-btn" data-act="remove-arc" data-id="' + p.id + '">アークを外す</button></div>' +
-        (arcF.length ? '<div class="arc-flow' + (arcF.length > 4 ? ' tall' : '') + '">' + arcCells + '</div>' : '<p class="sub-l">アークの項目がありません。</p>') + '</section>';
-    } else {
-      arc = '<section class="bcard" aria-labelledby="arc-h-' + p.id + '"><div class="bcard-top"><h2 class="bcard-h" id="arc-h-' + p.id + '">アーク</h2>' +
-        '<button type="button" class="btn" data-act="add-arc" data-id="' + p.id + '">' + ICON.plus + 'アークを追加</button></div></section>';
-    }
     var cell = function(f){
       /* 目的・障害は基本設定の同じ項目をそのまま読み書きする */
       var bf = f.link && linkField(w.schema.basic, f.link);
-      return '<div class="field ' + fwClass(f.w) + '"><label class="fl" for="pv-' + f.id + '">' + esc(f.label) + (bf ? '<span class="fl-link">基本と連動</span>' : '') + '</label>' +
-        (bf ? fieldInput('W|basic|' + bf.id, getPath(w, ['basic', bf.id]), f, 'pv-' + f.id) : fieldInput('P:' + p.id + '|values|' + f.id, getPath(p, ['values', f.id]), f, 'pv-' + f.id)) + '</div>';
+      var ctl = bf ? fieldInput('W|basic|' + bf.id, getPath(w, ['basic', bf.id]), f, 'pv-' + f.id, '書く') : fieldInput('P:' + p.id + '|values|' + f.id, getPath(p, ['values', f.id]), f, 'pv-' + f.id, '書く');
+      return kField(f.label, ctl, 'pv-' + f.id, '', bf ? '<span class="kl-link">基本と連動</span>' : '');
     };
-    var nameCell = '<div class="field p-nm"><label class="fl" for="p-name">名前</label>' + inputFor('P:' + p.id + '|name', p.name, 'line', 'p-name') + '</div>';
-    var roleCell = '<div class="field f-role"><span class="fl" id="role-h">役割</span><div class="seg" role="group" aria-labelledby="role-h">' +
-      ROLES.map(function(r){ return '<button type="button" data-act="set-role" data-id="' + p.id + '" data-v="' + r[0] + '" aria-pressed="' + ((p.role || '') === r[0]) + '">' + r[1] + '</button>'; }).join('') +
-      '</div></div>';
-    var pf = visiblePF(w, p);
-    /* プロフィールとアークは、主人公と主要人物にだけ出す（指定なしの人物に書いた内容は消さずに残す） */
-    main = '<section class="bcard" aria-labelledby="pf-h-' + p.id + '"><h2 class="bcard-h" id="pf-h-' + p.id + '">プロフィール</h2>' +
-      '<div class="frow p-top">' + nameCell + roleCell + '</div>' +
-      (hasProfile(p) && pf.length ? flowRows(pf, cell) : '') + '</section>' + (hasProfile(p) ? arc : '') + '<div><button type="button" class="link-btn p-del" data-act="delete-person" data-id="' + p.id + '">この人物を削除</button></div>';
+    /* プロフィールの欄とアークは主人公と主要人物にだけ出す。指定なしの人物には「人物の概要」だけを出す（書いた内容は消さずに残す） */
+    var pf = visiblePF(w, p).filter(function(f){ return hasProfile(p) || isSummary(f); });
+    var short = [], k = 0;
+    while(k < pf.length && !pf[k].nl && pf[k].w !== 'full' && pf[k].w !== 'half'){ short.push(pf[k]); k++; }
+    var rows = (short.length ? '<div class="kp-short">' + short.map(function(f){ return '<div class="kp-s ' + fwClass(f.w) + '">' + cell(f) + '</div>'; }).join('') + '</div>' : '') +
+      pf.slice(k).map(function(f){ return '<div class="kp-r">' + cell(f) + '</div>'; }).join('');
+    var head = '<div class="kp-head"><div class="kf kp-name"><label class="kl" for="p-name">名前</label>' + inputFor('P:' + p.id + '|name', p.name, 'line', 'p-name', ' placeholder="名前"') + '</div>' +
+      '<div class="kp-role" role="group" aria-label="役割">' +
+      ROLES.map(function(r){ return '<button type="button" data-act="set-role" data-id="' + p.id + '" data-v="' + r[0] + '" aria-pressed="' + ((p.role || '') === r[0]) + '">' + r[1] + '</button>'; }).join('') + '</div></div>';
+    var arc = '';
+    if(hasProfile(p)){
+      if(p.arc){
+        /* アークの欄は、始まりから終わりへ矢印でつないで横に並べる（狭い画面では縦） */
+        var arcF = w.schema.arc || [];
+        var arcCells = arcF.map(function(f){
+          return '<div class="ka-c">' + kField(f.label, fieldInput('P:' + p.id + '|arc|' + f.id, getPath(p, ['arc', f.id]), f, 'a-' + p.id + '-' + f.id, '書く'), 'a-' + p.id + '-' + f.id) + '</div>';
+        }).join('<div class="ka-ar" aria-hidden="true">→</div>');
+        arc = '<section class="kp-arc" aria-labelledby="arc-h-' + p.id + '"><div class="pn-h"><h2 id="arc-h-' + p.id + '">アーク</h2>' +
+          '<button type="button" class="kp-link pn-c" data-act="remove-arc" data-id="' + p.id + '">アークを外す</button></div>' +
+          (arcF.length ? '<div class="ka">' + arcCells + '</div>' : '<p class="kl">アークの項目がありません。</p>') + '</section>';
+      } else {
+        arc = '<section class="kp-arc" aria-labelledby="arc-h-' + p.id + '"><div class="pn-h"><h2 id="arc-h-' + p.id + '">アーク</h2>' +
+          '<button type="button" class="kp-link pn-c" data-act="add-arc" data-id="' + p.id + '">＋ アークを追加</button></div></section>';
+      }
+    }
+    main = '<button type="button" class="kp-back" data-act="person-back">' + ICON.back + '人物</button>' + head + rows + arc +
+      '<div><button type="button" class="kp-del" data-act="delete-person" data-id="' + p.id + '">この人物を削除</button></div>';
   }
-  return '<main class="page gut basic-b people-a"><div class="wrap"><div class="split">' + side + '<div class="side-main">' + main + '</div></div></div></main>';
+  return '<main class="page gut kp' + (S.pDetail && p ? ' show-detail' : '') + '"><div class="wrap kp-w">' + side + '<div class="kp-main">' + main + '</div></div></main>';
 }
 
 /* ---------- plot ---------- */
@@ -2694,7 +2808,7 @@ function createWork(){
   if(unitList(m.kind).indexOf(m.unit) > 0 || m.kind === 'novel') w.unit = unitList(m.kind).indexOf(m.unit) >= 0 ? m.unit : unitList(m.kind)[0];
   if(!isBlank(m.venue)) w.venue = String(m.venue).trim();
   /* ひな形は最新の形なので、古い形を直す処理は不要（済みの印を付けておく） */
-  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23'].forEach(function(k){ w[k] = true; });
+  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24'].forEach(function(k){ w[k] = true; });
   if(m.kind === 'serial'){
     var n = toInt(m.eps, 1, 100), base = toInt(m.base, 1, 600);
     if(!n || !base){ m.err = '話数と基本の1話の長さを数字で入力してください。'; renderModal(false); return; }
@@ -2882,7 +2996,8 @@ document.addEventListener('click', function(e){
 
     case 'tab': flushAll(); S.tab = v; render(); window.scrollTo(0,0); break;
 
-    case 'pick-person': S.personId = id; render(); break;
+    case 'pick-person': S.personId = id; S.pDetail = true; render(); window.scrollTo(0, 0); break;
+    case 'person-back': S.pDetail = false; render(); break;
     case 'set-role':
       var rp2 = w.people.find(function(x){ return x.id === id; }); if(!rp2) break;
       checkpoint(); rp2.role = v;
@@ -2890,7 +3005,7 @@ document.addEventListener('click', function(e){
       saveWorkSoon(w); render(); focusSoon('[data-act="set-role"][data-v="' + v + '"]'); break;
     case 'add-person':
       var p = {id:'p' + uid(), name:'', role:'', values:{}, arc:null};
-      checkpoint(); w.people.push(p); S.personId = p.id; saveWorkSoon(w); render(); focusSoon('#p-name'); break;
+      checkpoint(); w.people.push(p); S.personId = p.id; S.pDetail = true; saveWorkSoon(w); render(); focusSoon('#p-name'); break;
     case 'delete-person':
       checkpoint();
       w.people = w.people.filter(function(x){ return x.id !== id; }); S.personId = null; saveWorkSoon(w); render();
@@ -3202,8 +3317,7 @@ function searchEntries(w){
   sortPeople(w.people || []).forEach(function(p){
     var nm = p.name || '名前未設定';
     add('人物・' + nm + '・名前', p.name, {tab:'people', person:p.id, focus:'#p-name'});
-    if(!hasProfile(p)) return;
-    visiblePF(w, p).forEach(function(f){ if(!f.link || !linkField(w.schema.basic, f.link)) add('人物・' + nm + '・' + f.label, getPath(p, ['values', f.id]), {tab:'people', person:p.id, focus:'#pv-' + f.id}); });
+    visiblePF(w, p).filter(function(f){ return hasProfile(p) || isSummary(f); }).forEach(function(f){ if(!f.link || !linkField(w.schema.basic, f.link)) add('人物・' + nm + '・' + f.label, getPath(p, ['values', f.id]), {tab:'people', person:p.id, focus:'#pv-' + f.id}); });
     if(p.arc) (w.schema.arc || []).forEach(function(f){ add('人物・' + nm + '・アーク・' + f.label, getPath(p, ['arc', f.id]), {tab:'people', person:p.id, focus:'#a-' + p.id + '-' + f.id}); });
   });
   (w.refs || []).forEach(function(c){
@@ -3475,8 +3589,7 @@ async function makePdf(){
       if(!w.people.length) P.note('人物はまだ登録されていません。');
       sortPeople(w.people).forEach(function(p){
         P.h2((p.name || '名前未設定') + (p.role ? '（' + roleLabel(p.role) + '）' : ''));
-        if(!hasProfile(p)) return;
-        visiblePF(w, p).forEach(function(f){ var bf = f.link && linkField(w.schema.basic, f.link); P.field(f.label, bf ? getPath(w, ['basic', bf.id]) : getPath(p, ['values', f.id]), 4); });
+        visiblePF(w, p).filter(function(f){ return hasProfile(p) || isSummary(f); }).forEach(function(f){ var bf = f.link && linkField(w.schema.basic, f.link); P.field(f.label, bf ? getPath(w, ['basic', bf.id]) : getPath(p, ['values', f.id]), 4); });
         if(p.arc){ P.label('アーク', 4);(w.schema.arc || []).forEach(function(f){ P.field(f.label, getPath(p, ['arc', f.id]), 8); }); }
       });
     }
