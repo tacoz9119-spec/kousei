@@ -902,6 +902,63 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .sync-form .in{width:100%;max-width:none}
 .sync-who{font-size:14px;color:var(--fg2);flex-basis:100%}
 .linkish{background:none;border:0;padding:0;color:var(--accent);font-size:13px;text-decoration:underline;min-height:0}
+/* ===== 1.59 見た目の見直し（クール・シンプル・フラット）：Tebikae の部品と色にそろえる =====
+   枠と塗りをやめ、見出しの下の濃い線と行の間の薄い線だけで区切る。選んでいるものは太字にせず、地の色（--sel）で示す。
+   マウスを重ねた行は、選んでいる行より薄い地の色（--hov） */
+:root{--sel:#E6E9E9;--hov:#F0F1F1;--hair:#E6E9E9}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--sel:#2C3335;--hov:#262C2E;--hair:#2C3335}}
+:root[data-theme="dark"]{--sel:#2C3335;--hov:#262C2E;--hair:#2C3335}
+:root .brand{font-family:var(--f-body);font-size:18px;font-weight:400;letter-spacing:.02em}
+:root .tab[aria-current="page"],:root .seg button[aria-pressed="true"],:root .people-a .seg button[aria-pressed="true"],:root .people-a .f-role .seg button[aria-pressed="true"]{font-weight:400}
+/* 列の頭（Tebikae と同じ）：太字の見出しと右端の件数、その下に濃い線 */
+.pn-h{display:flex;align-items:flex-end;gap:10px;height:43px;box-sizing:border-box;margin:0;padding:0 2px 9px;border-bottom:1px solid var(--fg)}
+.pn-h h2,.pn-h b{margin:0;font-size:14px;font-weight:700;line-height:1.5}
+.pn-c{margin-left:auto;font-size:12px;line-height:1.5;color:var(--muted);white-space:nowrap}
+/* 作品一覧（1.59）：1つの作品を1行に。複製と削除のアイコンは常に出す */
+:root .list-head{margin-bottom:0}
+.list-head + .pn-h{margin-top:14px}
+.wl{padding-top:6px}
+.wl-row{display:flex;align-items:center;gap:0;min-height:40px;padding-right:4px;border-radius:5px}
+.wl-row:hover{background:var(--hov)}
+.wl-open{flex:1;min-width:0;display:flex;align-items:baseline;gap:14px;min-height:40px;margin:0;padding:8px 12px;box-sizing:border-box;border:0;background:transparent;color:var(--fg);font-size:14px;line-height:1.5;text-align:left}
+.wl-t{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl-m{flex:none;font-size:12px;color:var(--muted);white-space:nowrap}
+.wl-v{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.wl-d{flex:none;margin-left:auto;padding-left:12px;font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+:root .wl-row .icon-btn{color:var(--fg2)}
+:root .wl-row .icon-btn:hover{background:transparent;color:var(--fg)}
+/* iPhone などの狭い幅：1行目に作品名と更新日、2行目に種類・長さと掲載先 */
+@media (max-width:640px){
+  .wl-open{flex-wrap:wrap;column-gap:10px;row-gap:0;padding-left:8px;padding-right:6px}
+  .wl-t{order:1;flex:1 1 0}
+  .wl-d{order:2}
+  .wl-open::after{content:"";order:3;flex-basis:100%;height:0}
+  .wl-m{order:4}.wl-v{order:5}
+}
+:root .modal.settings .pgroup > h3{align-self:stretch}
+:root .empty{background:transparent;border:0;border-radius:0;padding:40px 0}
+/* ダイアログ（設定・新しい作品・PDF出力など）：一覧の枠をなくし、見出しの下に濃い線、行の間に薄い線 */
+:root .plist{border:0;border-radius:0;background:transparent;overflow:visible}
+:root .modal .pgroup{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+:root .modal .pgroup > h3{align-self:stretch;margin:0;padding-bottom:8px;border-bottom:1px solid var(--fg);font-size:14px;font-weight:700;line-height:1.6}
+:root .prow{min-height:34px;padding:6px 10px;border-radius:5px}
+:root .prow + .prow::before,:root .prow + input + .prow::before,:root .sr + .prow::before{left:0;right:0;border-top-color:var(--hair)}
+:root .prow:hover{background:var(--hov)}
+:root .prow:hover::before,:root .prow:hover + .prow::before,:root .prow:hover + input + .prow::before{border-top-color:transparent}
+:root .kind-list .prow[aria-pressed="true"]{background:var(--sel);font-weight:400}
+:root .kind-list .prow[aria-pressed="true"]::before,:root .kind-list .prow[aria-pressed="true"] + .prow::before{border-top-color:transparent}
+:root .pick-list .prow svg,:root .kind-list .prow svg{color:var(--fg);width:16px;height:16px}
+:root .seg.boxed{display:flex;flex-wrap:wrap;width:auto;height:auto;gap:4px;border:0;border-radius:0;background:transparent;overflow:visible}
+:root .seg.boxed button{flex:none;height:32px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--fg2);font-weight:400}
+:root .seg.boxed button:hover{background:var(--hov)}
+:root .seg.boxed button[aria-pressed="true"]{background:var(--sel);color:var(--fg);font-weight:400}
+:root .sync-list .prow.sf{padding-left:10px;border-radius:0}
+:root .sync-list .prow.sf:hover{background:transparent}
+:root .sync-list .prow.sf + .prow.sf::before{border-top-color:var(--hair)}
+/* ダイアログの入力欄：塗りと枠をなくし、下に薄い線だけを引く */
+:root .modal .field .in{height:34px;padding:0 2px;border:0;border-bottom:1px solid var(--hair);border-radius:0;background:transparent}
+:root .modal .field .in:focus{border-bottom-color:var(--fg);outline:none;background:transparent}
+:root #search-q{background:transparent;border:0;border-bottom:1px solid var(--hair);border-radius:0;padding-left:2px}
 </style>
 </head>
 <body>
@@ -918,13 +975,14 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.58';
+var VERSION = '1.59';
 var KINDS = {
-  single:{label:'単発脚本', def:null, hint:'長さを入力'},
+  single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
 };
-var KIND_ORDER = ['single','serial','novel'];
+/* 1.59：連続脚本はいったん外す（作ってある作品のデータは消さずに残し、一覧には出さない） */
+var KIND_ORDER = ['single','novel'];
 var SEGS = [
   {k:'a1', label:'第一幕', from:0, to:.25},
   {k:'pp1', label:'プロットポイント1', short:'PP1', side:'プロットポイント(PP)1', point:true},
@@ -2023,24 +2081,29 @@ function boxInfo(w){
 
 /* ---------- list ---------- */
 function renderList(){
-  var works = Object.keys(S.works).map(function(k){ return S.works[k]; })
-    .filter(function(w){ return S.listFilter === 'all' || w.kind === S.listFilter; })
+  /* 1.59：Tebikae と同じ部品にする。見出しの下に、1つの作品を1行で並べる（作品名・種類と長さ・掲載先・更新日・複製・削除）。
+     複製と削除のアイコンは、日付の位置がずれないよう、どの端末でも常に出す。連続脚本の作品は一覧に出さない */
+  if(!KINDS[S.listFilter] && S.listFilter !== 'all') S.listFilter = 'all';
+  var shown = Object.keys(S.works).map(function(k){ return S.works[k]; }).filter(function(w){ return w.kind !== 'serial'; });
+  var works = shown.filter(function(w){ return S.listFilter === 'all' || w.kind === S.listFilter; })
     .sort(function(a,b){ return (b.updatedAt||0) - (a.updatedAt||0); });
-  var total = Object.keys(S.works).length;
+  var total = shown.length;
   var filters = [['all','すべて']].concat(KIND_ORDER.map(function(k){ return [k, KINDS[k].label]; }));
   var rows;
   if(total === 0){
-    rows = '<div class="empty"><p>まだ作品がありません。「新規作成」から、最初の作品を作ってください。</p><button type="button" class="btn" data-act="new-work">' + ICON.plus + '新規作成</button></div>';
+    rows = '<div class="empty"><p>まだ作品がありません。</p><button type="button" class="btn" data-act="new-work">' + ICON.plus + '新規作成</button></div>';
   } else if(works.length === 0){
     rows = '<div class="empty"><p>この種類の作品はまだありません。</p></div>';
   } else {
-    rows = '<div class="work-rows">' +
+    rows = '<div class="wl">' +
       works.map(function(w){
-        var len = w.kind === 'serial' ? '全' + (w.epOrder||[]).length + '話' : w.length + U(w);
-        return '<div class="work-row"><button type="button" class="work-open" data-act="open-work" data-id="' + w.id + '">' +
-          '<span class="wtc"><span class="wt">' + esc(w.title || '無題の作品') + '</span>' + (isBlank(w.venue) ? '' : '<span class="vn">' + esc(w.venue) + '</span>') + '</span><span class="wm">' + KINDS[w.kind].label + '・' + len + '・' + fmtDate(w.updatedAt) + '</span></button>' +
-          '<button type="button" class="icon-btn dup-mid" data-act="dup-work" data-id="' + w.id + '" aria-label="' + esc(w.title || '無題の作品') + 'を複製" title="複製">' + ICON.dup + '</button>' +
-          '<button type="button" class="icon-btn del-far" data-act="delete-work" data-id="' + w.id + '" aria-label="' + esc(w.title || '無題の作品') + 'を削除">' + ICON.trash + '</button></div>';
+        var nm = esc(w.title || '無題の作品');
+        return '<div class="wl-row"><button type="button" class="wl-open" data-act="open-work" data-id="' + w.id + '">' +
+          '<span class="wl-t">' + nm + '</span><span class="wl-m">' + KINDS[w.kind].label + '・' + w.length + U(w) + '</span>' +
+          (isBlank(w.venue) ? '' : '<span class="wl-m wl-v">' + esc(w.venue) + '</span>') +
+          '<span class="wl-d">' + fmtDate(w.updatedAt) + '</span></button>' +
+          '<button type="button" class="icon-btn" data-act="dup-work" data-id="' + w.id + '" aria-label="' + nm + 'を複製" title="複製">' + ICON.dup + '</button>' +
+          '<button type="button" class="icon-btn" data-act="delete-work" data-id="' + w.id + '" aria-label="' + nm + 'を削除" title="削除">' + ICON.trash + '</button></div>';
       }).join('') + '</div>';
   }
   var st = statusInfo();
@@ -2051,7 +2114,8 @@ function renderList(){
     '<main class="page gut"><div class="wrap list-w">' +
     '<div class="list-head"><h1 class="sr">作品一覧</h1><div class="seg" role="group" aria-label="作品の種類で絞り込む">' +
     filters.map(function(f){ return '<button type="button" data-act="list-filter" data-v="' + f[0] + '" aria-pressed="' + (S.listFilter === f[0]) + '">' + f[1] + '</button>'; }).join('') +
-    '</div><button type="button" class="new-link" data-act="new-work">' + ICON.plus + '新規</button></div>' + rows +
+    '</div><button type="button" class="new-link" data-act="new-work">' + ICON.plus + '新規</button></div>' +
+    (total ? '<div class="pn-h"><h2>作品</h2><span class="pn-c">' + works.length + '件</span></div>' : '') + rows +
     '</div></main>';
 }
 /* ---------- 設定メニュー（1.45）：トップ画面のギヤのアイコンから開く。並びと書き方は Tebikae の設定メニューに合わせる ----------
@@ -2087,7 +2151,7 @@ function settingsTheme(){
   var t = getTheme();
   return '<div class="pgroup"><h3>配色</h3><div class="seg boxed" role="group" aria-label="配色">' +
     [['auto','端末の設定に合わせる'],['light','ライト'],['dark','ダーク']].map(function(o){ return '<button type="button" data-act="set-theme" data-v="' + o[0] + '" aria-pressed="' + (t === o[0]) + '">' + o[1] + '</button>'; }).join('') +
-    '</div><p class="small">配色は、この端末に記憶されます。</p></div>';
+    '</div></div>';
 }
 function settingsSync(){ return syncPanel(); }
 /* 設定メニューを開いている間に画面を描き直したとき（同期の状態が変わったときなど）は、メニューも描き直す。入力中の文字とスクロール位置は残す */
@@ -2117,8 +2181,7 @@ function syncPanel(){
   } else {
     /* ログイン前（1.58）：Tebikae と同じく、メールアドレスとパスワードを一覧の2行にまとめ、パスワードの行の右端の → でログインする。
        「ログイン」の行はなくす。パスワードの欄で Enter を押してもログインする。今の状態は「パスワードを忘れた場合」の下 */
-    body = '<p class="small">ログインすると、ほかの端末と同期します。</p>' +
-      '<div class="plist sync-list">' +
+    body = '<div class="plist sync-list">' +
       '<div class="prow sf"><label class="sr" for="si-mail">メールアドレス</label><input id="si-mail" class="in" type="email" autocomplete="username" placeholder="メールアドレス" required></div>' +
       '<div class="prow sf"><label class="sr" for="si-pass">パスワード</label><input id="si-pass" class="in" type="password" autocomplete="current-password" placeholder="パスワード" required>' +
       '<button type="button" class="icon-btn sf-go" data-act="sign-in" aria-label="ログイン" title="ログイン"' + (syncBusy ? ' disabled' : '') + '>' + ICON.arrow + '</button></div>' +
@@ -2497,7 +2560,7 @@ function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
-    var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '<small>' + KINDS[k].hint + '</small></span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
+    var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
     var len = m.kind === 'serial'
       ? '<div class="boxed"><div class="inline"><div class="field"><label class="fl" for="nw-eps">話数</label><div class="num"><input id="nw-eps" class="in" type="text" inputmode="numeric" value="' + esc(m.eps) + '"><span>話</span></div></div>' +
         '<div class="field"><label class="fl" for="nw-base">基本の1話の長さ</label><div class="num"><input id="nw-base" class="in" type="text" inputmode="numeric" value="' + esc(m.base) + '">' + unitSel('nw-unit', m.unit, '', m.kind) + '</div></div></div>' +
@@ -2543,12 +2606,10 @@ function modalHTML(m){
       '<div class="modal-actions"><button type="button" class="btn" data-act="close-modal">キャンセル</button><button type="button" class="btn ' + (m.danger ? 'danger' : 'primary') + '" data-act="confirm-ok">' + esc(m.ok) + '</button></div>';
   }
   if(m.type === 'pdf'){
-    var w4 = curWork();
-    var opts = w4.kind === 'serial'
-      ? [['basic','基本'],['people','人物'],['refs','資料'],['series','シリーズ構成'],['eps','各話（すべての話の筋書きと箱書き）']]
-      : [['basic','基本'],['people','人物'],['refs','資料'],['plot','筋書き'],['boxes','箱書き']];
-    return mhead('PDF出力', m.busy) + '<p>PDFに入れる内容を選んでください。A4縦・横書きで出力します。</p>' +
-      '<div class="checks">' + opts.map(function(o){ return '<label class="check"><input type="checkbox" data-change="pdf-check" value="' + o[0] + '"' + (m.sel[o[0]] ? ' checked' : '') + (m.busy ? ' disabled' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div>' +
+    /* 1.59：説明文をなくし、入れる内容は行を押して右端の ✓ を付け外しする形にする */
+    var opts = [['basic','基本'],['people','人物'],['refs','資料'],['plot','筋書き'],['boxes','箱書き']];
+    return mhead('PDF出力', m.busy) +
+      '<div class="pgroup"><h3>入れる内容</h3><div class="plist pick-list">' + opts.map(function(o){ return '<button type="button" class="prow" data-act="pdf-toggle" data-v="' + o[0] + '" aria-pressed="' + !!m.sel[o[0]] + '"' + (m.busy ? ' disabled' : '') + '><span class="pr-t">' + o[1] + '</span>' + (m.sel[o[0]] ? ICON.check : '') + '</button>'; }).join('') + '</div></div>' +
       (m.busy ? '<p role="status">PDFを作成しています…（初回はフォントの読み込みに時間がかかります）</p>' : '') +
       (m.err ? '<p class="err-text">' + esc(m.err) + '</p>' : '') +
       '<div class="modal-actions"><button type="button" class="btn primary" data-act="pdf-make"' + (m.busy || !S.dl ? ' disabled' : '') + '>PDFを作成</button></div>';
@@ -2774,6 +2835,7 @@ document.addEventListener('click', function(e){
     case 'redo': redo(); break;
     case 'go-list': flushAll(); histReset(); S.view = 'list'; render(); window.scrollTo(0,0); break;
     case 'list-filter': S.listFilter = v; render(); break;
+    case 'pdf-toggle': if(S.modal && !S.modal.busy){ S.modal.sel[v] = !S.modal.sel[v]; renderModal(false); } break;
     case 'set-theme': setTheme(v); refreshSettings(); break;
     case 'open-work':
       S.workId = id; S.view = 'work'; S.tab = 'basic'; S.personId = null; S.boxFilter = 'all'; S.epId = null; S.epSub = 'plot';
