@@ -1046,6 +1046,74 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .ka-ar{width:auto;height:20px;transform:rotate(90deg)}
   .kp-item,.kp-add{min-height:44px;font-size:16px}
 }
+/* ===== 1.61 筋書き：4列。線は列の見出しの下の濃い線と、列の間の縦の薄い線だけ ===== */
+.kpl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto 1fr auto;grid-auto-flow:column;padding-top:8px}
+.kpl > div{padding:0 16px;border-left:1px solid var(--hair);min-width:0}
+.kpl > .c0{padding-left:0;border-left:0}
+.kpl > .c3{padding-right:0}
+.kpl-h{display:flex;align-items:flex-end;gap:6px;height:43px;box-sizing:border-box;padding-bottom:9px !important;border-bottom:1px solid var(--fg);border-left:0 !important;margin-left:0}
+.kpl > .kpl-h:not(.c0){margin-left:0}
+.kpl-h h2{margin:0;font-size:14px;font-weight:700;line-height:1.5;white-space:nowrap}
+.kpl-r{font-size:12px;color:var(--muted);white-space:nowrap;line-height:1.5}
+.kpl-bar{display:inline-block;width:4px;height:14px;align-self:center;margin-bottom:-2px;border-radius:1px}
+.kpl-bar.s1{background:var(--act3)}.kpl-bar.s2{background:var(--act2)}
+.kpl-a{padding-top:12px !important}
+.kpl-p{padding-top:20px !important;padding-bottom:24px !important}
+:root .kpl .ta{display:block;width:100%;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg);font-size:14px;line-height:1.8;resize:none;overflow:hidden}
+:root .kpl .ta:focus{outline:none;background:transparent;box-shadow:none}
+:root .kpl ::placeholder,:root .kx ::placeholder{color:var(--muted);opacity:.5}
+:root .kpl .kpl-ta{height:100%;min-height:9em}
+:root .kpl .kpl-pta{height:calc(1.8em + 2px);min-height:0}
+.kpl-pl{display:flex;align-items:center;gap:4px;margin-bottom:4px;font-size:12px;color:var(--point-fg)}
+.kpl-dia{color:var(--point-mark);font-size:11px}
+/* ===== 1.61 箱書き：段を上から並べ、1つのシーンを1行に（つまみ・場面・内容） ===== */
+.kx{max-width:980px;padding-bottom:48px}
+.kx-g + .kx-g{margin-top:22px}
+.kx-h{display:flex;align-items:flex-end;gap:10px;height:40px;box-sizing:border-box;margin:0;padding:0 2px 9px;border-bottom:1px solid var(--fg);background:transparent;border-radius:0}
+.kx-h h2{margin:0;font-size:14px;font-weight:700;line-height:1.5;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.kx-h h2.kx-pt{color:var(--point-fg)}
+.kx-m{font-size:12px;color:var(--muted);white-space:nowrap;line-height:1.5}
+.kx-adds{margin-left:auto;display:flex;gap:18px}
+.kx-add{padding:0;border:0;background:transparent;color:var(--muted);font-size:14px;line-height:1.5;white-space:nowrap}
+.kx-add:hover{color:var(--fg)}
+.kx-short{display:none}
+.kx-rows{display:block;padding-top:4px}
+.kx-r{display:grid;grid-template-columns:12px 120px minmax(0,1fr);column-gap:12px;align-items:start;margin:0;padding:8px 12px;border:0;border-radius:5px;background:transparent;box-shadow:none}
+.kx-r:hover{background:var(--hov)}
+.kx-r:focus-within{background:var(--sel)}
+.kx-r .grip{width:12px;height:22px;margin:0;padding:0;color:var(--muted);opacity:.6;cursor:grab;display:flex;align-items:center;justify-content:center;border:0;background:transparent}
+.kx-r .grip svg{width:12px;height:12px}
+.kx-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+:root .kx .ta.auto:not(.k0),:root .kx .in:not(.k0){display:block;width:100%;box-sizing:border-box;height:calc(1.6em + 2px);min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg);font-size:14px;line-height:1.6;resize:none;overflow:hidden}
+:root .kx .ta:focus,:root .kx .in:focus{outline:none;background:transparent;box-shadow:none}
+.kx-ch{grid-template-columns:12px minmax(0,1fr);margin-top:8px}
+.kx-rows > .kx-ch:first-child{margin-top:0}
+.kx-chl{display:flex;align-items:baseline;gap:12px;min-width:0}
+.kx-chl .ch-no{flex:none;font-size:14px;font-weight:700;line-height:1.6}
+:root .kx .kx-chl .ch-title{flex:0 1 20em;width:auto;font-weight:700}
+.kx-cont{padding:6px 12px 2px 36px;font-size:12px;color:var(--muted)}
+.kx .drag-ph{border-radius:5px;background:var(--hov);border:0}
+@media (max-width:900px){ .kpl > div{padding-left:12px;padding-right:12px} }
+@media (max-width:640px){
+  .kpl{display:block}
+  .kpl > div{padding:0 !important;border-left:0}
+  .kpl-h{margin-top:22px}
+  .kpl > .kpl-h.c0{margin-top:6px}
+  :root .kpl .ta{font-size:16px}
+  :root .kpl .kpl-ta{height:auto;min-height:3.6em}
+  .kpl-p{padding-top:14px !important;padding-bottom:0 !important}
+  .kpl > .kpl-p.c3:empty{display:none}
+  .kx-long{display:none}.kx-short{display:inline}
+  .kx-adds{gap:14px}
+  .kx-r{grid-template-columns:12px 64px minmax(0,1fr);column-gap:10px;padding:8px 8px}
+  .kx-ch{grid-template-columns:12px minmax(0,1fr)}
+  :root .kx .ta.auto:not(.k0),:root .kx .in:not(.k0){font-size:16px;line-height:1.4}
+}
+.kx-h span+span::before{content:none}
+:root .kx .card.chdiv{display:grid;grid-column:auto;flex-direction:initial;border:0;border-bottom:0;border-radius:5px;min-height:0;padding:8px 12px}
+:root .kx .chdiv .ch-title{height:calc(1.6em + 2px);font-size:14px;font-weight:700;flex:0 1 20em}
+:root .kx .chdiv .ch-no{font-size:14px}
+@media (max-width:640px){ :root .kx .card.chdiv{padding:8px 8px} :root .kx .chdiv .ch-title,:root .kx .chdiv .ch-no{font-size:16px} }
 </style>
 </head>
 <body>
@@ -1062,7 +1130,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.60';
+var VERSION = '1.61';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1473,6 +1541,8 @@ function migrateWork(w){
   if(!w.mig22){ migCard22(w.schema); w.mig22 = true; ch = true; }
   if(!w.mig23){ migCard23(w.schema, w); w.mig23 = true; ch = true; }
   if(!w.mig24){ migPerson24(w.schema); w.mig24 = true; ch = true; }
+  /* 1.61：箱書きのシーンの「長さ」の欄はなくした（書いてあった長さも消す） */
+  if(!w.mig25){ (w.scenes || []).forEach(function(x){ delete x.min; }); w.mig25 = true; ch = true; }
   if(migScenes21(w)) ch = true;
   return ch;
 }
@@ -1916,7 +1986,7 @@ function workText(w, eps){
   var out = [];
   function add(v){ if(typeof v === 'string' && v.trim()) out.push(v.trim()); }
   function vals(o){ if(o) Object.keys(o).forEach(function(k){ add(o[k]); }); }
-  function scenes(list){ (list || []).forEach(function(sc){ if(isCh(sc)){ add(sc.title); return; } vals(sc.values); add(sc.min); }); }
+  function scenes(list){ (list || []).forEach(function(sc){ if(isCh(sc)){ add(sc.title); return; } vals(sc.values); }); }
   add(w.title); vals(w.basic); vals(w.plot); scenes(w.scenes);
   (w.people || []).forEach(function(p){ add(p.name); vals(p.values); vals(p.arc); });
   if(w.series) ACTS.forEach(function(a){ var x = w.series[a[0]]; if(x) add(x.text); }), ['pp1','mp','pp2'].forEach(function(k){ add(w.series[k]); });
@@ -2170,8 +2240,8 @@ function boxInfo(w){
     if(!S.epId) return '';
     ctx = sceneCtx();
   } else return '';
-  var scs = scOnly(ctx.list), all = scs.reduce(function(a, x){ return a + len1(x.min); }, 0), u = U(w);
-  return '<div class="tab-tools"><span class="tab-info">シーン ' + scs.length + '件' + (all ? '・計 ' + fmt1(all) + u + '（' + lenWord(w) + ' ' + ctx.length + u + '）' : '') + '</span>' +
+  var scs = scOnly(ctx.list);
+  return '<div class="tab-tools"><span class="tab-info">' + scs.length + '場面</span>' +
     (scs.length ? '<button type="button" class="icon-btn copy-all" data-act="copy-boxes" aria-label="全シーンをコピー" title="全シーンをコピー">' + ICON.dup + '</button>' : '') + '</div>';
 }
 
@@ -2435,21 +2505,20 @@ function renderPeople(w){
 }
 
 /* ---------- plot ---------- */
+/* 1.61：第一幕・第二幕前半・第二幕後半・第三幕を同じ幅の4列に並べる（三幕構成の4つの区切りは、どれも尺の4分の1）。
+   各列の上に段の文章、その下にプロットポイント（PP1・MP・PP2）。上下の段の高さは4列でそろえる。
+   線は列の見出しの下の濃い線と、列の間の縦の薄い線だけ（段とプロットポイントの間に水平線は引かない）。
+   狭い画面では4列を縦に並べる */
 function plotBlock(root, obj, L, withHook){
-  var r = function(a,b){ return mins(L,a) + '〜' + mins(L,b) + U(curWork()); };
-  function ta(k, cls, label){ return '<textarea id="pl-' + k + '" class="ta fit ' + (cls||'') + '" rows="15" data-bind="' + root + '|plot|' + k + '"' + (label ? ' aria-label="' + label + 'の内容"' : '') + '>' + esc(obj.plot[k]) + '</textarea>'; }
-  function point(k, label){ return '<div class="point"><label for="pl-' + k + '">' + ICON.dia + label + '</label><textarea id="pl-' + k + '" class="ta fit2" rows="2" data-bind="' + root + '|plot|' + k + '">' + esc(obj.plot[k]) + '</textarea></div>'; }
-  /* 幕の色の帯を、それぞれのカードの見出しにする */
-  function hd(cls, name, range){ return '<div class="pcol-hd ' + cls + '"><b>' + name + '</b><span>' + range + '</span></div>'; }
-  return '<div class="plot-grid pgrid">' +
-    '<section class="col pcol" aria-label="第一幕">' + hd('b1','第一幕', r(0,.25)) + '<div class="pcol-bd">' + ta('a1','grow','第一幕') + point('pp1','PP1') + '</div></section>' +
-    '<section class="col pcol" aria-label="第二幕">' + hd('b2','第二幕', r(.25,.75)) + '<div class="pcol-bd"><div class="act2-in">' +
-      '<div class="half"><div class="psub"><b>前半</b><span>' + r(.25,.5) + '</span></div>' + ta('a2a','grow','第二幕前半') + point('mp','MP') + '</div>' +
-      '<div class="half"><div class="psub"><b>後半</b><span>' + r(.5,.75) + '</span></div>' + ta('a2b','grow','第二幕後半') + point('pp2','PP2') + '</div>' +
-    '</div></div></section>' +
-    '<section class="col pcol" aria-label="第三幕">' + hd('b3','第三幕', r(.75,1)) + '<div class="pcol-bd">' + ta('a3','grow','第三幕') +
-      (withHook ? '<div class="hook"><label for="pl-hook">次の話への引き</label><textarea id="pl-hook" class="ta fit2" rows="2" data-bind="' + root + '|plot|hook">' + esc(obj.plot.hook) + '</textarea></div>' : '') +
-    '</div></section></div>';
+  var u = U(curWork()), r = function(a,b){ return mins(L,a) + '〜' + mins(L,b) + u; };
+  function ta(k, label){ return '<textarea id="pl-' + k + '" class="ta fit kpl-ta" rows="6" data-bind="' + root + '|plot|' + k + '" aria-label="' + label + 'の内容" placeholder="書く">' + esc(obj.plot[k]) + '</textarea>'; }
+  function pt(k, label){ return '<label class="kpl-pl" for="pl-' + k + '"><span class="kpl-dia">◆</span>' + label + '</label><textarea id="pl-' + k + '" class="ta fit2 kpl-pta" rows="2" data-bind="' + root + '|plot|' + k + '" placeholder="書く">' + esc(obj.plot[k]) + '</textarea>'; }
+  var cols = [['a1','第一幕',0,.25,'s1','pp1','PP1'],['a2a','第二幕・前半',.25,.5,'s2','mp','MP'],['a2b','第二幕・後半',.5,.75,'s2','pp2','PP2'],['a3','第三幕',.75,1,'s1',null,null]];
+  return '<div class="kpl">' + cols.map(function(c, i){
+    var low = c[5] ? pt(c[5], c[6]) : (withHook ? '<label class="kpl-pl" for="pl-hook">次の話への引き</label><textarea id="pl-hook" class="ta fit2 kpl-pta" rows="2" data-bind="' + root + '|plot|hook" placeholder="書く">' + esc(obj.plot.hook) + '</textarea>' : '');
+    return '<div class="kpl-h c' + i + '"><span class="kpl-bar ' + c[4] + '"></span><h2>' + c[1] + '</h2><span class="kpl-r">' + r(c[2], c[3]) + '</span></div>' +
+      '<div class="kpl-a c' + i + '">' + ta(c[0], c[1]) + '</div><div class="kpl-p c' + i + '">' + low + '</div>';
+  }).join('') + '</div>';
 }
 
 /* ---------- boxes ---------- */
@@ -2462,10 +2531,10 @@ function sortScenes(list){
 /* ---------- 章の区切り（小説だけ） ----------
    区切りはシーンと同じ並び（w.scenes）に {ch:true} の項目として入れる。次の区切りまでのシーンがその章に入る。
    章は第一幕・第二幕・第三幕のどれか1つに収める（幕が替わると章も切れる）。
-   「使わない」（w.useCh が false）のときは、区切りを残したまま表示しない */
+   1.61：「章の区切りを使う」の切り替えはなくした。小説では区切りを追加すれば出る（追加しなければ脚本と同じ見た目） */
 function isCh(x){ return !!x && x.ch === true; }
 function scOnly(list){ return (list || []).filter(function(x){ return !isCh(x); }); }
-function chOn(w){ return isNovel(w) && !!w.useCh; }
+function chOn(w){ return isNovel(w); }
 var ACT_OF = {a1:1, pp1:1, a2a:2, mp:2, a2b:2, pp2:2, a3:3};
 function kanjiNum(n){
   var d = ['','一','二','三','四','五','六','七','八','九'];
@@ -2473,107 +2542,65 @@ function kanjiNum(n){
   if(n < 100){ var t = Math.floor(n / 10), o = n % 10; return (t > 1 ? d[t] : '') + '十' + d[o]; }
   var h = Math.floor(n / 100), r = n % 100; return (h > 1 ? d[h] : '') + '百' + (r ? kanjiNum(r) : '');
 }
-/* 区切りごとの番号・合計と、段の始まりで続いている章を求める */
+/* 区切りごとの番号・場面の数と、段の始まりで続いている章を求める */
 function chInfo(list){
   var info = {}, open = {}, cur = null, act = 0, no = 0;
   sortScenes(list).forEach(function(x){
     var a = ACT_OF[x.seg];
     if(a !== act){ act = a; cur = null; }
     if(!(x.seg in open)) open[x.seg] = cur;
-    if(isCh(x)){ cur = x.id; info[x.id] = {no:x.nonum ? 0 : ++no, count:0, sum:0}; return; }
-    if(cur){ info[cur].count++; info[cur].sum += len1(x.min); }
+    if(isCh(x)){ cur = x.id; info[x.id] = {no:x.nonum ? 0 : ++no, count:0}; return; }
+    if(cur) info[cur].count++;
   });
   return {ch:info, open:open};
 }
 function chLabel(x, i){ return x.nonum ? (x.title || '番号なしの区切り') : '第' + kanjiNum(i.no) + '章' + (x.title ? '　' + x.title : ''); }
-function sidePlot(w, ctx){
-  if(S.boxFilter === 'all') return '';
-  var seg = SEG_BY[S.boxFilter], root = w.kind === 'serial' ? 'E' : 'W', plot = ctx.owner.plot || {};
-  return '<div class="side-plot"><label class="fl" for="sp-' + seg.k + '">筋書き：' + segName(seg) + '</label>' +
-    '<textarea id="sp-' + seg.k + '" class="ta fit2 side-ta" rows="' + (seg.point ? 3 : 8) + '" data-bind="' + root + '|plot|' + seg.k + '">' + esc(plot[seg.k]) + '</textarea>' +
-    '<p class="side-plot-note">ここで直した内容は、筋書きの画面にも反映されます。</p></div>';
-}
 var ACT_PP = {a1:'pp1', a2a:'mp', a2b:'pp2'}, PP_ACT = {pp1:'a1', mp:'a2a', pp2:'a2b'};
+/* 1.61：段を上から順に並べ、1つのシーンを1行にする（つまみ・場面・内容）。内容が長ければ折り返す。
+   長さの欄はなくした。段の見出しには場面の数と「＋ シーンを追加」（小説では「＋ 章の区切りを追加」も）。
+   複製・削除・コピーは、行（Mac では右クリック、iPhone・iPad ではつまみの長押し）のメニューから */
 function boxesBlock(w, ctx){
-  var all = ctx.list, list = scOnly(all), L = ctx.length, schema = w.schema.card || [], useCh = chOn(w), ci = useCh ? chInfo(all) : null;
+  var all = ctx.list, list = scOnly(all), schema = w.schema.card || [], useCh = chOn(w), ci = useCh ? chInfo(all) : null;
   var numOf = {}; list.forEach(function(sc, i){ numOf[sc.id] = i + 1; });
-  function segSum(k){ return list.reduce(function(a, x){ return a + (x.seg === k ? len1(x.min) : 0); }, 0); }
-  var u = U(w);
   var counts = {}; SEGS.forEach(function(s){ counts[s.k] = 0; });
   list.forEach(function(s){ counts[s.seg] = (counts[s.seg]||0) + 1; });
-  if(S.boxFilter !== 'all' && !SEG_BY[S.boxFilter]) S.boxFilter = 'all';
-  /* 段はプルダウンで選ぶ。項目名は略称（PP1・MP・PP2）にして、パネルの幅を詰める */
-  var side = '<aside class="side narrow compact box-side" aria-label="段で絞り込む"><div class="side-top"><b>段</b></div>' +
-    '<label class="sr" for="box-filter">表示する段</label><select id="box-filter" class="sel box-sel" data-change="box-filter">' +
-    '<option value="all"' + (S.boxFilter === 'all' ? ' selected' : '') + '>すべて（' + list.length + '件）</option>' +
-    SEGS.map(function(s){ return '<option value="' + s.k + '"' + (S.boxFilter === s.k ? ' selected' : '') + '>' + segName(s) + '（' + counts[s.k] + '件）</option>'; }).join('') + '</select>' +
-    (isNovel(w) ? '<label class="chk ch-toggle"><input type="checkbox" data-change="use-ch"' + (useCh ? ' checked' : '') + '>章の区切りを使う</label>' : '') +
-    sidePlot(w, ctx) + '</aside>';
-  /* 「すべて」ではシーンのない段の帯も出す（帯ごとに最初のシーンを追加できるように） */
-  var groups = S.boxFilter === 'all' ? SEGS : [SEG_BY[S.boxFilter]];
-  var body = groups.map(function(seg){
-    var cards = list.filter(function(sc){ return sc.seg === seg.k; });
-    /* 章を使うときは、区切りもカードと同じ並びに入れて表示する */
-    var items = useCh ? all.filter(function(x){ return x.seg === seg.k; }) : cards;
+  var body = SEGS.map(function(seg){
+    var items = (useCh ? all : list).filter(function(x){ return x.seg === seg.k; });
     var cont = useCh && ci.open[seg.k] && items.length && !isCh(items[0]) ? all.find(function(x){ return x.id === ci.open[seg.k]; }) : null;
-    /* 見出しのかっこ書き：幕は目安の範囲、PP・MPはどの幕に含めるか */
-    var range = seg.point ? (PP_ACT[seg.k] ? '（' + SEG_BY[PP_ACT[seg.k]].label + 'に含む）' : '') : '（' + mins(L, seg.from) + '〜' + mins(L, seg.to) + u + '）';
-    var sum = segSum(seg.k);
-    var segLen = seg.point ? 0 : mins(L, seg.to) - mins(L, seg.from);
-    /* プロットポイントの分数は、ぶら下がっている幕の合計に入れる（PP1→第一幕、MP→第二幕前半、PP2→第二幕後半） */
-    var child = ACT_PP[seg.k], ppSum = child ? segSum(child) : 0, total = sum + ppSum, parent = PP_ACT[seg.k], tot = '';
-    /* 件数も分数と同じ範囲で数える（幕の帯はぶら下がっているプロットポイントのシーンも含む） */
-    var num = counts[seg.k] + (child ? counts[child] : 0);
-    /* PP・MPの帯には件数と分数を出さない（ぶら下がっている幕の帯にまとめて出す） */
-    if(num && !seg.point) tot = '<span>シーン ' + num + '件' + (total ? '・計 ' + fmt1(total) + u : '') + (child && counts[child] ? '（' + segName(SEG_BY[child]) + 'を含む）' : '') + '</span>';
-    /* 目安との差：長いときは赤、短いときは黄土色（目安を1つも入れていない段には出さない） */
-    var over = seg.point || !total ? '' : total > segLen ? '<b class="over-pill">' + fmt1(total - segLen) + u + '長い</b>'
-      : total < segLen ? '<b class="over-pill short">' + fmt1(segLen - total) + u + '短い</b>' : '';
-    return '<section class="grp" data-seg="' + seg.k + '" aria-label="' + seg.label + '"><div class="grp-h ' + segBand(seg) + '">' + (seg.point ? ICON.dia : '') + '<h2>' + segName(seg) + (range ? '<small>' + range + '</small>' : '') + '</h2>' + tot + over +
-      (cards.length ? '<button type="button" class="icon-btn grp-copy" data-act="copy-grp" data-v="' + seg.k + '" aria-label="' + segName(seg) + 'のシーンをコピー" title="' + segName(seg) + 'のシーンをコピー">' + ICON.dup + '</button>' : '') + '</div><div class="cards">' +
-      (cont ? '<div class="ch-cont">' + esc(chLabel(cont, ci.ch[cont.id])) + 'のつづき</div>' : '') +
+    /* 幕の場面の数には、ぶら下がっているプロットポイントのシーンも入れる（PP1→第一幕、MP→第二幕前半、PP2→第二幕後半） */
+    var child = ACT_PP[seg.k], num = counts[seg.k] + (child ? counts[child] : 0);
+    var meta = seg.point ? (PP_ACT[seg.k] ? '<span class="kx-m">' + SEG_BY[PP_ACT[seg.k]].label + 'に含む</span>' : '') : (num ? '<span class="kx-m">' + num + '場面</span>' : '');
+    var adds = (useCh && !seg.point ? '<button type="button" class="kx-add" data-act="add-ch" data-v="' + seg.k + '">＋ <span class="kx-long">章の区切りを追加</span><span class="kx-short">章</span></button>' : '') +
+      '<button type="button" class="kx-add" data-act="add-scene" data-v="' + seg.k + '" aria-label="' + segName(seg) + 'にシーンを追加">＋ <span class="kx-long">シーンを追加</span><span class="kx-short">シーン</span></button>';
+    return '<section class="grp kx-g" data-seg="' + seg.k + '" aria-label="' + seg.label + '">' +
+      '<div class="grp-h kx-h" data-seg="' + seg.k + '"><h2' + (seg.point ? ' class="kx-pt"' : '') + '>' + (seg.point ? '<span class="kpl-dia">◆</span>' : '') + segName(seg) + '</h2>' + meta + '<span class="kx-adds">' + adds + '</span></div>' +
+      '<div class="cards kx-rows">' +
+      (cont ? '<div class="ch-cont kx-cont">' + esc(chLabel(cont, ci.ch[cont.id])) + 'のつづき</div>' : '') +
       items.map(function(x){ return isCh(x) ? chHTML(x, ci.ch[x.id], w) : cardHTML(x, numOf[x.id], schema, w); }).join('') +
-      /* 追加（1.53）：枠のない「＋ 〜を追加」の文字を、カードの下の行に並べる */
-      '<div class="add-row">' +
-      '<button type="button" class="add-dash card-add' + (items.length ? '' : ' first') + '" data-act="add-scene" data-v="' + seg.k + '">' + ICON.plus + segName(seg) + 'にシーンを追加</button>' +
-      (useCh ? '<button type="button" class="add-dash ch-add" data-act="add-ch" data-v="' + seg.k + '">' + ICON.plus + '章の区切りを追加</button>' : '') +
-      '</div>' +
       '</div></section>';
   }).join('');
-  return '<div class="split">' + side + '<div class="side-main">' + body + '</div></div>';
+  return '<div class="kx">' + body + '</div>';
 }
 function chHTML(x, i, w){
-  var name = x.nonum ? '' : '第' + kanjiNum(i.no) + '章', lab = chLabel(x, i), u = U(w);
-  return '<div class="card chdiv" id="card-' + x.id + '" data-id="' + x.id + '" role="group" aria-label="章の区切り（' + esc(lab) + '）">' +
-    '<button type="button" class="grip" data-id="' + x.id + '" aria-label="' + esc(lab) + 'の区切りを移動（ドラッグ、または上下の矢印キー）" title="ドラッグして移動">' + ICON.grip + '</button>' +
-    (name ? '<b class="ch-no">' + name + '</b>' : '') +
-    '<label class="sr" for="ct-' + x.id + '">' + esc(name || '区切り') + 'の題名</label><input id="ct-' + x.id + '" class="in ch-title" type="text" placeholder="' + (x.nonum ? '題名（プロローグなど）' : '題名（なくてもかまいません）') + '" value="' + esc(x.title || '') + '" data-bind="S:' + x.id + '|title">' +
-    '<label class="chk ch-nonum"><input type="checkbox" data-change="ch-nonum" data-id="' + x.id + '"' + (x.nonum ? ' checked' : '') + '>番号を振らない</label>' +
-    '<span class="ch-sum">' + (i.count ? 'シーン ' + i.count + '件' + (i.sum ? '・計 ' + fmt1(i.sum) + u : '') : 'シーンなし') + '</span>' +
-    '<button type="button" class="icon-btn" data-act="ch-del" data-id="' + x.id + '" aria-label="' + esc(lab) + 'の区切りを削除" title="区切りを削除（シーンは残ります）">' + ICON.trash + '</button></div>';
+  var name = x.nonum ? '' : '第' + kanjiNum(i.no) + '章', lab = chLabel(x, i);
+  return '<div class="card chdiv kx-r kx-ch" id="card-' + x.id + '" data-id="' + x.id + '" data-kind="ch" role="group" aria-label="章の区切り（' + esc(lab) + '）">' +
+    '<button type="button" class="grip" data-id="' + x.id + '" aria-label="' + esc(lab) + 'の区切りを移動（ドラッグ、または上下の矢印キー）。長押しでメニュー" title="ドラッグして移動">' + ICON.grip + '</button>' +
+    '<div class="kx-chl">' + (name ? '<b class="ch-no">' + name + '</b>' : '') +
+    '<label class="sr" for="ct-' + x.id + '">' + esc(name || '区切り') + 'の題名</label><input id="ct-' + x.id + '" class="in ch-title" type="text" placeholder="' + (x.nonum ? '題名（プロローグなど）' : '題名') + '" value="' + esc(x.title || '') + '" data-bind="S:' + x.id + '|title">' +
+    '<span class="kx-m">' + i.count + '場面</span></div></div>';
 }
-/* カードの段の選択欄は、見出しの行に収まるよう短い表記にする */
-var SEG_TINY = {a1:'一幕', pp1:'PP1', a2a:'二幕前', mp:'MP', a2b:'二幕後', pp2:'PP2', a3:'三幕'};
 function cardHTML(sc, n, schema, w){
-  var opts = SEGS.map(function(s){ return '<option value="' + s.k + '"' + (s.k === sc.seg ? ' selected' : '') + '>' + SEG_TINY[s.k] + '</option>'; }).join('');
-  /* 項目名の欄の幅は、いちばん長い項目名の文字数に合わせる（「長さ」の2文字が最小） */
-  var lwn = schema.reduce(function(a, f){ return Math.max(a, Array.from(f.label || '').length); }, 2);
-  return '<article class="card" id="card-' + sc.id + '" data-id="' + sc.id + '" aria-label="シーン' + n + '" style="--lwn:' + lwn + '"><div class="card-h">' +
-    '<button type="button" class="grip" data-id="' + sc.id + '" aria-label="シーン' + n + 'を移動（ドラッグ、または上下の矢印キー）" title="ドラッグして移動">' + ICON.grip + '</button>' +
-    '<span class="no">シーン' + n + '</span>' +
-    '<label class="sr" for="seg-' + sc.id + '">シーン' + n + 'の段</label><select id="seg-' + sc.id + '" class="sel" data-change="scene-seg" data-id="' + sc.id + '">' + opts + '</select>' +
-    /* 長さはシーンの番号と段の右に置く */
-    '<label class="sr" for="m-' + sc.id + '">シーン' + n + 'の長さ（' + U(w) + '）</label><input id="m-' + sc.id + '" class="in min-in hd-min' + (unitOf(w) === 'char' ? ' min-wide' : '') + '" type="text" inputmode="' + (unitOf(w) === 'char' ? 'numeric' : 'decimal') + '" value="' + esc(sc.min || '') + '" data-bind="S:' + sc.id + '|min" data-change="scene-min" data-id="' + sc.id + '"><span class="hd-unit" aria-hidden="true">' + U(w) + '</span>' +
-    '<span class="spacer"></span>' +
-    /* コピーと削除は「…」のメニューにまとめる */
-    '<button type="button" class="icon-btn card-more" data-act="card-menu" data-id="' + sc.id + '" aria-haspopup="menu" aria-expanded="false" aria-label="シーン' + n + 'のメニュー（コピー・削除）" title="コピー・削除">' + ICON.more + '</button></div>' +
-    schema.map(function(f){
-      var id = 's-' + sc.id + '-' + f.id;
-      return '<div class="cf"><label for="' + id + '">' + esc(f.label) + '</label><div class="cf-in">' +
-        fieldInput('S:' + sc.id + '|values|' + f.id, getPath(sc, ['values', f.id]), f, id) + '</div></div>';
-    }).join('') +
-    '</article>';
+  /* 1つ目の欄（場面）を左の狭い列に、残りの欄（内容）を右の広い列に置く */
+  var cell = function(f, cls){
+    var id = 's-' + sc.id + '-' + f.id;
+    return '<div class="kx-f ' + cls + '"><label class="sr" for="' + id + '">シーン' + n + 'の' + esc(f.label) + '</label>' +
+      '<textarea id="' + id + '" class="ta auto" rows="1" data-bind="S:' + sc.id + '|values|' + f.id + '" placeholder="' + esc(f.label) + '">' + esc(getPath(sc, ['values', f.id])) + '</textarea></div>';
+  };
+  return '<div class="card kx-r" id="card-' + sc.id + '" data-id="' + sc.id + '" data-kind="scene" role="group" aria-label="シーン' + n + '">' +
+    '<button type="button" class="grip" data-id="' + sc.id + '" aria-label="シーン' + n + 'を移動（ドラッグ、または上下の矢印キー）。長押しでメニュー" title="ドラッグして移動">' + ICON.grip + '</button>' +
+    (schema[0] ? cell(schema[0], 'kx-s') : '') + '<div class="kx-b">' + schema.slice(1).map(function(f){ return cell(f, 'kx-c'); }).join('') + '</div></div>';
 }
+
 
 /* ---------- 資料 ---------- */
 /* 作品の設定や調べたことを、タイトルと本文のカードにして並べておく（w.refs）。並べ替えはつまみのドラッグか矢印キー */
@@ -2808,7 +2835,7 @@ function createWork(){
   if(unitList(m.kind).indexOf(m.unit) > 0 || m.kind === 'novel') w.unit = unitList(m.kind).indexOf(m.unit) >= 0 ? m.unit : unitList(m.kind)[0];
   if(!isBlank(m.venue)) w.venue = String(m.venue).trim();
   /* ひな形は最新の形なので、古い形を直す処理は不要（済みの印を付けておく） */
-  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24'].forEach(function(k){ w[k] = true; });
+  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25'].forEach(function(k){ w[k] = true; });
   if(m.kind === 'serial'){
     var n = toInt(m.eps, 1, 100), base = toInt(m.base, 1, 600);
     if(!n || !base){ m.err = '話数と基本の1話の長さを数字で入力してください。'; renderModal(false); return; }
@@ -3038,6 +3065,14 @@ document.addEventListener('click', function(e){
       checkpoint(); cctx.owner.scenes = cctx.list.filter(function(s){ return s.id !== id; }); cctx.save(); render();
       toast('区切りを削除しました。シーンはそのまま残ります');
       break;
+    case 'dup-scene':
+      var dctx = sceneCtx(), di = dctx.list.findIndex(function(s){ return s.id === id; }); if(di < 0) break;
+      var dsc = clone(dctx.list[di]); dsc.id = 's' + uid();
+      checkpoint(); var dl = dctx.list.slice(); dl.splice(di + 1, 0, dsc); dctx.owner.scenes = dl; dctx.save(); render();
+      var df = (w.schema.card || [])[0]; focusSoon(df ? '#s-' + dsc.id + '-' + df.id : '#card-' + dsc.id); break;
+    case 'ch-nonum-t':
+      var nctx = sceneCtx(), nx = nctx.list.find(function(s){ return s.id === id; }); if(!nx) break;
+      checkpoint(); nx.nonum = !nx.nonum; nctx.save(); render(); focusSoon('#ct-' + id); break;
     case 'scene-del':
       var ctx = sceneCtx();
       checkpoint(); ctx.owner.scenes = ctx.list.filter(function(s){ return s.id !== id; }); ctx.save(); render();
@@ -3106,6 +3141,8 @@ function openCardMenu(btn){
 document.addEventListener('click', function(e){
   if(!cardMenu) return;
   if(e.target.closest('.card-menu')){ setTimeout(function(){ closeCardMenu(); }, 0); return; }
+  /* 長押しで開いた直後に指を離したときのクリックでは閉じない */
+  if(cardMenu.at && Date.now() - cardMenu.at < 600) return;
   if(!e.target.closest('.card-more')) closeCardMenu();
 }, true);
 document.addEventListener('keydown', function(e){
@@ -3118,6 +3155,39 @@ document.addEventListener('keydown', function(e){
 }, true);
 window.addEventListener('scroll', function(){ closeCardMenu(); }, {passive:true});
 window.addEventListener('resize', function(){ closeCardMenu(); });
+
+/* 1.61：箱書きの行と段の見出しのメニュー。Mac では右クリック、iPhone・iPad ではつまみの長押しで出す */
+function openRowMenu(kind, id, x, y){
+  closeCardMenu();
+  var w = curWork(), el = document.createElement('div'); el.className = 'card-menu'; el.setAttribute('role', 'menu');
+  if(kind === 'scene'){
+    el.innerHTML = '<button type="button" role="menuitem" data-act="copy-scene" data-id="' + id + '">' + ICON.dup + 'このシーンをコピー</button>' +
+      '<button type="button" role="menuitem" data-act="dup-scene" data-id="' + id + '">' + ICON.dup + 'このシーンを複製</button>' +
+      '<button type="button" role="menuitem" class="danger" data-act="scene-del" data-id="' + id + '">' + ICON.trash + 'このシーンを削除</button>';
+  } else if(kind === 'ch'){
+    var cx = sceneCtx().list.find(function(s){ return s.id === id; }); if(!cx) return;
+    el.innerHTML = '<button type="button" role="menuitem" data-act="ch-nonum-t" data-id="' + id + '">' + (cx.nonum ? '番号を振る' : '番号を振らない') + '</button>' +
+      '<button type="button" role="menuitem" class="danger" data-act="ch-del" data-id="' + id + '">' + ICON.trash + '区切りを削除</button>';
+  } else if(kind === 'grp'){
+    var has = scOnly(sceneCtx().list).some(function(s){ return s.seg === id; }); if(!has) return;
+    el.innerHTML = '<button type="button" role="menuitem" data-act="copy-grp" data-v="' + id + '">' + ICON.dup + segName(SEG_BY[id]) + 'のシーンをコピー</button>';
+  } else return;
+  document.body.appendChild(el);
+  var mw = el.offsetWidth, mh = el.offsetHeight;
+  el.style.left = Math.max(8, Math.min(x, window.innerWidth - mw - 8)) + 'px';
+  el.style.top = Math.max(8, Math.min(y + 4, window.innerHeight - mh - 8)) + 'px';
+  cardMenu = {id:id, el:el, at:Date.now()};
+  el.querySelector('button').focus({preventScroll:true});
+}
+document.addEventListener('contextmenu', function(e){
+  if(S.view !== 'work' || (S.tab !== 'boxes' && S.tab !== 'episodes')) return;
+  var r = e.target.closest && e.target.closest('.kx-r, .kx-h'); if(!r) return;
+  /* 書く欄の中で文字を選んでいるときは、ブラウザのメニュー（コピーなど）をそのまま出す */
+  if(e.target.matches('textarea, input') && e.target.selectionStart !== e.target.selectionEnd) return;
+  e.preventDefault();
+  if(r.classList.contains('kx-h')) openRowMenu('grp', r.dataset.seg, e.clientX, e.clientY);
+  else openRowMenu(r.dataset.kind, r.dataset.id, e.clientX, e.clientY);
+});
 
 /* ---------- ドラッグでの並べ替え ----------
    つまみをつかむと、元の場所に同じ大きさの空き（.drag-ph）を置く。指の下のカード・行に合わせて空きを DOM の中で動かし、
@@ -3174,7 +3244,7 @@ function findDrop(){
   var tc = el.closest('.card');
   if(tc && tc !== drag.card){
     var r = tc.getBoundingClientRect();
-    placePh(tc, tc.classList.contains('chdiv') ? drag.y < r.top + r.height / 2 : drag.x < r.left + r.width / 2); return;
+    placePh(tc, tc.classList.contains('chdiv') || tc.classList.contains('kx-r') ? drag.y < r.top + r.height / 2 : drag.x < r.left + r.width / 2); return;
   }
   /* カードの上でなければ、指の下の段の中に空きを入れる（カードがあればその最後、なければ先頭） */
   var g = el.closest('.grp'), box = g && g.querySelector('.cards'); if(!box || drag.ph.parentNode === box) return;
@@ -3274,6 +3344,14 @@ document.addEventListener('pointerdown', function(e){
   } else {
     var sc = document.getElementById('card-' + h.dataset.id); if(!sc) return;
     drag = Object.assign(base, {kind:'scene', id:h.dataset.id, card:sc});
+    /* 指で長押し（動かさずに0.5秒）したら、ドラッグをやめて行のメニューを出す */
+    if(e.pointerType !== 'mouse' && sc.classList.contains('kx-r')){
+      drag.lp = setTimeout(function(){
+        if(!drag || drag.started || drag.card !== sc) return;
+        var hr = h.getBoundingClientRect(); drag = null;
+        openRowMenu(sc.dataset.kind, sc.dataset.id, hr.right, hr.bottom);
+      }, 500);
+    }
   }
   try{ h.setPointerCapture(e.pointerId); }catch(_){}
 });
@@ -3282,15 +3360,15 @@ document.addEventListener('pointermove', function(e){
   drag.x = e.clientX; drag.y = e.clientY;
   if(!drag.started){
     if(Math.abs(drag.x - drag.sx) + Math.abs(drag.y - drag.sy) < 6) return;
-    startDrag();
+    clearTimeout(drag.lp); startDrag();
   }
   e.preventDefault();
   if(drag.ghost){ drag.ghost.style.left = drag.x + 'px'; drag.ghost.style.top = drag.y + 'px'; }
   if(drag.kind === 'person') drag.card.style.top = (drag.y - drag.offY) + 'px';
   findDrop();
 });
-document.addEventListener('pointerup', function(e){ if(drag && e.pointerId === drag.pid) endDrag(true); });
-document.addEventListener('pointercancel', function(e){ if(drag && e.pointerId === drag.pid) endDrag(false); });
+document.addEventListener('pointerup', function(e){ if(drag && e.pointerId === drag.pid){ clearTimeout(drag.lp); endDrag(true); } });
+document.addEventListener('pointercancel', function(e){ if(drag && e.pointerId === drag.pid){ clearTimeout(drag.lp); endDrag(false); } });
 document.addEventListener('keydown', function(e){
   var h = e.target.closest && e.target.closest('.grip'); if(!h) return;
   var mvFn = h.dataset.rid ? function(dir){ moveRef(h.dataset.rid, dir); } : h.dataset.pid ? function(dir){ movePerson(h.dataset.pid, dir); } : function(dir){ moveScene(h.dataset.id, dir); };
@@ -3561,7 +3639,6 @@ function pdfScenes(P, w, list){
   list.forEach(function(sc, i){
     P.h2('シーン' + (i+1) + '　' + SEG_BY[sc.seg].label);
     (w.schema.card || []).forEach(function(f){ P.field(f.label, getPath(sc, ['values', f.id]), 4); });
-    if(!isBlank(sc.min)) P.field('長さ', sc.min + U(w), 4);
   });
 }
 async function makePdf(){
