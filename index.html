@@ -749,6 +749,10 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
   :root .tabs-row .tab-tools{display:none}
   :root .tab-tools-page{display:flex;justify-content:flex-end;align-items:center;min-height:32px;margin:-8px 0 8px}
   :root .tab-tools-page .tab-tools{margin-left:0}
+  /* 1.68：箱書きは、コピーのボタンだけをタブの行の右端に置く（全体の場面数は各幕の見出しにあるので出さない）。最初の線の位置をほかの画面とそろえる */
+  :root .tab-tools-page.tt-boxes{display:none}
+  :root .tabs-row .tab-tools.tt-boxes{display:flex}
+  :root .tabs-row .tt-boxes .tab-info{display:none}
 }
 /* ===== ボタンをなくす（1.53） =====
    押すものは枠も塗りもない文字にする（Tebikae の設定メニューと同じ考え）。押せる範囲は32pxのまま。
@@ -1218,11 +1222,12 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 }
 /* ===== 1.63 部品はそろえ、枠は「書類」と「一覧」の2種類 =====
    上部の帯は、どの画面も左右22pxの余白で画面いっぱい（Tebikae と同じ）。
-   書類の画面（基本・人物・筋書き・箱書き）は幅880pxで中央に置き、タブの行の下に最初の列の頭（43px・下に濃い線）を置く。大きな題名は22px */
+   書類の画面（基本・人物・筋書き・箱書き）は幅880pxで中央に置き、タブの行の下に最初の列の頭（43px・下に濃い線）を置く。大きな題名は22px。
+   1.68：帯の下端から最初の線までを、どの画面も65px（画面の上の余白22px＋列の頭43px）にそろえる */
 :root .topbar .wrap{max-width:none}
-.wrap.kd-w{max-width:880px;margin:0 auto;padding-top:24px;padding-bottom:60px}
+.wrap.kd-w{max-width:880px;margin:0 auto;padding-top:0;padding-bottom:60px}
 /* 基本：タイトルは列の頭の中に置く（項目名は読み上げだけ） */
-.kb-w{padding-top:24px}
+.kb-w{padding-top:0}
 .kb-title{height:43px;box-sizing:border-box;display:flex;align-items:flex-end;padding:0 2px 6px;border-bottom:1px solid var(--fg)}
 .kb-title .kl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :root .kb .kb-title .in{font-size:22px;font-weight:700;line-height:1.4}
@@ -1230,7 +1235,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .ks{margin-top:28px}
 .ks-h{height:43px;box-sizing:border-box;display:flex;align-items:flex-end;padding:0 2px 9px}
 /* 人物：一覧の画面 */
-:root .kp .kp-w{display:block;max-width:880px;margin:0 auto;padding-top:24px;padding-bottom:60px}
+:root .kp .kp-w{display:block;max-width:880px;margin:0 auto;padding-top:0;padding-bottom:60px}
 :root .kp .pn-h .kp-add{display:inline;width:auto;min-height:0;margin-left:18px;padding:0;border:0;background:transparent;color:var(--fg2);font-size:14px;line-height:1.5;white-space:nowrap}
 :root .kp .pn-h .kp-add:hover{background:transparent;color:var(--fg)}
 .kp-list{padding-top:6px}
@@ -1240,14 +1245,14 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .kp-list .pgrip{display:flex;align-items:center;justify-content:center;margin:0;padding:0;border:0;background:transparent;color:var(--muted);opacity:.6;cursor:grab}
 .kp-list .pgrip svg{width:12px;height:12px}
 :root .kp-list .kp-item{flex:1;min-width:0;display:flex;align-items:baseline;gap:14px;min-height:40px;margin:0;padding:8px 12px 8px 0;box-sizing:border-box;border:0;background:transparent;color:var(--fg);font-size:14px;line-height:1.5;text-align:left}
-:root .kp-list .kp-nm{flex:none;min-width:7em;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root .kp-list .kp-nm{flex:none;width:10em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp-list .kp-nm.nn{color:var(--muted)}
-:root .kp-list .kp-rl{flex:none;width:5em;font-size:12px;color:var(--muted)}
+:root .kp-list .kp-rlb{flex:none;width:5em;font-size:12px;color:var(--muted)}
 .kp-sm{flex:1;min-width:0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :root .kp .kp-copy{display:inline-block;width:auto;min-height:0;margin:12px 0 0 24px;padding:0;border:0;background:transparent;color:var(--muted);font-size:12px}
 :root .kp .kp-copy:hover{background:transparent;color:var(--fg)}
 /* 人物：1人の中身の画面 */
-.kp-nav{display:flex;align-items:center;height:40px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+.kp-nav{display:flex;align-items:center;height:43px;box-sizing:border-box;margin-bottom:24px;border-bottom:1px solid var(--line)}
 .kp-nb{margin:0;padding:0;border:0;background:transparent;color:var(--fg2);font-size:14px;line-height:1.5;white-space:nowrap}
 .kp-nb:hover:not(:disabled){color:var(--fg)}
 .kp-nb:disabled{opacity:.35}
@@ -1277,7 +1282,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .kpv .ta,:root .kpv .ta.auto:not(.k0){display:block;width:100%;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg);font-size:14px;line-height:1.85;resize:none;overflow:hidden}
 :root .kpv .ta:focus{outline:none;background:transparent;box-shadow:none}
 :root .kpv ::placeholder{color:var(--muted);opacity:.5}
-:root .kpv .ta.auto.kpv-ta:not(.k0){height:calc(3.7em + 2px);min-height:0;margin-top:12px}
+:root .kpv .ta.auto.kpv-ta:not(.k0){height:calc(1.85em + 2px);min-height:0;margin-top:12px}
 :root .kpv .ta.auto.kpv-pta:not(.k0){height:calc(1.85em + 2px);margin-top:2px}
 .kpv-gap{height:10px}
 .kpv-pp{margin-top:22px;padding-left:14px;border-left:2px solid var(--point-mark)}
@@ -1308,8 +1313,8 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
   :root .kp .kp-head{height:auto;flex-wrap:wrap;padding-bottom:8px}
   :root .kp .kp-name{flex:1 1 100%}
   :root .kp-list .kp-item{font-size:16px;min-height:44px;gap:10px}
-  :root .kp-list .kp-nm{min-width:5.5em;max-width:10em}
-  :root .kp-list .kp-rl{width:4.5em}
+  :root .kp-list .kp-nm{width:6.5em}
+  :root .kp-list .kp-rlb{width:4.5em}
   .kp-list .pgrip,.kp-list .pgrip-sp{min-height:44px}
   .kp-nb{font-size:16px}
   .kp-rel{gap:6px 16px}
@@ -1344,7 +1349,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.67';
+var VERSION = '1.68';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -2503,7 +2508,7 @@ function boxInfo(w){
     ctx = sceneCtx();
   } else return '';
   var scs = scOnly(ctx.list);
-  return '<div class="tab-tools"><span class="tab-info">' + scs.length + '場面</span>' +
+  return '<div class="tab-tools tt-boxes"><span class="tab-info">' + scs.length + '場面</span>' +
     (scs.length ? '<button type="button" class="icon-btn copy-all" data-act="copy-boxes" aria-label="全シーンをコピー" title="全シーンをコピー">' + ICON.dup + '</button>' : '') + '</div>';
 }
 
@@ -2790,15 +2795,13 @@ function renderPeopleList(w){
     var sum = sumF ? oneLine(getPath(p, ['values', sumF.id])) : '';
     return '<div class="p-row kpl-row" data-pid="' + p.id + '" data-rank="' + roleRank(p) + '">' + grip +
       '<button type="button" class="kp-item" data-act="pick-person" data-id="' + p.id + '">' +
-      '<span class="kp-nm' + (p.name ? '' : ' nn') + '" data-pname="' + p.id + '">' + nm + '</span><span class="kp-rl">' + roleLabel(p.role) + '</span>' +
+      '<span class="kp-nm' + (p.name ? '' : ' nn') + '" data-pname="' + p.id + '">' + nm + '</span><span class="kp-rlb">' + roleLabel(p.role) + '</span>' +
       '<span class="kp-sm">' + esc(sum) + '</span></button></div>';
   }).join('');
   return '<main class="page gut kp"><div class="wrap kp-w">' +
     '<div class="pn-h"><h2>人物</h2><span class="pn-c">' + w.people.length + '人</span>' +
     '<button type="button" class="kp-add" data-act="add-person">＋ 人物を追加</button></div>' +
-    (w.people.length ? '<div class="kp-list">' + rows + '</div>' +
-      '<button type="button" class="kp-copy" data-act="copy-people">一覧をコピー</button>'
-      : '<div class="empty"><p>まだ人物がいません。</p></div>') +
+    (w.people.length ? '<div class="kp-list">' + rows + '</div>' : '<div class="empty"><p>まだ人物がいません。</p></div>') +
     '</div></main>';
 }
 function renderPersonDetail(w, p){
@@ -3369,7 +3372,7 @@ function render(){
     else if(S.tab === 'episodes') html += renderEpisodes(w);
     /* 件数とコピーのボタン（1.52）：画面の中身のいちばん上にも置き、帯のタブの行に入りきらない幅では、こちらだけを出す */
     var ti = boxInfo(w);
-    if(ti) html = html.replace(/(<main class="page gut"><div class="wrap[^"]*">)/, '$1<div class="tab-tools-page">' + ti + '</div>');
+    if(ti) html = html.replace(/(<main class="page gut"><div class="wrap[^"]*">)/, '$1<div class="tab-tools-page' + (ti.indexOf('tt-boxes') >= 0 ? ' tt-boxes' : '') + '">' + ti + '</div>');
   }
   /* 上部のメニューの枠は作り直さず、中身だけを入れ替える（iPadOS 26 のホーム画面のアプリでは、
      上端の無地の帯が一度でも消えると、画面の上端がぼかされるため） */
