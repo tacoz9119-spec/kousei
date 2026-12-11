@@ -1298,11 +1298,11 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .kx .kx-pp .kx-r{grid-template-columns:12px 94px minmax(0,1fr)}
 .kx-ph{display:flex;align-items:center;gap:4px;min-height:26px;font-size:12px;line-height:1.5;color:var(--point-fg)}
 .kx-pn{display:flex;align-items:center;gap:4px}
-:root .kx .kx-padd{margin-left:auto;width:28px;height:26px;font-size:16px;line-height:1;text-align:center}
 .kx-pp > .kx-rows{padding-top:0}
 .kx-pp + .kx-g > .kx-rows{padding-top:10px}
-.kx-tail{display:flex;gap:18px;padding:4px 0 2px 24px}
-.kx-tail .kx-add{font-size:12px}
+/* 空の行：つまみの代わりに同じ幅の空き。ドラッグ中も隠さない（隠すと下の行が詰まり、指の下の段がずれる） */
+.kx-ghs{width:12px}
+:root .kx .kx-gh .ta::placeholder{color:var(--muted);opacity:.55}
 body.is-dragging .kx .kx-rows:empty{min-height:30px}
 @media (max-width:640px){
   :root .kp .kp-head{height:auto;flex-wrap:wrap;padding-bottom:8px}
@@ -1319,7 +1319,6 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
   :root .kx .kx-r{grid-template-columns:12px 64px minmax(0,1fr);column-gap:10px;padding:8px 6px 8px 0}
   :root .kx .kx-pp .kx-r{grid-template-columns:12px 48px minmax(0,1fr)}
   :root .kx .kx-r.kx-ch{grid-template-columns:12px minmax(0,1fr)}
-  .kx-tail{padding-left:22px}
   :root .kb .kb-num{width:3.5em}
 }
 /* iPhone で入力欄を16pxにそろえる決まり（拡大を防ぐ）より、大きく見せる欄を優先する */
@@ -1345,7 +1344,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.66';
+var VERSION = '1.67';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -2901,7 +2900,8 @@ function chLabel(x, i){ return x.nonum ? (x.title || '番号なしの区切り')
 var ACT_PP = {a1:'pp1', a2a:'mp', a2b:'pp2'}, PP_ACT = {pp1:'a1', mp:'a2a', pp2:'a2b'};
 /* 1.63：筋書きと同じ骨組みにする。第一幕・第二幕・第三幕の見出しの下に、1つのシーンを1行で並べる（つまみ・場面・内容）。
    プロットポイントのシーンは、筋書きと同じく左に赤い線を引いたまとまりに入れる（第二幕は 前半 → MP → 後半 → PP2 の順）。
-   幕の見出しの「＋ シーンを追加」は、その幕の最初の段（第二幕は MP の前）の最後に足す。MP のあとの段には、その段の下の「＋」から足す。
+   1.67：追加のボタンは幕の見出しの「＋ シーンを追加」だけ。押した幕の見出しのすぐ下（その幕の一番上）に足し、そこからドラッグで動かす。
+   シーンのない段（第一幕・PP1・第二幕・MP・MPのあと・PP2・第三幕）には、見かけだけの空の行を出す。書き始めるとその段の本当のシーンになる。
    小説の章の区切りは、幕の本文の段にだけ置く（プロットポイントのまとまりには置かない）。
    複製・削除・コピーは、行（Mac では右クリック、iPhone・iPad ではつまみの長押し）のメニューから */
 /* 段の呼び名：幕の本文の段は幕の名前（第二幕は前半・後半とも「第二幕」）、プロットポイントは正式名 */
@@ -2917,21 +2917,18 @@ function boxesBlock(w, ctx){
     var items = (useCh && !point ? all : list).filter(function(x){ return x.seg === k; });
     var cont = useCh && !point && ci.open[k] && items.length && !isCh(items[0]) ? all.find(function(x){ return x.id === ci.open[k]; }) : null;
     return '<div class="cards kx-rows">' + (cont ? '<div class="ch-cont kx-cont">' + esc(chLabel(cont, ci.ch[cont.id])) + 'のつづき</div>' : '') +
-      items.map(function(x){ return isCh(x) ? chHTML(x, ci.ch[x.id], w) : cardHTML(x, numOf[x.id], schema, w); }).join('') + '</div>';
+      items.map(function(x){ return isCh(x) ? chHTML(x, ci.ch[x.id], w) : cardHTML(x, numOf[x.id], schema, w); }).join('') +
+      (items.some(function(x){ return !isCh(x); }) ? '' : ghostHTML(k, schema)) + '</div>';
   }
   var body = ACT3.map(function(a){
     var segs = segsOfAct(a.n), num = list.filter(function(x){ return segs.indexOf(x.seg) >= 0; }).length, first = a.body[0];
     var adds = (useCh ? addBtn('add-ch', first, '章の区切りを追加', '章', a.label + 'に章の区切りを追加') : '') + addBtn('add-scene', first, 'シーンを追加', 'シーン', a.label + 'にシーンを追加');
     var inner = a.body.map(function(k, i){
-      var sg = SEG_BY[k], tail = '';
-      /* MP のあとの段：見出しがないので、段の下に追加のボタンを置く */
-      if(i > 0) tail = '<div class="kx-tail">' + (useCh ? addBtn('add-ch', k, '章の区切りを追加', '章', 'MPのあとに章の区切りを追加') : '') + addBtn('add-scene', k, 'MPのあとにシーンを追加', 'シーン', 'MPのあとにシーンを追加') + '</div>';
-      var html = '<section class="grp kx-g" data-seg="' + k + '" aria-label="' + (i ? a.label + '（MPのあと）' : a.label) + '">' + rowsOf(k, false) + tail + '</section>';
+      var html = '<section class="grp kx-g" data-seg="' + k + '" aria-label="' + (i ? a.label + '（MPのあと）' : a.label) + '">' + rowsOf(k, false) + '</section>';
       var pk = a.pp[k];
       if(pk){
         var ps = SEG_BY[pk];
-        html += '<section class="grp kx-g kx-pp" data-seg="' + pk + '" aria-label="' + ps.label + '"><div class="kx-ph" data-seg="' + pk + '"><span class="kx-pn"><span class="kpl-dia">◆</span>' + ps.short + '</span>' +
-          '<button type="button" class="kx-add kx-padd" data-act="add-scene" data-v="' + pk + '" aria-label="' + ps.label + 'にシーンを追加" title="シーンを追加">＋</button></div>' + rowsOf(pk, true) + '</section>';
+        html += '<section class="grp kx-g kx-pp" data-seg="' + pk + '" aria-label="' + ps.label + '"><div class="kx-ph" data-seg="' + pk + '"><span class="kx-pn"><span class="kpl-dia">◆</span>' + ps.short + '</span></div>' + rowsOf(pk, true) + '</section>';
       }
       return html;
     }).join('');
@@ -2948,6 +2945,33 @@ function chHTML(x, i, w){
     '<label class="sr" for="ct-' + x.id + '">' + esc(name || '区切り') + 'の題名</label><input id="ct-' + x.id + '" class="in ch-title" type="text" placeholder="' + (x.nonum ? '題名（プロローグなど）' : '題名') + '" value="' + esc(x.title || '') + '" data-bind="S:' + x.id + '|title">' +
     '<span class="kx-m">' + i.count + '場面</span></div></div>';
 }
+/* 空の行：シーンのない段に出す見かけだけの行。データには何も置かない（場面数・PDF・コピーにも入らない）。
+   どちらかの欄に書き始めると、その段の最後に本当のシーンを作り、書いた文字を移して、同じ欄の同じ位置から書き続けられるようにする。
+   日本語の変換中はシーンを作らず、変換を確定したときに作る */
+function ghostHTML(k, schema){
+  var nm = segActName(k);
+  var cell = function(f, cls, i){
+    var id = 'g-' + k + '-' + f.id;
+    return '<div class="kx-f ' + cls + '"><label class="sr" for="' + id + '">' + esc(nm) + 'の新しいシーンの' + esc(f.label) + '</label>' +
+      '<textarea id="' + id + '" class="ta auto" rows="1" data-gh="' + k + '" data-f="' + f.id + '" placeholder="' + esc(i ? f.label + 'を書く' : f.label) + '"></textarea></div>';
+  };
+  return '<div class="kx-r kx-gh" data-seg="' + k + '"><span class="kx-ghs" aria-hidden="true"></span>' +
+    (schema[0] ? cell(schema[0], 'kx-s', 0) : '') + '<div class="kx-b">' + schema.slice(1).map(function(f){ return cell(f, 'kx-c', 1); }).join('') + '</div></div>';
+}
+function ghostCommit(t){
+  if(!t.isConnected || t.dataset.done || !t.value) return;
+  t.dataset.done = '1';
+  var vals = {}; vals[t.dataset.f] = t.value;
+  addScene(t.dataset.gh, {end:true, values:vals, focus:t.dataset.f, at:t.selectionStart});
+}
+document.addEventListener('input', function(e){
+  var t = e.target; if(!t.dataset || !t.dataset.gh || e.isComposing) return;
+  ghostCommit(t);
+});
+document.addEventListener('compositionend', function(e){
+  var t = e.target; if(!t.dataset || !t.dataset.gh) return;
+  setTimeout(function(){ ghostCommit(t); }, 0);
+});
 function cardHTML(sc, n, schema, w){
   /* 1つ目の欄（場面）を左の狭い列に、残りの欄（内容）を右の広い列に置く */
   var cell = function(f, cls){
@@ -3407,22 +3431,29 @@ function createWork(){
 }
 function newEp(len){ return {id:'e-' + uid(), length:len, plot:emptyPlot(true), scenes:[]}; }
 
-function addScene(seg){
+/* 1.67：見出しの「＋ シーンを追加」は、その段の一番上（幕の見出しのすぐ下）に足す。空の行から作るときは段の最後に足す */
+function addScene(seg, o){
+  o = o || {};
   var w = curWork(), ctx = sceneCtx();
   if(!seg){ var lastSc = scOnly(ctx.list).pop(); seg = lastSc ? lastSc.seg : 'a1'; }
-  var sc = {id:'s' + uid(), seg:seg, values:{}};
+  var sc = {id:'s' + uid(), seg:seg, values:o.values || {}};
   checkpoint();
-  ctx.owner.scenes = sortScenes(ctx.list.concat([sc]));
+  ctx.owner.scenes = sortScenes(o.end ? ctx.list.concat([sc]) : [sc].concat(ctx.list));
   ctx.save(); render();
+  if(o.focus){
+    var el = document.getElementById('s-' + sc.id + '-' + o.focus);
+    if(el){ try{ el.focus({preventScroll:true}); }catch(er){ el.focus(); } var at = o.at == null ? el.value.length : o.at; try{ el.setSelectionRange(at, at); }catch(er){} }
+    return;
+  }
   var first = (w.schema.card || [])[0];
   focusSoon(first ? '#s-' + sc.id + '-' + first.id : '#card-' + sc.id);
 }
 function addCh(seg){
   var ctx = sceneCtx(), x = {id:'c' + uid(), ch:true, seg:seg, title:'', nonum:false};
   checkpoint();
-  ctx.owner.scenes = sortScenes(ctx.list.concat([x]));
+  ctx.owner.scenes = sortScenes([x].concat(ctx.list));
   ctx.save(); render(); focusSoon('#ct-' + x.id);
-  toast('区切りを段の最後に置きました。つまみをドラッグして位置を決めてください', 4000);
+  toast('区切りを幕の一番上に置きました。つまみをドラッグして位置を決めてください', 4000);
 }
 function movePerson(id, dir){
   var w = curWork(); if(!w) return;
@@ -3759,7 +3790,7 @@ function openRowMenu(kind, id, x, y){
 }
 document.addEventListener('contextmenu', function(e){
   if(S.view !== 'work' || (S.tab !== 'boxes' && S.tab !== 'episodes')) return;
-  var r = e.target.closest && e.target.closest('.kx-r, .kx-h, .kx-ph'); if(!r) return;
+  var r = e.target.closest && e.target.closest('.kx-r, .kx-h, .kx-ph'); if(!r || r.classList.contains('kx-gh')) return;
   /* 書く欄の中で文字を選んでいるときは、ブラウザのメニュー（コピーなど）をそのまま出す */
   if(e.target.matches('textarea, input') && e.target.selectionStart !== e.target.selectionEnd) return;
   e.preventDefault();
