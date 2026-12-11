@@ -1349,7 +1349,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.68';
+var VERSION = '1.69';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -2792,7 +2792,8 @@ function renderPeopleList(w){
     var peers = w.people.filter(function(x){ return roleRank(x) === roleRank(p); }).length;
     var grip = peers > 1 ? '<button type="button" class="grip pgrip" data-pid="' + p.id + '" aria-label="' + nm + 'を移動（ドラッグ、または上下の矢印キー）" title="ドラッグして並べ替え">' + ICON.grip + '</button>'
       : '<span class="pgrip-sp" aria-hidden="true"></span>';
-    var sum = sumF ? oneLine(getPath(p, ['values', sumF.id])) : '';
+    /* 1.69：一覧には「人物の概要」の1行目だけを出す（空の行は飛ばす） */
+    var sum = sumF ? (String(getPath(p, ['values', sumF.id]) || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean)[0] || '') : '';
     return '<div class="p-row kpl-row" data-pid="' + p.id + '" data-rank="' + roleRank(p) + '">' + grip +
       '<button type="button" class="kp-item" data-act="pick-person" data-id="' + p.id + '">' +
       '<span class="kp-nm' + (p.name ? '' : ' nn') + '" data-pname="' + p.id + '">' + nm + '</span><span class="kp-rlb">' + roleLabel(p.role) + '</span>' +
