@@ -1221,8 +1221,6 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
    書類の画面（基本・人物・筋書き・箱書き）は幅880pxで中央に置き、タブの行の下に最初の列の頭（43px・下に濃い線）を置く。大きな題名は22px */
 :root .topbar .wrap{max-width:none}
 .wrap.kd-w{max-width:880px;margin:0 auto;padding-top:24px;padding-bottom:60px}
-/* 作品一覧：作品名は基本のログラインの本文と同じ大きさ */
-.wl-t{font-size:17px;line-height:1.6}
 /* 基本：タイトルは列の頭の中に置く（項目名は読み上げだけ） */
 .kb-w{padding-top:24px}
 .kb-title{height:43px;box-sizing:border-box;display:flex;align-items:flex-end;padding:0 2px 6px;border-bottom:1px solid var(--fg)}
@@ -1261,6 +1259,10 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .kp-rel:empty{display:none}
 .kp-rel-k{margin:0;padding:0;border:0;background:transparent;color:var(--fg2);font-size:12px;line-height:1.5;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px}
 .kp-rel-k:hover{color:var(--fg);text-decoration-color:var(--fg)}
+/* 人物：通称の行（見出しのすぐ下に1行。項目名と中身を横に並べる） */
+.kp-alias{display:flex;align-items:baseline;gap:2px;padding:10px 0;border-bottom:1px solid var(--hair)}
+.kp-alias label{flex:none;font-size:12px;color:var(--muted)}
+:root .kp .kp-alias .in{flex:1;min-width:0}
 /* 筋書き：三幕を縦に。プロットポイントは左に赤い線 */
 .kpv-act + .kpv-act{margin-top:34px}
 .kpv .pn-h{gap:12px}
@@ -1310,7 +1312,6 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
   :root .kx .kx-pp .kx-r{grid-template-columns:12px 48px minmax(0,1fr)}
   :root .kx .kx-r.kx-ch{grid-template-columns:12px minmax(0,1fr)}
   .kx-tail{padding-left:22px}
-  .wl-t{font-size:18px}
   :root .kb .kb-num{width:3.5em}
 }
 /* iPhone で入力欄を16pxにそろえる決まり（拡大を防ぐ）より、大きく見せる欄を優先する */
@@ -1336,7 +1337,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.63';
+var VERSION = '1.65';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1612,6 +1613,21 @@ function migPerson24(sch){
    ・年齢・性別・身分・職業の行より下の欄は、左右に並べず1列にする */
 function isRel(f){ return !!f && (f.id === 'f16relmain' || f.label === '他の人物との関係'); }
 function isJob(f){ return !!f && (f.label === '職業' || f.label === '身分・職業'); }
+function migRel27(w){
+  var rel = ((w.schema && w.schema.person) || []).find(isRel); if(!rel) return;
+  var names = (w.people || []).map(function(x){ return String(x.name || '').trim(); }).filter(Boolean).sort(function(a, b){ return b.length - a.length; });
+  (w.people || []).forEach(function(p){
+    var v = p.values && p.values[rel.id]; if(!v) return;
+    var self = String(p.name || '').trim();
+    p.values[rel.id] = String(v).split('\n').map(function(line){
+      for(var i = 0; i < names.length; i++){
+        var nm = names[i]; if(nm === self) continue;
+        if(line.indexOf(nm) === 0 && /^[：:]/.test(line.slice(nm.length))) return '【' + nm + '】' + line.slice(nm.length);
+      }
+      return line;
+    }).join('\n');
+  });
+}
 function migPerson26(sch, w){
   var l = sch && sch.person; if(!l) return;
   var main = l.find(function(f){ return f.id === 'f16relmain' || f.label === '主要人物との関係' || f.label === 'ほかの人物との関係' || f.label === '他の人物との関係'; });
@@ -1795,6 +1811,8 @@ function migrateWork(w){
     if(w.scenes && w.scenes.some(function(x){ return isCh(x) && back26[x.seg]; })){ w.scenes.forEach(function(x){ if(isCh(x) && back26[x.seg]) x.seg = back26[x.seg]; }); w.scenes = sortScenes(w.scenes); }
     w.mig26 = true; ch = true;
   }
+  /* 1.65：リンクは【】で囲んだ名前だけになる。1.63・1.64 でリンクになっていた行の頭の「名前：」に【】を付ける */
+  if(!w.mig27){ migRel27(w); w.mig27 = true; ch = true; }
   if(migScenes21(w)) ch = true;
   return ch;
 }
@@ -2705,21 +2723,24 @@ function isSummary(f){ return f.id === 'f24summary' || f.label === '人物の概
 /* 1.60：左に一覧（Tebikae と同じ形）、右に履歴書のような組み方の中身。
    名前を大きく置き、役割は同じ行の右端。年齢・性別・職業のような短い項目は1行に横に並べ、そのほかは項目名の下に書く欄を置く行。
    iPhone などの狭い幅では、一覧を押すと中身の画面に替わり、上の「‹ 人物」で一覧へ戻る */
-/* 他の人物との関係：欄に書いた文字のうち、ほかの人物の名前と同じ文字を、出てくる順に拾う。
-   長い名前から先に探し、見つけた所は伏せる（「編集者・佐藤」の中の「佐藤」を別の人物として拾わない） */
+/* 1.65：他の人物との関係のリンク。【】で囲んだ中が、ある人物の名前と一字一句同じか、通称の1つと同じときだけリンクにする。
+   同じ呼び方が2人以上に当てはまるときは、候補を全員並べる。【】の外の名前や、誰にも当てはまらない【】はリンクにしない */
+var REL_MARK = /【([^【】\n]+)】/g;
+function aliasesOf(p){ return String(p.alias || '').split(/[、,，]/).map(function(x){ return x.trim(); }).filter(Boolean); }
 function relPeople(w, p, text){
   text = String(text || ''); if(!text) return [];
-  var found = [], mask = text;
-  (w.people || []).filter(function(x){ return x.id !== p.id && !isBlank(x.name); })
-    .sort(function(a, b){ return String(b.name).trim().length - String(a.name).trim().length; })
-    .forEach(function(x){
-      var nm = String(x.name).trim(), at = mask.indexOf(nm); if(at < 0) return;
-      found.push({p:x, at:at});
-      var blank = new Array(nm.length + 1).join('\u0000');
-      while(at >= 0){ mask = mask.slice(0, at) + blank + mask.slice(at + nm.length); at = mask.indexOf(nm); }
+  var found = [], m; REL_MARK.lastIndex = 0;
+  var others = (w.people || []).filter(function(x){ return x.id !== p.id; });
+  while((m = REL_MARK.exec(text))){
+    var key = m[1].trim(); if(!key) continue;
+    others.forEach(function(x){
+      if(found.indexOf(x) >= 0) return;
+      if(String(x.name || '').trim() === key || aliasesOf(x).indexOf(key) >= 0) found.push(x);
     });
-  return found.sort(function(a, b){ return a.at - b.at; }).map(function(x){ return x.p; });
+  }
+  return found;
 }
+function relPlain(v){ return String(v || '').replace(REL_MARK, '$1'); }
 function relLinksHTML(w, p, text){
   var l = relPeople(w, p, text);
   return l.length ? '<span class="kp-rel-l">この欄の人物</span>' + l.map(function(x){ return '<button type="button" class="kp-rel-k" data-act="pick-person" data-id="' + x.id + '">' + esc(String(x.name).trim()) + ' ›</button>'; }).join('') : '';
@@ -2788,7 +2809,9 @@ function renderPersonDetail(w, p){
         '<button type="button" class="kp-link pn-c" data-act="add-arc" data-id="' + p.id + '">＋ アークを追加</button></div></section>';
     }
   }
-  return '<main class="page gut kp kp-d"><div class="wrap kp-w">' + nav + head + rows + arc +
+  /* 通称：見出しのすぐ下の1行。「通称：」のあとに、カンマで区切って書く */
+  var alias = '<div class="kp-alias"><label for="p-alias">通称：</label>' + inputFor('P:' + p.id + '|alias', p.alias || '', 'line', 'p-alias', ' placeholder="カンマで区切って書く"') + '</div>';
+  return '<main class="page gut kp kp-d"><div class="wrap kp-w">' + nav + head + alias + rows + arc +
     '<div><button type="button" class="kp-del" data-act="delete-person" data-id="' + p.id + '">この人物を削除</button></div></div></main>';
 }
 
@@ -3333,7 +3356,7 @@ function createWork(){
   if(unitList(m.kind).indexOf(m.unit) > 0 || m.kind === 'novel') w.unit = unitList(m.kind).indexOf(m.unit) >= 0 ? m.unit : unitList(m.kind)[0];
   if(!isBlank(m.venue)) w.venue = String(m.venue).trim();
   /* ひな形は最新の形なので、古い形を直す処理は不要（済みの印を付けておく） */
-  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25','mig26'].forEach(function(k){ w[k] = true; });
+  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25','mig26','mig27'].forEach(function(k){ w[k] = true; });
   if(m.kind === 'serial'){
     var n = toInt(m.eps, 1, 100), base = toInt(m.base, 1, 600);
     if(!n || !base){ m.err = '話数と基本の1話の長さを数字で入力してください。'; renderModal(false); return; }
@@ -3926,6 +3949,7 @@ function searchEntries(w){
   sortPeople(w.people || []).forEach(function(p){
     var nm = p.name || '名前未設定';
     add('人物・' + nm + '・名前', p.name, {tab:'people', person:p.id, focus:'#p-name'});
+    add('人物・' + nm + '・通称', p.alias, {tab:'people', person:p.id, focus:'#p-alias'});
     pfFor(w, p).forEach(function(f){ if(!f.link || !linkField(w.schema.basic, f.link)) add('人物・' + nm + '・' + f.label, getPath(p, ['values', f.id]), {tab:'people', person:p.id, focus:'#pv-' + f.id}); });
     if(p.arc) (w.schema.arc || []).forEach(function(f){ add('人物・' + nm + '・アーク・' + f.label, getPath(p, ['arc', f.id]), {tab:'people', person:p.id, focus:'#a-' + p.id + '-' + f.id}); });
   });
@@ -4202,7 +4226,8 @@ async function makePdf(){
       if(!w.people.length) P.note('人物はまだ登録されていません。');
       sortPeople(w.people).forEach(function(p){
         P.h2((p.name || '名前未設定') + (p.role ? '（' + roleLabel(p.role) + '）' : ''));
-        pfFor(w, p).forEach(function(f){ var bf = f.link && linkField(w.schema.basic, f.link); P.field(f.label, bf ? getPath(w, ['basic', bf.id]) : getPath(p, ['values', f.id]), 4); });
+        if(!isBlank(p.alias)) P.field('通称', p.alias, 4);
+        pfFor(w, p).forEach(function(f){ var bf = f.link && linkField(w.schema.basic, f.link), v = bf ? getPath(w, ['basic', bf.id]) : getPath(p, ['values', f.id]); P.field(f.label, isRel(f) ? relPlain(v) : v, 4); });
         if(p.arc){ P.label('アーク', 4);(w.schema.arc || []).forEach(function(f){ P.field(f.label, getPath(p, ['arc', f.id]), 8); }); }
       });
     }
