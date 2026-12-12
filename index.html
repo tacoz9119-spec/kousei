@@ -1355,7 +1355,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.71';
+var VERSION = '1.72';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -4373,13 +4373,32 @@ function pdfBasic(P, w){
     P.need(P.headH() + 14); grp(g, P.ML, P.CW);
   }
 }
+/* 人物の一覧：アプリの人物の一覧の画面と同じく、1人を1行に（名前・役割・人物の概要の1行目）。行の間に細い線 */
+function pdfPeopleList(P, w){
+  var list = sortPeople(w.people); if(!list.length) return;
+  var sumF = (w.schema.person || []).find(isSummary), NW = 42, RW = 20, SW = P.CW - NW - RW;
+  P.space(4); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.dark, 0.3);
+  list.forEach(function(p){
+    var nm = p.name || '名前未設定', sum = sumF ? (String(getPath(p, ['values', sumF.id]) || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean)[0] || '') : '';
+    var h = Math.max(P.measure(nm, 10, NW - 4), P.measure(sum || '—', 9, SW)) + 4;
+    P.need(h); var top = P.getY() + 2;
+    P.setY(top); P.text(nm, {x:P.ML, w:NW - 4, color:p.name ? P.C.fg : P.C.muted});
+    var y1 = P.getY();
+    if(roleLabel(p.role)) P.put(roleLabel(p.role), P.ML + NW, top + 0.5, 8, P.C.muted);
+    P.setY(top + 0.25); P.text(sum || '—', {x:P.ML + NW + RW, w:SW, size:9, color:sum ? P.C.muted : P.C.faint});
+    P.setY(Math.max(y1, P.getY()) + 2); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.hair, 0.25);
+  });
+  P.space(4);
+}
 function pdfPeople(P, w){
   if(!w.people.length){ P.text('人物はまだ登録されていません。', {color:P.C.muted}); return; }
   sortPeople(w.people).forEach(function(p, idx){
     var pf = pfFor(w, p), k = shortCount(pf), short = pf.slice(0, k);
     /* 名前の見出しが、ページの下に1人だけ取り残されないよう、見出しから年齢などの行までをまとめて次のページへ送る */
     P.need(70);
-    P.head(p.name || '名前未設定', {size:13, right:roleLabel(p.role), before:idx ? 12 : 7, keep:30});
+    /* ページの頭に来たときは、上の空きを詰める */
+    var atTop = P.getY() < 20;
+    P.head(p.name || '名前未設定', {size:13, sub:roleLabel(p.role), before:atTop ? 2 : idx ? 12 : 7, keep:30});
     if(!isBlank(p.alias)){ P.need(10); var yy = P.getY() + 2.5; P.put('通称：', P.ML, yy + 0.6, 7.5, P.C.muted); P.setY(yy); P.text(p.alias, {x:P.ML + P.tw('通称：', 7.5) + 0.5, w:P.CW - 12}); P.space(2.5); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.hair, 0.25); }
     if(short.length) P.cells(short.map(function(f){ return [f.label, getPath(p, ['values', f.id])]; }), short.map(function(f){ return f.w === 'fill' || isJob(f) ? 3 : 1; }));
     pf.slice(k).forEach(function(f){
@@ -4407,7 +4426,7 @@ async function makePdf(){
     if(m.sel.basic) pdfBasic(P, w);
     else { P.cells([['種類・長さ', workMeta(w)]], [1]); }
     first = !m.sel.basic;
-    if(m.sel.people){ pdfSection(P, '人物', w.people.length + '人', first); first = false; pdfPeople(P, w); }
+    if(m.sel.people){ pdfSection(P, '人物', '計' + w.people.length + '人', first); first = false; pdfPeopleList(P, w); pdfPeople(P, w); }
     if(w.kind !== 'serial'){
       if(m.sel.plot){ pdfSection(P, '筋書き', '', first); first = false; pdfPlot(P, w, w.length, false); }
       if(m.sel.boxes){ pdfSection(P, '箱書き', scOnly(w.scenes).length + '場面', first); first = false; pdfScenes(P, w, w.scenes); }
