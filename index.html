@@ -1277,6 +1277,22 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 /* 1.70：箱書きの行のドラッグ。持ち上げた行は面の色で、薄い影だけ付ける */
 :root .kx .kx-r.drag-lift{box-shadow:0 6px 20px rgba(0,0,0,.14)}
 :root .kx .kx-r.drag-lift .ta{background:transparent}
+/* 1.77：人物の画像。右端に幅120px・高さ160px（3:4）。画像のないときは通称の行の右端に「＋ 画像」 */
+.kp-top.has-img{display:grid;grid-template-columns:minmax(0,1fr) 120px;grid-template-areas:"a p" "s p";column-gap:20px;align-items:start}
+.kp-top.has-img > .kp-l{grid-area:a;min-width:0}
+.kp-top.has-img > .kp-short{grid-area:s}
+.kp-photo{grid-area:p;display:block;width:120px;height:160px;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--sunken);cursor:pointer}
+.kp-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.kp-photo.miss{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;padding:8px;background:transparent;border:1px dashed var(--line2);color:var(--muted);font-size:12px;line-height:1.5;text-align:center;word-break:break-all}
+.kp-photo.miss b{font-weight:400;color:var(--fg2)}
+.kp-imgadd{margin:0 0 0 auto;padding:0;border:0;background:transparent;color:var(--muted);font-size:12px;white-space:nowrap;align-self:center}
+.kp-imgadd:hover{color:var(--fg)}
+/* iPhone では画像も「＋ 画像」も出さず、PDFのアイコンも外す */
+@media (pointer:coarse) and (max-width:700px){
+  .kp-photo,.kp-imgadd{display:none!important}
+  .kp-top.has-img{display:block}
+  :root .hd-icons [data-act="pdf"]{display:none}
+}
 /* 人物：通称の行（見出しのすぐ下に1行。項目名と中身を横に並べる） */
 .kp-alias{display:flex;align-items:baseline;gap:2px;padding:10px 0;border-bottom:1px solid var(--hair)}
 .kp-alias label{flex:none;font-size:12px;color:var(--muted)}
@@ -1355,7 +1371,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.76';
+var VERSION = '1.77';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1981,6 +1997,116 @@ var IDB = {
     });
   }
 };
+/* ---------- 人物の画像（1.77） ----------
+   画像のファイルは、この端末の別の保存領域（kousei-images）にだけ置く。作品のデータ（同期される）には、画像の番号と名前だけを入れる。
+   画像のない端末では、名前と「この端末にはありません」を出し、押して選び直すとその端末にも保存する。
+   取り込むときに長い辺を1200pxまで縮め、JPEGにして保存する（端末の容量とPDFの大きさを抑える）。
+   どの人物からも使われなくなった画像（外した・差し替えた・人物や作品を消した）は、次に起動したときにこの端末から消す */
+var IMGDB = {
+  db:null, ready:null,
+  open:function(){
+    if(IMGDB.ready) return IMGDB.ready;
+    IMGDB.ready = new Promise(function(res){
+      try{
+        var rq = indexedDB.open('kousei-images', 1);
+        rq.onupgradeneeded = function(){ rq.result.createObjectStore('imgs'); };
+        rq.onsuccess = function(){ IMGDB.db = rq.result; res(true); };
+        rq.onerror = rq.onblocked = function(){ res(false); };
+      }catch(e){ res(false); }
+    });
+    return IMGDB.ready;
+  },
+  op:function(mode, fn){
+    return IMGDB.open().then(function(ok){
+      if(!ok || !IMGDB.db) return undefined;
+      return new Promise(function(res){
+        try{ var tx = IMGDB.db.transaction('imgs', mode), st = tx.objectStore('imgs'), q = fn(st); tx.oncomplete = function(){ res(q && q.result); }; tx.onerror = tx.onabort = function(){ res(undefined); }; }
+        catch(e){ res(undefined); }
+      });
+    });
+  },
+  get:function(id){ return IMGDB.op('readonly', function(st){ return st.get(id); }); },
+  put:function(id, blob){ return IMGDB.op('readwrite', function(st){ st.put(blob, id); return null; }).then(function(){ return IMGDB.get(id); }).then(function(b){ return !!b; }); },
+  del:function(id){ return IMGDB.op('readwrite', function(st){ st.delete(id); return null; }); },
+  keys:function(){ return IMGDB.op('readonly', function(st){ return st.getAllKeys(); }); }
+};
+var imgURL = {};   /* 画像の番号 → 表示用のURL（この端末にないときは null） */
+function loadImgURL(id){
+  if(imgURL[id] !== undefined) return Promise.resolve(imgURL[id]);
+  return IMGDB.get(id).then(function(b){ imgURL[id] = b ? URL.createObjectURL(b) : null; return imgURL[id]; });
+}
+function shrinkImage(file){
+  return new Promise(function(res){
+    try{
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function(){
+        var MAX = 1200, w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, MAX / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        c.toBlob(function(b){ res(b || file); }, 'image/jpeg', 0.88);
+      };
+      im.onerror = function(){ URL.revokeObjectURL(u); res(file); };
+      im.src = u;
+    }catch(e){ res(file); }
+  });
+}
+/* 画面の画像の枠に、画像（またはこの端末にないときの表示）を入れる */
+function paintPhotos(root){
+  (root || document).querySelectorAll('.kp-photo[data-img]').forEach(function(f){
+    var id = f.dataset.img, name = f.dataset.name || '画像';
+    loadImgURL(id).then(function(u){
+      if(!f.isConnected || f.dataset.img !== id) return;
+      if(u){ f.classList.remove('miss'); f.innerHTML = '<img src="' + u + '" alt="' + esc(name) + '">'; f.setAttribute('aria-label', '画像：' + name + '（押すと差し替え・外すのメニュー）'); }
+      else { f.classList.add('miss'); f.innerHTML = '<b>' + esc(name) + '</b><span>この端末にはありません</span>'; f.setAttribute('aria-label', '画像：' + name + '。この端末にはありません。押して画像を選ぶ'); }
+    });
+  });
+}
+function imgPick(pid, mode){
+  var inp = document.getElementById('kp-file');
+  if(!inp){ inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.id = 'kp-file'; inp.hidden = true; inp.addEventListener('change', onImgFile); document.body.appendChild(inp); }
+  inp.dataset.pid = pid; inp.dataset.mode = mode; inp.value = ''; inp.click();
+}
+async function onImgFile(e){
+  var inp = e.target, file = inp.files && inp.files[0]; if(!file) return;
+  if(!/^image\//.test(file.type || '') && !/\.(jpe?g|png|gif|webp|heic|heif)$/i.test(file.name || '')){ toast('画像のファイルを選んでください'); return; }
+  var w = curWork(), p = w && (w.people || []).find(function(x){ return x.id === inp.dataset.pid; }); if(!p) return;
+  var blob = await shrinkImage(file);
+  if(inp.dataset.mode === 'restore' && p.img){
+    var ok0 = await IMGDB.put(p.img.id, blob);
+    if(imgURL[p.img.id]) URL.revokeObjectURL(imgURL[p.img.id]); delete imgURL[p.img.id];
+    render(); toast(ok0 ? 'この端末にも画像を保存しました' : 'この端末に画像を保存できませんでした');
+    return;
+  }
+  var id = 'i' + uid(), ok = await IMGDB.put(id, blob);
+  if(!ok){ toast('この端末に画像を保存できませんでした'); return; }
+  var base = (file.name && !/^image\.(png|jpe?g|gif|webp|heic)$/i.test(file.name)) ? file.name.replace(/\.[^.]+$/, '') : (String(p.name || '人物').trim() || '人物') + 'の画像';
+  checkpoint();
+  p.img = {id:id, name:base};
+  saveWorkSoon(w); render();
+}
+function openImgMenu(pid, x, y){
+  closeCardMenu();
+  var el = document.createElement('div'); el.className = 'card-menu'; el.setAttribute('role', 'menu');
+  el.innerHTML = '<button type="button" role="menuitem" data-act="img-replace" data-id="' + pid + '">画像を差し替える</button>' +
+    '<button type="button" role="menuitem" data-act="img-remove" data-id="' + pid + '">画像を外す</button>';
+  document.body.appendChild(el);
+  var mw = el.offsetWidth, mh = el.offsetHeight;
+  el.style.left = Math.max(8, Math.min(x, window.innerWidth - mw - 8)) + 'px';
+  el.style.top = Math.max(8, Math.min(y + 4, window.innerHeight - mh - 8)) + 'px';
+  cardMenu = {id:'img', el:el, at:Date.now()};
+  el.querySelector('button').focus({preventScroll:true});
+}
+document.addEventListener('contextmenu', function(e){
+  var f = e.target.closest && e.target.closest('.kp-photo[data-img]'); if(!f || f.classList.contains('miss')) return;
+  e.preventDefault(); openImgMenu(f.dataset.pid, e.clientX, e.clientY);
+});
+/* 使われなくなった画像を、この端末から消す（起動の少しあと） */
+function cleanImages(){
+  var used = {};
+  Object.keys(S.works || {}).forEach(function(k){ ((S.works[k] || {}).people || []).forEach(function(p){ if(p.img && p.img.id) used[p.img.id] = true; }); });
+  IMGDB.keys().then(function(ks){ (ks || []).forEach(function(k){ if(!used[k]) IMGDB.del(k); }); });
+}
 function persistLocalNow(){
   clearTimeout(localTimer); localTimer = null; editPending = false;
   var str = JSON.stringify({v:2, templates:S.templates, works:S.works, episodes:S.episodes, meta:M, dirtyEps:dirtyEps});
@@ -2847,8 +2973,8 @@ function renderPersonDetail(w, p){
     return kField(bf ? f.label + '（基本画面と連動）' : f.label, ctl, 'pv-' + f.id, '');
   };
   var pf = pfFor(w, p), k = shortCount(pf), short = pf.slice(0, k);
-  var rows = (short.length ? '<div class="kp-short">' + short.map(function(f){ return '<div class="kp-s ' + fwClass(f.w) + '">' + cell(f) + '</div>'; }).join('') + '</div>' : '') +
-    pf.slice(k).map(function(f){ return '<div class="kp-r">' + cell(f) + '</div>'; }).join('');
+  var shortHTML = short.length ? '<div class="kp-short">' + short.map(function(f){ return '<div class="kp-s ' + fwClass(f.w) + '">' + cell(f) + '</div>'; }).join('') + '</div>' : '';
+  var restHTML = pf.slice(k).map(function(f){ return '<div class="kp-r">' + cell(f) + '</div>'; }).join('');
   var nav = '<div class="kp-nav"><button type="button" class="kp-nb" data-act="person-back">‹ 人物の一覧</button><span class="kp-step">' +
     '<button type="button" class="kp-nb" data-act="person-step" data-v="-1"' + (prev ? ' aria-label="前の人物（' + esc(prev.name || '名前未設定') + '）"' : ' disabled') + '>‹ 前</button>' +
     '<button type="button" class="kp-nb" data-act="person-step" data-v="1"' + (next ? ' aria-label="次の人物（' + esc(next.name || '名前未設定') + '）"' : ' disabled') + '>次 ›</button></span></div>';
@@ -2873,7 +2999,11 @@ function renderPersonDetail(w, p){
   }
   /* 通称：見出しのすぐ下の1行。「通称：」のあとに、カンマで区切って書く */
   var alias = '<div class="kp-alias"><label for="p-alias">通称：</label>' + inputFor('P:' + p.id + '|alias', p.alias || '', 'line', 'p-alias', ' placeholder="カンマで区切って書く"') + '</div>';
-  return '<main class="page gut kp kp-d"><div class="wrap kp-w">' + nav + head + alias + rows + arc +
+  /* 1.77：画像。Mac・iPad では右端に縦長で置き、名前・通称・年齢などの行をその手前までにする。iPhone では出さない */
+  var photo = p.img ? '<button type="button" class="kp-photo" data-act="img-click" data-id="' + p.id + '" data-pid="' + p.id + '" data-img="' + esc(p.img.id) + '" data-name="' + esc(p.img.name || '画像') + '"></button>' : '';
+  if(!p.img) alias = alias.replace(/<\/div>$/, '<button type="button" class="kp-imgadd" data-act="img-add" data-id="' + p.id + '">＋ 画像</button></div>');
+  var top = '<div class="kp-top' + (p.img ? ' has-img' : '') + '"><div class="kp-l">' + head + alias + '</div>' + photo + shortHTML + '</div>';
+  return '<main class="page gut kp kp-d"><div class="wrap kp-w">' + nav + top + restHTML + arc +
     '<div><button type="button" class="kp-del" data-act="delete-person" data-id="' + p.id + '">この人物を削除</button></div></div></main>';
 }
 
@@ -3413,6 +3543,7 @@ function render(){
   if(hm){ top.innerHTML = hm[1]; html = html.slice(hm[0].length); }
   app.innerHTML = html;
   fitAll(app);
+  paintPhotos(app);
   if(S.modal && S.modal.type === 'settings') refreshSettings();
   if(syncWait) applyWaitRO();
   try{ localStorage.setItem(LOCAL_KEY + '-ui', JSON.stringify({tplKind:S.tplKind, listFilter:S.listFilter})); }catch(e){}
@@ -3639,6 +3770,16 @@ document.addEventListener('click', function(e){
     case 'tab': flushAll(); S.tab = v; render(); window.scrollTo(0,0); break;
 
     case 'pick-person': flushAll(); S.personId = id; S.pDetail = true; render(); window.scrollTo(0, 0); break;
+    case 'img-add': imgPick(id, 'new'); break;
+    case 'img-click':
+      if(el.classList.contains('miss')){ imgPick(id, 'restore'); break; }
+      var ib = el.getBoundingClientRect(); openImgMenu(id, ib.left, ib.bottom); break;
+    case 'img-replace': closeCardMenu(); imgPick(id, 'new'); break;
+    case 'img-remove':
+      closeCardMenu();
+      var ip = w.people.find(function(x){ return x.id === id; });
+      if(ip && ip.img){ checkpoint(); delete ip.img; saveWorkSoon(w); render(); toast('画像を外しました'); }
+      break;
     case 'rel-pick': var rb = el.getBoundingClientRect(); openPickMenu(v.split(','), rb.left, rb.bottom); break;
     case 'person-back': S.pDetail = false; render(); window.scrollTo(0, 0); break;
     case 'person-step':
@@ -4270,21 +4411,22 @@ function pdfWriter(doc){
   function headH(size){ return 7 + lh(size || 11) + 0.6 + 3.2; }
   return {
     C:C, ML:ML, PW:PW, PH:PH, CW:CW, lh:lh, tw:tw, put:put, hline:hline, vline:vline, measure:measure, wrap:wrap,
-    getY:function(){ return y; }, setY:function(v){ y = v; }, need:need, newPage:newPage, text:text, field:field, fieldH:fieldH, head:head, headH:headH,
+    doc:doc, getY:function(){ return y; }, setY:function(v){ y = v; }, need:need, newPage:newPage, text:text, field:field, fieldH:fieldH, head:head, headH:headH,
     /* 作品名（大きな題名）と、出力日 */
     title:function(t, date){
       put(t, ML + 0.4, y, 18, C.fg, true); put('出力日 ' + date, PW - MR, y + 3, 7.5, C.muted, false, 'right');
       y += lh(18) + 0.4; hline(ML, PW - MR, y, C.dark, 0.35); y += 0.1;
     },
     /* 横に並べる短い項目（掲載先・ジャンル・長さ、年齢・性別・身分・職業）。間に細い縦線、下に細い線 */
-    cells:function(list, ratios){
+    cells:function(list, ratios, width){
+      var CWx = width || CW;
       var tot = ratios.reduce(function(a, b){ return a + b; }, 0), x = ML, pad = 3, top = y, hmax = 0, xs = [];
-      list.forEach(function(c, i){ var w = CW * ratios[i] / tot; xs.push([x, w]); hmax = Math.max(hmax, lh(7.5) + 0.3 + (blank(c[1]) ? lh(10) : measure(c[1], 10, w - pad * 2))); x += w; });
+      list.forEach(function(c, i){ var w = CWx * ratios[i] / tot; xs.push([x, w]); hmax = Math.max(hmax, lh(7.5) + 0.3 + (blank(c[1]) ? lh(10) : measure(c[1], 10, w - pad * 2))); x += w; });
       need(hmax + 6); top = y;
       xs.forEach(function(xw, i){ y = top + 3; field(list[i][0], list[i][1], {x:xw[0] + (i ? pad : 0), w:xw[1] - pad * 2, after:0, cols:true}); });
       y = top + hmax + 6;
       xs.forEach(function(xw, i){ if(i) vline(xw[0], top, y, C.hair, 0.25); });
-      hline(ML, PW - MR, y, C.hair, 0.25); y += 1;
+      hline(ML, ML + CWx, y, C.hair, 0.25); y += 1;
     },
     /* 画面の行（kp-r）：項目名と中身、下に細い線 */
     row:function(label, value){ need(lh(7.5) + lh(10) + 7); y += 3; field(label, value, {after:3}); hline(ML, PW - MR, y, C.hair, 0.25); },
@@ -4401,7 +4543,27 @@ function pdfPeopleList(P, w){
   });
   P.space(4);
 }
-function pdfPeople(P, w){
+/* PDFに入れる画像：この端末にある画像だけを、3:4に切り抜いたJPEGにする */
+async function pdfPhotos(w){
+  var out = {};
+  for(var i = 0; i < (w.people || []).length; i++){
+    var p = w.people[i]; if(!p.img) continue;
+    var b = await IMGDB.get(p.img.id); if(!b) continue;
+    out[p.id] = await new Promise(function(res){
+      var u = URL.createObjectURL(b), im = new Image();
+      im.onload = function(){
+        var W = 450, H = 600, c = document.createElement('canvas'); c.width = W; c.height = H;
+        var g = c.getContext('2d'), sw = im.naturalWidth, sh = im.naturalHeight, k = Math.max(W / sw, H / sh), dw = sw * k, dh = sh * k;
+        g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.88));
+      };
+      im.onerror = function(){ URL.revokeObjectURL(u); res(null); };
+      im.src = u;
+    });
+  }
+  return out;
+}
+function pdfPeople(P, w, photos){
   if(!w.people.length){ P.text('人物はまだ登録されていません。', {color:P.C.muted}); return; }
   sortPeople(w.people).forEach(function(p, idx){
     var pf = pfFor(w, p), k = shortCount(pf), short = pf.slice(0, k);
@@ -4409,9 +4571,14 @@ function pdfPeople(P, w){
     P.need(70);
     /* ページの頭に来たときは、上の空きを詰める */
     var atTop = P.getY() < 20;
-    P.head(p.name || '名前未設定', {size:13, sub:roleLabel(p.role), before:atTop ? 2 : idx ? 12 : 7, keep:30});
-    if(!isBlank(p.alias)){ P.need(10); var yy = P.getY() + 2.5; P.put('通称：', P.ML, yy + 0.6, 7.5, P.C.muted); P.setY(yy); P.text(p.alias, {x:P.ML + P.tw('通称：', 7.5) + 0.5, w:P.CW - 12}); P.space(2.5); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.hair, 0.25); }
-    if(short.length) P.cells(short.map(function(f){ return [f.label, getPath(p, ['values', f.id])]; }), short.map(function(f){ return f.w === 'fill' || isJob(f) ? 3 : 1; }));
+    /* 1.77：画像があれば、右端に縦長（3:4、幅30mm・高さ40mm）で置き、名前・通称・年齢などの行をその手前までにする */
+    var img = photos && photos[p.id], IW = 30, IH = 40, IG = 6, LW = img ? P.CW - IW - IG : P.CW;
+    P.head(p.name || '名前未設定', {size:13, sub:roleLabel(p.role), before:atTop ? 2 : idx ? 12 : 7, keep:30, w:LW});
+    var imgTop = P.getY() - 3.2 - P.lh(13) - 0.6;
+    if(img){ try{ P.doc.addImage(img, 'JPEG', P.ML + LW + IG, imgTop, IW, IH); }catch(er){ img = null; } }
+    if(!isBlank(p.alias)){ P.need(10); var yy = P.getY() + 2.5; P.put('通称：', P.ML, yy + 0.6, 7.5, P.C.muted); P.setY(yy); P.text(p.alias, {x:P.ML + P.tw('通称：', 7.5) + 0.5, w:LW - 12}); P.space(2.5); P.hline(P.ML, P.ML + LW, P.getY(), P.C.hair, 0.25); }
+    if(short.length) P.cells(short.map(function(f){ return [f.label, getPath(p, ['values', f.id])]; }), short.map(function(f){ return f.w === 'fill' || isJob(f) ? 3 : 1; }), LW);
+    if(img && P.getY() < imgTop + IH + 2) P.setY(imgTop + IH + 2);
     pf.slice(k).forEach(function(f){
       var bf = f.link && linkField(w.schema.basic, f.link), v = bf ? getPath(w, ['basic', bf.id]) : getPath(p, ['values', f.id]);
       P.row(bf ? f.label + '（基本画面と連動）' : f.label, v);
@@ -4444,12 +4611,13 @@ async function makePdf(){
     var doc = new window.jspdf.jsPDF({unit:'mm', format:'a4', compress:true});
     doc.addFileToVFS('kp.ttf', fontBin); doc.addFont('kp.ttf', 'kp', 'normal'); doc.setFont('kp', 'normal');
     var P = pdfWriter(doc), first = true;
+    var photos = m.sel.people ? await pdfPhotos(w) : {};
     /* 1ページ目は、基本の画面と同じく作品名から始める。基本を入れないときは、作品名の下に種類と長さだけを置く */
     P.title(w.title || '無題の作品', fmtDate(Date.now()));
     if(m.sel.basic) pdfBasic(P, w);
     else { P.cells([['種類・長さ', workMeta(w)]], [1]); }
     first = !m.sel.basic;
-    if(m.sel.people){ pdfSection(P, '人物', '計' + w.people.length + '人', first); first = false; pdfPeopleList(P, w); pdfPeople(P, w); }
+    if(m.sel.people){ pdfSection(P, '人物', '計' + w.people.length + '人', first); first = false; pdfPeopleList(P, w); pdfPeople(P, w, photos); }
     if(w.kind !== 'serial'){
       if(m.sel.plot){ pdfSection(P, '筋書き', '', first); first = false; pdfPlot(P, w, w.length, false); }
       if(m.sel.boxes){ pdfSection(P, '箱書き', scOnly(w.scenes).length + '場面', first); first = false; pdfScenes(P, w, w.scenes); }
@@ -4505,6 +4673,8 @@ async function boot(){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   Store.init();
   render();
+  /* 同期が落ち着いてから、使われなくなった画像をこの端末から消す */
+  setTimeout(cleanImages, 15000);
 }
 boot();
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
