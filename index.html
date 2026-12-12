@@ -992,6 +992,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .ks-tri{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-bottom:1px solid var(--hair)}
 .ks-tc{display:flex;flex-direction:column;gap:16px;padding:14px 0 16px;min-width:0}
 .ks-tc + .ks-tc{border-left:1px solid var(--hair);padding-left:20px}
+.ks-ka{padding-top:2px}
 .ks-tc:not(:last-child){padding-right:20px}
 @media (max-width:640px){
   .ks-tri{grid-auto-flow:row;grid-auto-columns:auto;row-gap:16px;padding:14px 0 16px}
@@ -1386,7 +1387,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.81';
+var VERSION = '1.82';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1535,7 +1536,7 @@ function defaultTemplate(){
   migPerson24(t);
   migPerson26(t);
   migBasic28(t); migPerson28(t);
-  migBasic29(t);
+  migBasic29(t); migBasic30(t);
   return t;
 }
 function migPerson(list){
@@ -1722,9 +1723,14 @@ function migBasic29(sch, w){
   place = place || {id:'f29place', multi:false}; place.label = '場所';
   var world = {id:'f29world', label:'世界観', multi:true};
   [world, era, place].forEach(function(f){ f.w = 'third'; f.nl = false; f.rows = 1; }); world.nl = true;
-  var st = {id:'f29start', label:'始まりの状態', multi:true, rows:1, w:'full', nl:true}, en = {id:'f29end', label:'終わりの状態', multi:true, rows:1, w:'full', nl:true};
+  var st = {id:'f29start', label:'始まりの状態', multi:true, rows:1, w:'arrow', nl:true}, en = {id:'f29end', label:'終わりの状態', multi:true, rows:1, w:'arrow', nl:false};
   if(at > l.length) at = l.length;
   l.splice.apply(l, [at, 0, head, world, era, place, st, en].concat(extras));
+}
+/* 1.82：物語の世界の始まりの状態・終わりの状態を、人物のアークと同じく左右に並べて「→」でつなぐ（w:'arrow'） */
+function migBasic30(sch){
+  var l = sch && sch.basic; if(!l) return;
+  l.forEach(function(f){ if(!isHead(f) && (f.id === 'f29start' || f.id === 'f29end')){ f.w = 'arrow'; f.nl = f.id === 'f29start'; } });
 }
 function migPerson26(sch, w){
   var l = sch && sch.person; if(!l) return;
@@ -1841,7 +1847,7 @@ function migMemoRows(sch){
 }
 function migrateTemplates(){
   var t = S.templates, ch = false;
-  if(!t){ t = S.templates = defaultTemplates(); ['mig2','mig3','mig4','mig5','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig26','mig28','mig29'].forEach(function(k){ t[k] = true; }); return true; }
+  if(!t){ t = S.templates = defaultTemplates(); ['mig2','mig3','mig4','mig5','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig26','mig28','mig29','mig30'].forEach(function(k){ t[k] = true; }); return true; }
   if(t.movie && !t.mig5){ t.single = t.movie; delete t.movie; delete t.other; ch = true; }
   if(!t.mig5){ t.mig5 = true; ch = true; }
   if(!t.single){ t.single = defaultTemplate(); ch = true; }
@@ -1874,6 +1880,7 @@ function migrateTemplates(){
   if(!t.mig26){ ['single','serial','novel'].forEach(function(k){ migPerson26(t[k]); }); t.mig26 = true; ch = true; }
   if(!t.mig28){ ['single','serial','novel'].forEach(function(k){ migBasic28(t[k]); migPerson28(t[k]); }); t.mig28 = true; ch = true; }
   if(!t.mig29){ ['single','serial','novel'].forEach(function(k){ migBasic29(t[k]); }); t.mig29 = true; ch = true; }
+  if(!t.mig30){ ['single','serial','novel'].forEach(function(k){ migBasic30(t[k]); }); t.mig30 = true; ch = true; }
   return ch;
 }
 function migrateWork(w){
@@ -1913,6 +1920,7 @@ function migrateWork(w){
   }
   if(!w.mig28){ migBasic28(w.schema, w); migPerson28(w.schema); w.mig28 = true; ch = true; }
   if(!w.mig29){ migBasic29(w.schema, w); w.mig29 = true; ch = true; }
+  if(!w.mig30){ migBasic30(w.schema); w.mig30 = true; ch = true; }
   if(migScenes21(w)) ch = true;
   return ch;
 }
@@ -2908,7 +2916,7 @@ function renderBasic(w){
     return '<section class="ks"' + (g.h ? ' aria-labelledby="bh-' + g.h.id + '"' : '') + '>' + (g.h ? '<h2 class="ks-h" id="bh-' + g.h.id + '">' + esc(g.h.label) + '</h2>' : '') +
       (g.fields.length ? secFields(g) : '<div class="ks-f"><p class="kl">この見出しには項目がありません。</p></div>') + '</section>';
   };
-  /* 1.81：w:'third' の欄が続くところは横に並べ（間と下に細い線）、ほかの欄はその下に1列で置く */
+  /* 1.81：w:'third' の欄が続くところは横に並べ（間と下に細い線）、ほかの欄はその下に1列で置く。1.82：w:'arrow' は「→」でつなぐ */
   var secFields = function(g){
     var F = g.fields, cls = isMemoOnly(g) ? 'kf-nolab' : '', out = '', i = 0, run;
     while(i < F.length){
@@ -2916,8 +2924,12 @@ function renderBasic(w){
       if(F[i].w === 'third'){
         while(i < F.length && F[i].w === 'third') run.push(F[i++]);
         out += '<div class="ks-tri">' + run.map(function(f){ return '<div class="ks-tc">' + cell(f, cls) + '</div>'; }).join('') + '</div>';
+      } else if(F[i].w === 'arrow'){
+        /* 1.82：w:'arrow' の欄が続くところは、人物のアークと同じく左右に並べて「→」でつなぐ（狭い画面では縦に「↓」） */
+        while(i < F.length && F[i].w === 'arrow') run.push(F[i++]);
+        out += '<div class="ka ks-ka">' + run.map(function(f){ return '<div class="ka-c">' + cell(f, cls) + '</div>'; }).join('<div class="ka-ar" aria-hidden="true">→</div>') + '</div>';
       } else {
-        while(i < F.length && F[i].w !== 'third') run.push(F[i++]);
+        while(i < F.length && F[i].w !== 'third' && F[i].w !== 'arrow') run.push(F[i++]);
         out += '<div class="ks-f">' + run.map(function(f){ return cell(f, cls); }).join('') + '</div>';
       }
     }
@@ -3648,7 +3660,7 @@ function createWork(){
   if(unitList(m.kind).indexOf(m.unit) > 0 || m.kind === 'novel') w.unit = unitList(m.kind).indexOf(m.unit) >= 0 ? m.unit : unitList(m.kind)[0];
   if(!isBlank(m.venue)) w.venue = String(m.venue).trim();
   /* ひな形は最新の形なので、古い形を直す処理は不要（済みの印を付けておく） */
-  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25','mig26','mig28','mig29'].forEach(function(k){ w[k] = true; });
+  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25','mig26','mig28','mig29','mig30'].forEach(function(k){ w[k] = true; });
   if(m.kind === 'serial'){
     var n = toInt(m.eps, 1, 100), base = toInt(m.base, 1, 600);
     if(!n || !base){ m.err = '話数と基本の1話の長さを数字で入力してください。'; renderModal(false); return; }
@@ -4595,6 +4607,20 @@ function pdfBasic(P, w){
       if(F[i].w === 'third' && x === P.ML){
         run = []; while(i < F.length && F[i].w === 'third') run.push(F[i++]);
         P.space(-3.2); P.cells(run.map(function(f){ return [f.label, getPath(w, ['basic', f.id])]; }), run.map(function(){ return 1; }), wd); P.space(2.2);
+        continue;
+      }
+      if(F[i].w === 'arrow'){
+        /* 1.82：始まりの状態 → 終わりの状態。人物のアークのPDFと同じく横に並べて「→」でつなぐ（下の線は引かない） */
+        run = []; while(i < F.length && F[i].w === 'arrow') run.push(F[i++]);
+        var AW = 7, colW = (wd - AW * (run.length - 1)) / run.length, hmax = 0;
+        run.forEach(function(f){ hmax = Math.max(hmax, P.fieldH(f.label, getPath(w, ['basic', f.id]), colW - 2)); });
+        P.need(hmax); var top = P.getY(), yb = top;
+        run.forEach(function(f, j){
+          var xx = x + j * (colW + AW);
+          P.setY(top); P.field(f.label, getPath(w, ['basic', f.id]), {x:xx, w:colW - 2, after:0, cols:true}); yb = Math.max(yb, P.getY());
+          if(j < run.length - 1) P.put('→', xx + colW + AW / 2, top + P.lh(7.5) + 0.3, 10, P.C.faint, false, 'center');
+        });
+        P.setY(yb + 4);
         continue;
       }
       var f = F[i++]; P.field(isMemoOnly(g) ? '' : f.label, getPath(w, ['basic', f.id]), {x:x, w:wd, cols:true});
