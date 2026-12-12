@@ -1355,7 +1355,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.73';
+var VERSION = '1.74';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -4418,7 +4418,8 @@ function pdfPeople(P, w){
     });
     if(p.arc && hasProfile(p)){
       P.head('アーク', {size:10.5, before:6, keep:14});
-      (w.schema.arc || []).forEach(function(f){ P.field(f.label, getPath(p, ['arc', f.id])); });
+      /* 1.74：アークの欄も、ほかの欄と同じく1つずつ下に細い線を引く（最後の欄の線で、次の人物との境を示す） */
+      (w.schema.arc || []).forEach(function(f){ P.row(f.label, getPath(p, ['arc', f.id])); });
     }
   });
 }
