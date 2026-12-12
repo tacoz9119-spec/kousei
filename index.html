@@ -1355,7 +1355,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.75';
+var VERSION = '1.76';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -4418,11 +4418,19 @@ function pdfPeople(P, w){
     });
     if(p.arc && hasProfile(p)){
       P.head('アーク', {size:10.5, before:6, keep:14});
-      /* 1.75：アークの欄の間には線を引かず、最後の欄の下にだけ細い線を引く（次の人物との境を示す） */
+      /* 1.76：アプリの広い画面と同じく、欄を横に並べて「→」でつなぐ。間に線は引かず、最後に細い線を1本 */
       var af = w.schema.arc || [];
-      P.space(3);
-      af.forEach(function(f, i){ P.field(f.label, getPath(p, ['arc', f.id]), {after:i < af.length - 1 ? 4 : 3}); });
-      P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.hair, 0.25);
+      if(af.length){
+        var AW = 7, colW = (P.CW - AW * (af.length - 1)) / af.length;
+        var hmax = 0; af.forEach(function(f){ hmax = Math.max(hmax, P.fieldH(f.label, getPath(p, ['arc', f.id]), colW - 2)); });
+        P.need(hmax + 4); var top = P.getY() + 3, yb = top;
+        af.forEach(function(f, i){
+          var x = P.ML + i * (colW + AW);
+          P.setY(top); P.field(f.label, getPath(p, ['arc', f.id]), {x:x, w:colW - 2, after:0, cols:true}); yb = Math.max(yb, P.getY());
+          if(i < af.length - 1) P.put('→', x + colW + AW / 2, top + P.lh(7.5) + 0.3, 10, P.C.faint, false, 'center');
+        });
+        P.setY(yb + 3); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.hair, 0.25);
+      }
     }
   });
 }
