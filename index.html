@@ -1355,7 +1355,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.72';
+var VERSION = '1.73';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -4206,13 +4206,24 @@ function pdfWriter(doc){
     var out = [];
     String(text).replace(/\r\n?/g, '\n').split('\n').forEach(function(p){
       if(p === ''){ out.push(''); return; }
-      var line = '', wsum = 0, chars = Array.from(p);
+      /* 1.73：行の頭に来てはいけない文字（ー・小さい仮名・閉じかっこ・句読点など）が行の頭に来そうなときは、
+         前の行の末尾にはみ出させず、行の頭に来られる文字までさかのぼって、そこから次の行へ送る（文字が線の幅を超えないように） */
+      var line = [], wsum = 0, chars = Array.from(p);
+      var sum = function(l){ var t = 0; l.forEach(function(c){ t += cw(c, size); }); return t; };
       for(var i=0;i<chars.length;i++){
         var ch = chars[i], wch = cw(ch, size);
-        if(wsum + wch > maxW && line !== '' && NOHEAD.indexOf(ch) < 0){ out.push(line); line = ch; wsum = wch; }
-        else { line += ch; wsum += wch; }
+        if(wsum + wch > maxW && line.length){
+          var carry = [ch];
+          if(NOHEAD.indexOf(ch) >= 0){
+            var keep = line.slice();
+            while(keep.length > 1){ var last = keep.pop(); carry.unshift(last); if(NOHEAD.indexOf(last) < 0) break; }
+            if(keep.length && NOHEAD.indexOf(carry[0]) < 0){ line = keep; }
+            else { carry = [ch]; }
+          }
+          out.push(line.join('')); line = carry; wsum = sum(carry);
+        } else { line.push(ch); wsum += wch; }
       }
-      out.push(line);
+      out.push(line.join(''));
     });
     return out;
   }
