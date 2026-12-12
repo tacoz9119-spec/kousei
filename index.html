@@ -1035,7 +1035,8 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .kp-link:hover{color:var(--fg)}
 .ka{display:flex;align-items:stretch}
 .ka-c{flex:1;min-width:0;padding:12px 0}
-.ka-ar{width:40px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+/* 1.85：→は左右の欄のちょうど真ん中から3px左へ寄せる（左の文は欄の端まで届かないことが多く、真ん中だと右の欄に寄って見えるため） */
+.ka-ar{width:40px;box-sizing:border-box;padding-right:6px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .kp-del{margin-top:22px;padding:0;border:0;background:transparent;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:2px}
 .kp-del:hover{color:var(--danger)}
 @media (max-width:900px){ .ks-pair{column-gap:28px} .kp-main{padding-left:24px} }
@@ -1060,7 +1061,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .kp-head{flex-wrap:wrap}
   .kp-name{flex:1 1 100%}
   .ka{flex-direction:column}
-  .ka-ar{width:auto;height:20px;transform:rotate(90deg)}
+  .ka-ar{width:auto;height:20px;padding-right:0;transform:rotate(90deg)}
   .kp-item,.kp-add{min-height:44px;font-size:16px}
 }
 /* ===== 1.61 筋書き：4列。線は列の見出しの下の濃い線と、列の間の縦の薄い線だけ ===== */
@@ -1389,7 +1390,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.84';
+var VERSION = '1.85';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -4620,7 +4621,7 @@ function pdfBasic(P, w){
         run.forEach(function(f, j){
           var xx = x + j * (colW + AW);
           P.setY(top); P.field(f.label, getPath(w, ['basic', f.id]), {x:xx, w:colW - 2, after:0, cols:true}); yb = Math.max(yb, P.getY());
-          if(j < run.length - 1) P.put('→', xx + colW + AW / 2, top + P.lh(7.5) + 0.3, 10, P.C.faint, false, 'center');
+          if(j < run.length - 1) P.put('→', xx + colW + AW / 2 - 0.6, top + P.lh(7.5) + 0.3, 10, P.C.faint, false, 'center');
         });
         P.setY(yb + 4);
         continue;
@@ -4712,7 +4713,7 @@ function pdfPeople(P, w, photos){
         af.forEach(function(f, i){
           var x = P.ML + i * (colW + AW);
           P.setY(top); P.field(f.label, getPath(p, ['arc', f.id]), {x:x, w:colW - 2, after:0, cols:true}); yb = Math.max(yb, P.getY());
-          if(i < af.length - 1) P.put('→', x + colW + AW / 2, top + P.lh(7.5) + 0.3, 10, P.C.faint, false, 'center');
+          if(i < af.length - 1) P.put('→', x + colW + AW / 2 - 0.6, top + P.lh(7.5) + 0.3, 10, P.C.faint, false, 'center');
         });
         P.setY(yb + 3); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.hair, 0.25);
       }
