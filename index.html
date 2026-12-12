@@ -1371,7 +1371,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.77';
+var VERSION = '1.78';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -4340,7 +4340,7 @@ async function ensurePdfDeps(){
    ・日本語のフォントは1つの太さしかないため、太字は文字の輪郭を細くなぞって作る */
 var NOHEAD = '、。，．・：；？！ー－）」』】〕〉》｝］ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ…‥,.)';
 function pdfWriter(doc){
-  var PW = 210, PH = 297, ML = 20, MR = 20, MT = 18, MB = 20, CW = PW - ML - MR, y = MT, cache = {}, bar = null;
+  var PW = 210, PH = 297, ML = 20, MR = 20, MT = 18, MB = 20, CW = PW - ML - MR, y = MT, cache = {}, bar = null, afterSec = false;
   var C = {fg:[29,34,36], fg2:[58,66,68], muted:[92,102,104], faint:[150,158,160], hair:[222,226,227], dark:[29,34,36], point:[142,52,32], mark:[178,63,39]};
   function cw(ch, size){ var u = cache[ch]; if(u === undefined){ u = doc.getStringUnitWidth(ch); cache[ch] = u; } return u * size / doc.internal.scaleFactor; }
   function wrap(text, size, maxW){
@@ -4402,7 +4402,7 @@ function pdfWriter(doc){
   function head(t, o){
     o = o || {}; var x = o.x != null ? o.x : ML, w = o.w || CW, size = o.size || 11;
     if(!o.cols) need(lh(size) + 2 + (o.keep || 14));
-    y += o.before != null ? o.before : 7;
+    y += afterSec ? 4 : (o.before != null ? o.before : 7); afterSec = false;
     put(t, x + 0.4, y, size, C.fg, true);
     if(o.sub) put(o.sub, x + 0.4 + tw(t, size) + 3, y + (size - 8) * 0.3528 * 0.9, 8, C.muted);
     if(o.right) put(o.right, x + w, y + (size - 8) * 0.3528 * 0.9, 8, C.muted, false, 'right');
@@ -4411,7 +4411,7 @@ function pdfWriter(doc){
   function headH(size){ return 7 + lh(size || 11) + 0.6 + 3.2; }
   return {
     C:C, ML:ML, PW:PW, PH:PH, CW:CW, lh:lh, tw:tw, put:put, hline:hline, vline:vline, measure:measure, wrap:wrap,
-    doc:doc, getY:function(){ return y; }, setY:function(v){ y = v; }, need:need, newPage:newPage, text:text, field:field, fieldH:fieldH, head:head, headH:headH,
+    doc:doc, markSec:function(){ afterSec = true; }, takeSec:function(){ var a = afterSec; afterSec = false; return a; }, getY:function(){ return y; }, setY:function(v){ y = v; }, need:need, newPage:newPage, text:text, field:field, fieldH:fieldH, head:head, headH:headH,
     /* 作品名（大きな題名）と、出力日 */
     title:function(t, date){
       put(t, ML + 0.4, y, 18, C.fg, true); put('出力日 ' + date, PW - MR, y + 3, 7.5, C.muted, false, 'right');
@@ -4443,11 +4443,12 @@ function pdfWriter(doc){
 /* 区切りの見出し（基本のあとの人物・筋書き・箱書き）：新しいページから */
 /* 区切りの見出しは、画面のタブ名にあたる。線を引かずに大きめの太字で置き、その下の列の頭（幕・人物の名前）に線を任せる */
 function pdfSection(P, t, right, first){
-  if(!first) P.newPage(); else P.space(10);
+  if(!first) P.newPage(); else P.space(8);
   P.need(40); var y = P.getY();
   P.put(t, P.ML + 0.4, y, 16, P.C.fg, true);
   if(right) P.put(right, P.ML + 0.4 + P.tw(t, 16) + 4, y + 2.6, 9, P.C.muted);
-  P.setY(y + P.lh(16) + 1);
+  /* 1.78：見出しの文字の下から、次の部品までを約4mmにする（次の見出しの上の空きは使わない） */
+  P.setY(y + 16 * 0.3528 * 1.15 + 4); P.markSec();
 }
 function pdfPlot(P, obj, L, withHook){
   var u = U(curWork());
@@ -4460,7 +4461,7 @@ function pdfPlot(P, obj, L, withHook){
       if(pk){ P.ppStart(SEG_BY[pk].short); P.text(isBlank(obj.plot[pk]) ? '—' : obj.plot[pk], {x:P.ML + 5, w:P.CW - 5, color:isBlank(obj.plot[pk]) ? P.C.faint : P.C.fg}); P.ppEnd(); }
     });
     if(a.n === 3 && withHook){ P.space(3); P.field('次の話への引き', obj.plot.hook); }
-    P.space(4);
+    P.space(1);
   });
 }
 /* 箱書き：1つのシーンを1行（番号・場面・内容）。番号は画面のつまみの位置に小さく */
@@ -4496,7 +4497,7 @@ function pdfScenes(P, w, list){
         P.ppEnd();
       }
     });
-    P.space(4);
+    P.space(1);
   });
 }
 function pdfBasic(P, w){
@@ -4530,7 +4531,7 @@ function pdfBasic(P, w){
 function pdfPeopleList(P, w){
   var list = sortPeople(w.people); if(!list.length) return;
   var sumF = (w.schema.person || []).find(isSummary), NW = 42, RW = 20, SW = P.CW - NW - RW;
-  P.space(4); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.dark, 0.3);
+  if(!P.takeSec()) P.space(4); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.dark, 0.3);
   list.forEach(function(p){
     var nm = p.name || '名前未設定', sum = sumF ? (String(getPath(p, ['values', sumF.id]) || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean)[0] || '') : '';
     var h = Math.max(P.measure(nm, 10, NW - 4), P.measure(sum || '—', 9, SW)) + 4;
@@ -4541,7 +4542,7 @@ function pdfPeopleList(P, w){
     P.setY(top + 0.25); P.text(sum || '—', {x:P.ML + NW + RW, w:SW, size:9, color:sum ? P.C.muted : P.C.faint});
     P.setY(Math.max(y1, P.getY()) + 2); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.hair, 0.25);
   });
-  P.space(4);
+  P.space(1);
 }
 /* PDFに入れる画像：この端末にある画像だけを、3:4に切り抜いたJPEGにする */
 async function pdfPhotos(w){
@@ -4573,7 +4574,7 @@ function pdfPeople(P, w, photos){
     var atTop = P.getY() < 20;
     /* 1.77：画像があれば、右端に縦長（3:4、幅30mm・高さ40mm）で置き、名前・通称・年齢などの行をその手前までにする */
     var img = photos && photos[p.id], IW = 30, IH = 40, IG = 6, LW = img ? P.CW - IW - IG : P.CW;
-    P.head(p.name || '名前未設定', {size:13, sub:roleLabel(p.role), before:atTop ? 2 : idx ? 12 : 7, keep:30, w:LW});
+    P.head(p.name || '名前未設定', {size:13, sub:roleLabel(p.role), before:atTop ? 2 : idx ? 10 : 7, keep:30, w:LW});
     var imgTop = P.getY() - 3.2 - P.lh(13) - 0.6;
     if(img){ try{ P.doc.addImage(img, 'JPEG', P.ML + LW + IG, imgTop, IW, IH); }catch(er){ img = null; } }
     if(!isBlank(p.alias)){ P.need(10); var yy = P.getY() + 2.5; P.put('通称：', P.ML, yy + 0.6, 7.5, P.C.muted); P.setY(yy); P.text(p.alias, {x:P.ML + P.tw('通称：', 7.5) + 0.5, w:LW - 12}); P.space(2.5); P.hline(P.ML, P.ML + LW, P.getY(), P.C.hair, 0.25); }
