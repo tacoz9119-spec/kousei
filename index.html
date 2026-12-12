@@ -1389,6 +1389,16 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
   :root .ks-ka{padding-top:7px}
   :root .ks-ka > .ka-c:not(:last-child){padding-bottom:12px}
 }
+/* 1.87：人物詳細の間隔をそろえる。線で区切った各行は上下とも14px／アークの見出しの上34px（基本画面の見出しと同じ）／人物の一覧の線から名前まで28px。
+   画像があるときは、画像の下の端と年齢などの行の線がそろうよう、その行の下を少し広げる */
+:root .kp-nav{margin-bottom:18px}
+:root .kp-alias{padding:9px 0 8px}
+:root .kp-s{padding-top:13px;padding-bottom:8px}
+:root .kp-r{padding:13px 0 8px}
+:root .kp-arc{margin-top:20px}
+:root .kp-arc .ka-c{padding-top:13px}
+:root .kp-top.has-img .kp-s{padding-bottom:12px}
+@media (max-width:640px){ :root .kp-nav{margin-bottom:24px} }
 </style>
 </head>
 <body>
@@ -1405,7 +1415,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.86';
+var VERSION = '1.87';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -4522,18 +4532,20 @@ function pdfWriter(doc){
       y += lh(18) + 0.4; hline(ML, PW - MR, y, C.dark, 0.35); y += 0.1;
     },
     /* 横に並べる短い項目（掲載先・ジャンル・長さ、年齢・性別・身分・職業）。間に細い縦線、下に細い線 */
-    cells:function(list, ratios, width){
-      var CWx = width || CW;
+    /* 1.87：pp＝[上の空き, 下の空き, 下の線の最低の位置]（省くと上下とも3mm） */
+    cells:function(list, ratios, width, pp){
+      var CWx = width || CW, pt = pp ? pp[0] : 3, pb = pp ? pp[1] : 3, minY = pp && pp[2] || 0;
       var tot = ratios.reduce(function(a, b){ return a + b; }, 0), x = ML, pad = 3, top = y, hmax = 0, xs = [];
       list.forEach(function(c, i){ var w = CWx * ratios[i] / tot; xs.push([x, w]); hmax = Math.max(hmax, lh(7.5) + 0.3 + (blank(c[1]) ? lh(10) : measure(c[1], 10, w - pad * 2))); x += w; });
-      need(hmax + 6); top = y;
-      xs.forEach(function(xw, i){ y = top + 3; field(list[i][0], list[i][1], {x:xw[0] + (i ? pad : 0), w:xw[1] - pad * 2, after:0, cols:true}); });
-      y = top + hmax + 6;
+      need(hmax + pt + pb); top = y;
+      xs.forEach(function(xw, i){ y = top + pt; field(list[i][0], list[i][1], {x:xw[0] + (i ? pad : 0), w:xw[1] - pad * 2, after:0, cols:true}); });
+      y = Math.max(top + pt + hmax + pb, minY);
       xs.forEach(function(xw, i){ if(i) vline(xw[0], top, y, C.hair, 0.25); });
       hline(ML, ML + CWx, y, C.hair, 0.25); y += 1;
     },
     /* 画面の行（kp-r）：項目名と中身、下に細い線 */
-    row:function(label, value){ need(lh(7.5) + lh(10) + 7); y += 3; field(label, value, {after:3}); hline(ML, PW - MR, y, C.hair, 0.25); },
+    /* 1.87：画面と同じく、線から項目名までと、文から線までをそろえる（どちらも約4.5mm） */
+    row:function(label, value){ need(lh(7.5) + lh(10) + 7); y += 4.5; field(label, value, {after:1.4}); hline(ML, PW - MR, y, C.hair, 0.25); },
     /* プロットポイントのまとまり：左に赤い線を引き、少し下げる */
     ppStart:function(label){ need(lh(8) + lh(10) + 4); y += 3; bar = {x:ML + 0.3, top:y}; put('◆ ' + label, ML + 5, y, 8, C.point); y += lh(8) + 0.2; },
     ppEnd:function(){ drawBar(y); bar = null; },
@@ -4704,33 +4716,35 @@ function pdfPeople(P, w, photos){
     P.head(p.name || '名前未設定', {size:13, sub:roleLabel(p.role), before:atTop ? 2 : idx ? 10 : 7, keep:30, w:LW});
     var imgTop = P.getY() - 3.2 - P.lh(13) - 0.6;
     if(img){ try{ P.doc.addImage(img, 'JPEG', P.ML + LW + IG, imgTop, IW, IH); }catch(er){ img = null; } }
-    if(!isBlank(p.alias)){ P.need(10); var yy = P.getY() + 2.5; P.put('通称：', P.ML, yy + 0.6, 7.5, P.C.muted); P.setY(yy); P.text(p.alias, {x:P.ML + P.tw('通称：', 7.5) + 0.5, w:LW - 12}); P.space(2.5); P.hline(P.ML, P.ML + LW, P.getY(), P.C.hair, 0.25); }
+    if(!isBlank(p.alias)){ P.need(10); var yy = P.getY() + 1.3; P.put('通称：', P.ML, yy + 0.6, 7.5, P.C.muted); P.setY(yy); P.text(p.alias, {x:P.ML + P.tw('通称：', 7.5) + 0.5, w:LW - 12}); P.space(1.4); P.hline(P.ML, P.ML + LW, P.getY(), P.C.hair, 0.25); }
     /* 1.80：画像があっても、年齢・性別の欄は画像がないときと同じ幅。縮むのは身分・職業の欄だけ */
     if(short.length){
       var big = function(f){ return f.w === 'fill' || isJob(f); }, rat = short.map(function(f){ return big(f) ? 3 : 1; }), tot = rat.reduce(function(a, b){ return a + b; }, 0);
       var ws = short.map(function(f, i){ return P.CW * rat[i] / tot; }), nBig = short.filter(big).length;
       if(img && nBig){ var fixed = 0; short.forEach(function(f, i){ if(!big(f)) fixed += ws[i]; }); short.forEach(function(f, i){ if(big(f)) ws[i] = (LW - fixed) / nBig; }); }
-      P.cells(short.map(function(f){ return [f.label, getPath(p, ['values', f.id])]; }), img && nBig ? ws : rat, LW);
+      if(isBlank(p.alias)) P.space(-3.2);
+      P.cells(short.map(function(f){ return [f.label, getPath(p, ['values', f.id])]; }), img && nBig ? ws : rat, LW, [4.5, 1.4, img ? imgTop + IH : 0]);  /* 画像があれば、この行の下の線を画像の下の端にそろえる */
+      P.space(-1);  /* 下の行の上の空きを、ほかの行と同じにする */
     }
-    if(img && P.getY() < imgTop + IH + 2) P.setY(imgTop + IH + 2);
+    if(img && P.getY() < imgTop + IH) P.setY(imgTop + IH);
     pf.slice(k).forEach(function(f){
       var bf = f.link && linkField(w.schema.basic, f.link), v = bf ? getPath(w, ['basic', bf.id]) : getPath(p, ['values', f.id]);
       P.row(bf ? f.label + '（基本画面と連動）' : f.label, v);
     });
     if(p.arc && hasProfile(p)){
-      P.head('アーク', {size:10.5, before:6, keep:14});
+      P.head('アーク', {size:10.5, before:8, keep:14});
       /* 1.76：アプリの広い画面と同じく、欄を横に並べて「→」でつなぐ。間に線は引かず、最後に細い線を1本 */
       var af = w.schema.arc || [];
       if(af.length){
         var AW = 8.2, colW = (P.CW - AW * (af.length - 1)) / af.length;
         var hmax = 0; af.forEach(function(f){ hmax = Math.max(hmax, P.fieldH(f.label, getPath(p, ['arc', f.id]), colW - 2)); });
-        P.need(hmax + 4); var top = P.getY() + 3, yb = top;
+        P.need(hmax + 4); var top = P.getY() + 1.3, yb = top;
         af.forEach(function(f, i){
           var x = P.ML + i * (colW + AW);
           P.setY(top); P.field(f.label, getPath(p, ['arc', f.id]), {x:x, w:colW - 2, after:0, cols:true}); yb = Math.max(yb, P.getY());
           if(i < af.length - 1) P.put('→', x + colW + AW / 2 - 0.6, top + P.lh(7.5) + 0.3, 10, P.C.faint, false, 'center');
         });
-        P.setY(yb + 3); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.hair, 0.25);
+        P.setY(yb + 1.4); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.hair, 0.25);
       }
     }
   });
