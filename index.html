@@ -820,7 +820,8 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .hd-icons [data-act="pdf"]{margin-left:-3px}
 :root .hd-icons .status{margin:0 8px}
 @media (max-width:600px){
-  :root .has-tabs .back{font-size:0;gap:0;min-width:32px}
+  /* 1.79：iPhone でも「‹ 作品一覧」と書く（矢印だけだと、作品のはじめに戻るボタンと間違えやすいため）。作品名は残りの幅で「…」に省く */
+  :root .has-tabs .back{font-size:14px;gap:2px;min-width:0;padding-right:2px}
   :root .has-tabs .meta{display:none}
 }
 @media (max-width:480px){
@@ -1371,7 +1372,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.78';
+var VERSION = '1.79';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
