@@ -988,6 +988,15 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .ks{margin-top:34px;min-width:0}
 .ks-h{margin:0;padding:0 0 8px;border-bottom:1px solid var(--fg);font-size:14px;font-weight:700;line-height:1.5}
 .ks-f{display:flex;flex-direction:column;gap:16px;padding-top:14px}
+/* 1.81：物語の世界の世界観・時代・場所。同じ幅で横に並べ、間に細い縦線、下に細い横線 */
+.ks-tri{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-bottom:1px solid var(--hair)}
+.ks-tc{display:flex;flex-direction:column;gap:16px;padding:14px 0 16px;min-width:0}
+.ks-tc + .ks-tc{border-left:1px solid var(--hair);padding-left:20px}
+.ks-tc:not(:last-child){padding-right:20px}
+@media (max-width:640px){
+  .ks-tri{grid-auto-flow:row;grid-auto-columns:auto;row-gap:16px;padding:14px 0 16px}
+  .ks-tc,.ks-tc + .ks-tc,.ks-tc:not(:last-child){padding:0;border-left:0}
+}
 .ks-pair{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}
 /* 人物 */
 .kp-w{display:flex;align-items:flex-start;max-width:none}
@@ -1377,7 +1386,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.80';
+var VERSION = '1.81';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1526,6 +1535,7 @@ function defaultTemplate(){
   migPerson24(t);
   migPerson26(t);
   migBasic28(t); migPerson28(t);
+  migBasic29(t);
   return t;
 }
 function migPerson(list){
@@ -1675,6 +1685,47 @@ function migPerson28(sch){
   var l = sch && sch.person; if(!l) return;
   for(var i = l.length - 1; i >= 0; i--){ if(!l[i].link && (l[i].label === '特徴・習慣' || l[i].label === '背景・経歴')) l.splice(i, 1); }
 }
+/* 1.81：基本の「舞台」「主人公」の2つの見出しを「物語の世界」1つにまとめる。
+   ・世界観（新しい欄）・時代・場所を横に3つ並べる（w:'third'）。その下に始まりの状態・終わりの状態（新しい欄）を1列で置く
+   ・基本の目的・障害の欄は外す。人物の目的・障害は基本との連動をやめ、人物ごとの欄にする（主人公が一人とは限らないため）
+   ・基本に書いてあった目的・障害は、主人公の人物の同じ欄が空ならそこへ写す。基本に書いてあった中身はデータとしてだけ残す
+   新しい欄のIDは、端末ごとに変わらないよう固定の名前にする */
+function migBasic29(sch, w){
+  var l = sch && sch.basic; if(!l || l.some(function(f){ return isHead(f) && f.label === '物語の世界'; })) return;
+  var byLab = function(labs){ return l.find(function(f){ return !isHead(f) && labs.indexOf(f.label) >= 0; }); };
+  var hs = l.find(function(f){ return isHead(f) && f.label === '舞台'; }), hm = l.find(function(f){ return isHead(f) && f.label === '主人公'; });
+  var era = byLab(['天（時代）','時代']), place = byLab(['地（場所）','場所（舞台）','場所']);
+  var g = linkField(l, 'goal') || byLab(['目的','主人公の目的']), o = linkField(l, 'obstacle') || byLab(['障害','主人公の障害']);
+  var pl = sch.person || [], pg = linkField(pl, 'goal'), po = linkField(pl, 'obstacle');
+  if(w && w.basic) (w.people || []).forEach(function(p){
+    if(p.role !== 'main') return;
+    var v = p.values || (p.values = {});
+    [[g, pg], [o, po]].forEach(function(x){
+      if(!x[0] || !x[1]) return;
+      var b = String(w.basic[x[0].id] || '');
+      if(b.trim() && !String(v[x[1].id] || '').trim()) v[x[1].id] = b;
+    });
+  });
+  [pg, po].forEach(function(f){ if(f) delete f.link; });
+  /* 舞台・主人公の見出しの下にあったほかの欄（あれば）は、新しいまとまりの最後に残す */
+  var extras = [];
+  [hs, hm].forEach(function(h){
+    if(!h) return;
+    for(var i = l.indexOf(h) + 1; i < l.length && !isHead(l[i]); i++){ if([era, place, g, o].indexOf(l[i]) < 0) extras.push(l[i]); }
+  });
+  var old = [hs, hm, era, place, g, o].concat(extras).filter(Boolean);
+  var at = old.length ? Math.min.apply(null, old.map(function(f){ return l.indexOf(f); })) : l.length;
+  var head = hs || hm || {id:'h29world', kind:'h'}; head.label = '物語の世界'; head.w = 'full';
+  if(g) delete g.link; if(o) delete o.link;
+  for(var k = l.length - 1; k >= 0; k--){ if(old.indexOf(l[k]) >= 0) l.splice(k, 1); }
+  era = era || {id:'f29era', multi:false}; era.label = '時代';
+  place = place || {id:'f29place', multi:false}; place.label = '場所';
+  var world = {id:'f29world', label:'世界観', multi:true};
+  [world, era, place].forEach(function(f){ f.w = 'third'; f.nl = false; f.rows = 1; }); world.nl = true;
+  var st = {id:'f29start', label:'始まりの状態', multi:true, rows:1, w:'full', nl:true}, en = {id:'f29end', label:'終わりの状態', multi:true, rows:1, w:'full', nl:true};
+  if(at > l.length) at = l.length;
+  l.splice.apply(l, [at, 0, head, world, era, place, st, en].concat(extras));
+}
 function migPerson26(sch, w){
   var l = sch && sch.person; if(!l) return;
   var main = l.find(function(f){ return f.id === 'f16relmain' || f.label === '主要人物との関係' || f.label === 'ほかの人物との関係' || f.label === '他の人物との関係'; });
@@ -1790,7 +1841,7 @@ function migMemoRows(sch){
 }
 function migrateTemplates(){
   var t = S.templates, ch = false;
-  if(!t){ t = S.templates = defaultTemplates(); ['mig2','mig3','mig4','mig5','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig26','mig28'].forEach(function(k){ t[k] = true; }); return true; }
+  if(!t){ t = S.templates = defaultTemplates(); ['mig2','mig3','mig4','mig5','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig26','mig28','mig29'].forEach(function(k){ t[k] = true; }); return true; }
   if(t.movie && !t.mig5){ t.single = t.movie; delete t.movie; delete t.other; ch = true; }
   if(!t.mig5){ t.mig5 = true; ch = true; }
   if(!t.single){ t.single = defaultTemplate(); ch = true; }
@@ -1822,6 +1873,7 @@ function migrateTemplates(){
   if(!t.mig24){ ['single','serial','novel'].forEach(function(k){ migPerson24(t[k]); }); t.mig24 = true; ch = true; }
   if(!t.mig26){ ['single','serial','novel'].forEach(function(k){ migPerson26(t[k]); }); t.mig26 = true; ch = true; }
   if(!t.mig28){ ['single','serial','novel'].forEach(function(k){ migBasic28(t[k]); migPerson28(t[k]); }); t.mig28 = true; ch = true; }
+  if(!t.mig29){ ['single','serial','novel'].forEach(function(k){ migBasic29(t[k]); }); t.mig29 = true; ch = true; }
   return ch;
 }
 function migrateWork(w){
@@ -1860,6 +1912,7 @@ function migrateWork(w){
     w.mig26 = true; ch = true;
   }
   if(!w.mig28){ migBasic28(w.schema, w); migPerson28(w.schema); w.mig28 = true; ch = true; }
+  if(!w.mig29){ migBasic29(w.schema, w); w.mig29 = true; ch = true; }
   if(migScenes21(w)) ch = true;
   return ch;
 }
@@ -2853,7 +2906,22 @@ function renderBasic(w){
   }).join('');
   var sec = function(g){
     return '<section class="ks"' + (g.h ? ' aria-labelledby="bh-' + g.h.id + '"' : '') + '>' + (g.h ? '<h2 class="ks-h" id="bh-' + g.h.id + '">' + esc(g.h.label) + '</h2>' : '') +
-      '<div class="ks-f">' + (g.fields.length ? g.fields.map(function(f){ return cell(f, isMemoOnly(g) ? 'kf-nolab' : ''); }).join('') : '<p class="kl">この見出しには項目がありません。</p>') + '</div></section>';
+      (g.fields.length ? secFields(g) : '<div class="ks-f"><p class="kl">この見出しには項目がありません。</p></div>') + '</section>';
+  };
+  /* 1.81：w:'third' の欄が続くところは横に並べ（間と下に細い線）、ほかの欄はその下に1列で置く */
+  var secFields = function(g){
+    var F = g.fields, cls = isMemoOnly(g) ? 'kf-nolab' : '', out = '', i = 0, run;
+    while(i < F.length){
+      run = [];
+      if(F[i].w === 'third'){
+        while(i < F.length && F[i].w === 'third') run.push(F[i++]);
+        out += '<div class="ks-tri">' + run.map(function(f){ return '<div class="ks-tc">' + cell(f, cls) + '</div>'; }).join('') + '</div>';
+      } else {
+        while(i < F.length && F[i].w !== 'third') run.push(F[i++]);
+        out += '<div class="ks-f">' + run.map(function(f){ return cell(f, cls); }).join('') + '</div>';
+      }
+    }
+    return out;
   };
   /* 半分の幅のまとまりは2つずつ左右に並べる（最後に1つ残ったまとまり＝メモは1列） */
   var body = '', i = 0;
@@ -3580,7 +3648,7 @@ function createWork(){
   if(unitList(m.kind).indexOf(m.unit) > 0 || m.kind === 'novel') w.unit = unitList(m.kind).indexOf(m.unit) >= 0 ? m.unit : unitList(m.kind)[0];
   if(!isBlank(m.venue)) w.venue = String(m.venue).trim();
   /* ひな形は最新の形なので、古い形を直す処理は不要（済みの印を付けておく） */
-  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25','mig26','mig28'].forEach(function(k){ w[k] = true; });
+  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25','mig26','mig28','mig29'].forEach(function(k){ w[k] = true; });
   if(m.kind === 'serial'){
     var n = toInt(m.eps, 1, 100), base = toInt(m.base, 1, 600);
     if(!n || !base){ m.err = '話数と基本の1話の長さを数字で入力してください。'; renderModal(false); return; }
@@ -4521,7 +4589,16 @@ function pdfBasic(P, w){
   var rest = groups.filter(function(g){ return !isCore(g); }), GAP = 8, HW = (P.CW - GAP) / 2;
   function grp(g, x, wd){
     P.head(g.h ? g.h.label : '', {x:x, w:wd, cols:true});
-    g.fields.forEach(function(f){ P.field(isMemoOnly(g) ? '' : f.label, getPath(w, ['basic', f.id]), {x:x, w:wd, cols:true}); });
+    /* 1.81：w:'third' の欄が続くところ（物語の世界の世界観・時代・場所）は、画面と同じく横に並べる（間に細い縦線、下に細い線） */
+    var F = g.fields, i = 0, run;
+    while(i < F.length){
+      if(F[i].w === 'third' && x === P.ML){
+        run = []; while(i < F.length && F[i].w === 'third') run.push(F[i++]);
+        P.space(-3.2); P.cells(run.map(function(f){ return [f.label, getPath(w, ['basic', f.id])]; }), run.map(function(){ return 1; }), wd); P.space(2.2);
+        continue;
+      }
+      var f = F[i++]; P.field(isMemoOnly(g) ? '' : f.label, getPath(w, ['basic', f.id]), {x:x, w:wd, cols:true});
+    }
   }
   function grpH(g, wd){ var h = P.headH(); g.fields.forEach(function(f){ h += P.fieldH(f.label, getPath(w, ['basic', f.id]), wd); }); return h; }
   for(var i = 0; i < rest.length; i++){
