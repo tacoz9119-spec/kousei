@@ -1282,6 +1282,10 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .kp-top.has-img{display:grid;grid-template-columns:minmax(0,1fr) 120px;grid-template-areas:"a p" "s p";column-gap:20px;align-items:start}
 .kp-top.has-img > .kp-l{grid-area:a;min-width:0}
 .kp-top.has-img > .kp-short{grid-area:s}
+/* 1.80：画像を入れても、年齢・性別の欄は画像がないときと同じ幅のまま。縮むのは身分・職業の欄だけ
+   （行の幅は画像の分の140px短くなるので、画像がないときの行の幅＝100%＋140px を元に、同じ割合で幅を決める） */
+.kp-top.has-img .kp-s:not(.fw-fill):not(.fw-M){flex:none;box-sizing:border-box;width:min(176px, calc((100% + 140px) * .2))}
+.kp-top.has-img .kp-s:not(.fw-fill):not(.fw-M) + .kp-s:not(.fw-fill):not(.fw-M){width:min(191px, calc((100% + 140px) * .2 + 15px))}
 .kp-photo{grid-area:p;display:block;width:120px;height:160px;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--sunken);cursor:pointer}
 .kp-photo img{display:block;width:100%;height:100%;object-fit:cover}
 .kp-photo.miss{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;padding:8px;background:transparent;border:1px dashed var(--line2);color:var(--muted);font-size:12px;line-height:1.5;text-align:center;word-break:break-all}
@@ -1292,6 +1296,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 @media (pointer:coarse) and (max-width:700px){
   .kp-photo,.kp-imgadd{display:none!important}
   .kp-top.has-img{display:block}
+  .kp-top.has-img .kp-s:not(.fw-fill):not(.fw-M),.kp-top.has-img .kp-s:not(.fw-fill):not(.fw-M) + .kp-s:not(.fw-fill):not(.fw-M){flex:1;width:auto}
   :root .hd-icons [data-act="pdf"]{display:none}
 }
 /* 人物：通称の行（見出しのすぐ下に1行。項目名と中身を横に並べる） */
@@ -1372,7 +1377,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.79';
+var VERSION = '1.80';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -4579,7 +4584,13 @@ function pdfPeople(P, w, photos){
     var imgTop = P.getY() - 3.2 - P.lh(13) - 0.6;
     if(img){ try{ P.doc.addImage(img, 'JPEG', P.ML + LW + IG, imgTop, IW, IH); }catch(er){ img = null; } }
     if(!isBlank(p.alias)){ P.need(10); var yy = P.getY() + 2.5; P.put('通称：', P.ML, yy + 0.6, 7.5, P.C.muted); P.setY(yy); P.text(p.alias, {x:P.ML + P.tw('通称：', 7.5) + 0.5, w:LW - 12}); P.space(2.5); P.hline(P.ML, P.ML + LW, P.getY(), P.C.hair, 0.25); }
-    if(short.length) P.cells(short.map(function(f){ return [f.label, getPath(p, ['values', f.id])]; }), short.map(function(f){ return f.w === 'fill' || isJob(f) ? 3 : 1; }), LW);
+    /* 1.80：画像があっても、年齢・性別の欄は画像がないときと同じ幅。縮むのは身分・職業の欄だけ */
+    if(short.length){
+      var big = function(f){ return f.w === 'fill' || isJob(f); }, rat = short.map(function(f){ return big(f) ? 3 : 1; }), tot = rat.reduce(function(a, b){ return a + b; }, 0);
+      var ws = short.map(function(f, i){ return P.CW * rat[i] / tot; }), nBig = short.filter(big).length;
+      if(img && nBig){ var fixed = 0; short.forEach(function(f, i){ if(!big(f)) fixed += ws[i]; }); short.forEach(function(f, i){ if(big(f)) ws[i] = (LW - fixed) / nBig; }); }
+      P.cells(short.map(function(f){ return [f.label, getPath(p, ['values', f.id])]; }), img && nBig ? ws : rat, LW);
+    }
     if(img && P.getY() < imgTop + IH + 2) P.setY(imgTop + IH + 2);
     pf.slice(k).forEach(function(f){
       var bf = f.link && linkField(w.schema.basic, f.link), v = bf ? getPath(w, ['basic', bf.id]) : getPath(p, ['values', f.id]);
