@@ -1426,7 +1426,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.89';
+var VERSION = '1.90';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1575,7 +1575,7 @@ function defaultTemplate(){
   migPerson24(t);
   migPerson26(t);
   migBasic28(t); migPerson28(t);
-  migBasic29(t); migBasic30(t); migPerson31(t);
+  migBasic29(t); migBasic30(t); migPerson31(t); migPerson32(t);
   return t;
 }
 function migPerson(list){
@@ -1725,6 +1725,11 @@ function migBasic28(sch, w){
 function migPerson31(sch){
   var l = sch && sch.person; if(!l) return;
   l.forEach(function(f){ if(f.label === '目的' || f.label === '障害') f.pair = true; });
+}
+/* 1.90：目的・障害を主要人物にも出す（役割の指定 who:'main' を外す。指定なしの人物には、これまでどおり出ない） */
+function migPerson32(sch){
+  var l = sch && sch.person; if(!l) return;
+  l.forEach(function(f){ if(f.pair && f.who === 'main') delete f.who; });
 }
 function migPerson28(sch){
   var l = sch && sch.person; if(!l) return;
@@ -1891,7 +1896,7 @@ function migMemoRows(sch){
 }
 function migrateTemplates(){
   var t = S.templates, ch = false;
-  if(!t){ t = S.templates = defaultTemplates(); ['mig2','mig3','mig4','mig5','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig26','mig28','mig29','mig30','mig31'].forEach(function(k){ t[k] = true; }); return true; }
+  if(!t){ t = S.templates = defaultTemplates(); ['mig2','mig3','mig4','mig5','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig26','mig28','mig29','mig30','mig31','mig32'].forEach(function(k){ t[k] = true; }); return true; }
   if(t.movie && !t.mig5){ t.single = t.movie; delete t.movie; delete t.other; ch = true; }
   if(!t.mig5){ t.mig5 = true; ch = true; }
   if(!t.single){ t.single = defaultTemplate(); ch = true; }
@@ -1926,6 +1931,7 @@ function migrateTemplates(){
   if(!t.mig29){ ['single','serial','novel'].forEach(function(k){ migBasic29(t[k]); }); t.mig29 = true; ch = true; }
   if(!t.mig30){ ['single','serial','novel'].forEach(function(k){ migBasic30(t[k]); }); t.mig30 = true; ch = true; }
   if(!t.mig31){ ['single','serial','novel'].forEach(function(k){ migPerson31(t[k]); }); t.mig31 = true; ch = true; }
+  if(!t.mig32){ ['single','serial','novel'].forEach(function(k){ migPerson32(t[k]); }); t.mig32 = true; ch = true; }
   return ch;
 }
 function migrateWork(w){
@@ -1967,6 +1973,7 @@ function migrateWork(w){
   if(!w.mig29){ migBasic29(w.schema, w); w.mig29 = true; ch = true; }
   if(!w.mig30){ migBasic30(w.schema); w.mig30 = true; ch = true; }
   if(!w.mig31){ migPerson31(w.schema); w.mig31 = true; ch = true; }
+  if(!w.mig32){ migPerson32(w.schema); w.mig32 = true; ch = true; }
   if(migScenes21(w)) ch = true;
   return ch;
 }
@@ -3735,7 +3742,7 @@ function createWork(){
   if(unitList(m.kind).indexOf(m.unit) > 0 || m.kind === 'novel') w.unit = unitList(m.kind).indexOf(m.unit) >= 0 ? m.unit : unitList(m.kind)[0];
   if(!isBlank(m.venue)) w.venue = String(m.venue).trim();
   /* ひな形は最新の形なので、古い形を直す処理は不要（済みの印を付けておく） */
-  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25','mig26','mig28','mig29','mig30','mig31'].forEach(function(k){ w[k] = true; });
+  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25','mig26','mig28','mig29','mig30','mig31','mig32'].forEach(function(k){ w[k] = true; });
   if(m.kind === 'serial'){
     var n = toInt(m.eps, 1, 100), base = toInt(m.base, 1, 600);
     if(!n || !base){ m.err = '話数と基本の1話の長さを数字で入力してください。'; renderModal(false); return; }
