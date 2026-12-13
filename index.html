@@ -1393,6 +1393,13 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
   :root .ks-ka{padding-top:7px}
   :root .ks-ka > .ka-c:not(:last-child){padding-bottom:12px}
 }
+/* 1.89：目的｜障害の行。広い画面では同じ幅で横に並べる。狭い画面では縦に並べ、間に細い線 */
+.kp-pair .kp-s{flex:1 1 0}
+@media (max-width:640px){
+  .kp-pair{flex-direction:column}
+  .kp-pair .kp-s,.kp-pair .kp-s:first-child{padding-left:0;border-left:0}
+  .kp-pair .kp-s + .kp-s{border-top:1px solid var(--hair)}
+}
 /* 1.87：人物詳細の間隔をそろえる。線で区切った各行は上下とも14px／アークの見出しの上34px（基本画面の見出しと同じ）／人物の一覧の線から名前まで28px。
    画像があるときは、画像の下の端と年齢などの行の線がそろうよう、その行の下を少し広げる */
 :root .kp-nav{margin-bottom:18px}
@@ -1419,7 +1426,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.88';
+var VERSION = '1.89';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1568,7 +1575,7 @@ function defaultTemplate(){
   migPerson24(t);
   migPerson26(t);
   migBasic28(t); migPerson28(t);
-  migBasic29(t); migBasic30(t);
+  migBasic29(t); migBasic30(t); migPerson31(t);
   return t;
 }
 function migPerson(list){
@@ -1714,6 +1721,11 @@ function migBasic28(sch, w){
   if(m){ m.w = 'full'; m.nl = true; }
 }
 /* 1.70：人物の「特徴・習慣」「背景・経歴」の欄を外す（書いてある中身はデータとしてだけ残す。画面・検索・PDFには出ない） */
+/* 1.89：人物の目的・障害を、広い画面では1行に並べる（間に縦線。年齢・性別・身分・職業の行と同じ作り）。印として pair:true を付ける */
+function migPerson31(sch){
+  var l = sch && sch.person; if(!l) return;
+  l.forEach(function(f){ if(f.label === '目的' || f.label === '障害') f.pair = true; });
+}
 function migPerson28(sch){
   var l = sch && sch.person; if(!l) return;
   for(var i = l.length - 1; i >= 0; i--){ if(!l[i].link && (l[i].label === '特徴・習慣' || l[i].label === '背景・経歴')) l.splice(i, 1); }
@@ -1879,7 +1891,7 @@ function migMemoRows(sch){
 }
 function migrateTemplates(){
   var t = S.templates, ch = false;
-  if(!t){ t = S.templates = defaultTemplates(); ['mig2','mig3','mig4','mig5','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig26','mig28','mig29','mig30'].forEach(function(k){ t[k] = true; }); return true; }
+  if(!t){ t = S.templates = defaultTemplates(); ['mig2','mig3','mig4','mig5','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig26','mig28','mig29','mig30','mig31'].forEach(function(k){ t[k] = true; }); return true; }
   if(t.movie && !t.mig5){ t.single = t.movie; delete t.movie; delete t.other; ch = true; }
   if(!t.mig5){ t.mig5 = true; ch = true; }
   if(!t.single){ t.single = defaultTemplate(); ch = true; }
@@ -1913,6 +1925,7 @@ function migrateTemplates(){
   if(!t.mig28){ ['single','serial','novel'].forEach(function(k){ migBasic28(t[k]); migPerson28(t[k]); }); t.mig28 = true; ch = true; }
   if(!t.mig29){ ['single','serial','novel'].forEach(function(k){ migBasic29(t[k]); }); t.mig29 = true; ch = true; }
   if(!t.mig30){ ['single','serial','novel'].forEach(function(k){ migBasic30(t[k]); }); t.mig30 = true; ch = true; }
+  if(!t.mig31){ ['single','serial','novel'].forEach(function(k){ migPerson31(t[k]); }); t.mig31 = true; ch = true; }
   return ch;
 }
 function migrateWork(w){
@@ -1953,6 +1966,7 @@ function migrateWork(w){
   if(!w.mig28){ migBasic28(w.schema, w); migPerson28(w.schema); w.mig28 = true; ch = true; }
   if(!w.mig29){ migBasic29(w.schema, w); w.mig29 = true; ch = true; }
   if(!w.mig30){ migBasic30(w.schema); w.mig30 = true; ch = true; }
+  if(!w.mig31){ migPerson31(w.schema); w.mig31 = true; ch = true; }
   if(migScenes21(w)) ch = true;
   return ch;
 }
@@ -3081,6 +3095,15 @@ function renderPeopleList(w){
     (w.people.length ? '<div class="kp-list">' + rows + '</div>' : '<div class="empty"><p>まだ人物がいません。</p></div>') +
     '</div></main>';
 }
+/* 1.89：pair:true の欄が2つ続くところ（目的・障害）は1行にまとめる。片方しかなければ、ふつうの行 */
+function pairRows(list, two, one){
+  var out = '', i = 0;
+  while(i < list.length){
+    if(list[i].pair && list[i + 1] && list[i + 1].pair){ out += two(list[i], list[i + 1]); i += 2; }
+    else { out += one(list[i]); i++; }
+  }
+  return out;
+}
 function renderPersonDetail(w, p){
   var idx = w.people.indexOf(p), prev = w.people[idx - 1], next = w.people[idx + 1];
   var cell = function(f){
@@ -3092,7 +3115,7 @@ function renderPersonDetail(w, p){
   };
   var pf = pfFor(w, p), k = shortCount(pf), short = pf.slice(0, k);
   var shortHTML = short.length ? '<div class="kp-short">' + short.map(function(f){ return '<div class="kp-s ' + fwClass(f.w) + '">' + cell(f) + '</div>'; }).join('') + '</div>' : '';
-  var restHTML = pf.slice(k).map(function(f){ return '<div class="kp-r">' + cell(f) + '</div>'; }).join('');
+  var restHTML = pairRows(pf.slice(k), function(a, b){ return '<div class="kp-short kp-pair"><div class="kp-s">' + cell(a) + '</div><div class="kp-s">' + cell(b) + '</div></div>'; }, function(f){ return '<div class="kp-r">' + cell(f) + '</div>'; });
   var nav = '<div class="kp-nav"><button type="button" class="kp-nb" data-act="person-back">‹ 人物の一覧</button><span class="kp-step">' +
     '<button type="button" class="kp-nb" data-act="person-step" data-v="-1"' + (prev ? ' aria-label="前の人物（' + esc(prev.name || '名前未設定') + '）"' : ' disabled') + '>‹ 前</button>' +
     '<button type="button" class="kp-nb" data-act="person-step" data-v="1"' + (next ? ' aria-label="次の人物（' + esc(next.name || '名前未設定') + '）"' : ' disabled') + '>次 ›</button></span></div>';
@@ -3712,7 +3735,7 @@ function createWork(){
   if(unitList(m.kind).indexOf(m.unit) > 0 || m.kind === 'novel') w.unit = unitList(m.kind).indexOf(m.unit) >= 0 ? m.unit : unitList(m.kind)[0];
   if(!isBlank(m.venue)) w.venue = String(m.venue).trim();
   /* ひな形は最新の形なので、古い形を直す処理は不要（済みの印を付けておく） */
-  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25','mig26','mig28','mig29','mig30'].forEach(function(k){ w[k] = true; });
+  ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25','mig26','mig28','mig29','mig30','mig31'].forEach(function(k){ w[k] = true; });
   if(m.kind === 'serial'){
     var n = toInt(m.eps, 1, 100), base = toInt(m.base, 1, 600);
     if(!n || !base){ m.err = '話数と基本の1話の長さを数字で入力してください。'; renderModal(false); return; }
@@ -4754,9 +4777,13 @@ function pdfPeople(P, w, photos){
       P.space(-1);  /* 下の行の上の空きを、ほかの行と同じにする */
     }
     if(img && P.getY() < imgTop + IH) P.setY(imgTop + IH);
-    pf.slice(k).forEach(function(f){
-      var bf = f.link && linkField(w.schema.basic, f.link), v = bf ? getPath(w, ['basic', bf.id]) : getPath(p, ['values', f.id]);
-      P.row(bf ? f.label + '（基本画面と連動）' : f.label, v);
+    var pv = function(f){ var bf = f.link && linkField(w.schema.basic, f.link); return bf ? getPath(w, ['basic', bf.id]) : getPath(p, ['values', f.id]); };
+    pairRows(pf.slice(k), function(a, b){
+      /* 1.89：目的・障害は、画面と同じく縦線で区切った1行 */
+      P.cells([[a.label, pv(a)], [b.label, pv(b)]], [1, 1], P.CW, [4.5, 1.4]); P.space(-1); return '';
+    }, function(f){
+      var bf = f.link && linkField(w.schema.basic, f.link);
+      P.row(bf ? f.label + '（基本画面と連動）' : f.label, pv(f)); return '';
     });
     if(p.arc && hasProfile(p)){
       P.head('アーク', {size:10.5, before:8, keep:14});
