@@ -1326,6 +1326,10 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .kpv .ta.auto.kpv-ta:not(.k0){height:calc(1.85em + 2px);min-height:0;margin-top:12px}
 :root .kpv .ta.auto.kpv-pta:not(.k0){height:calc(1.85em + 2px);margin-top:2px}
 .kpv-gap{height:10px}
+/* 1.88：筋書きのガイドの欄（項目名＋書く欄）。項目名は基本画面と同じ小さな灰色の文字 */
+.kpv-sub{margin-top:18px}
+.kpv-sub .kl{margin:0}
+:root .kpv .kpv-sub .ta.auto.kpv-ta:not(.k0){margin-top:2px}
 .kpv-pp{margin-top:22px;padding-left:14px;border-left:2px solid var(--point-mark)}
 .kpv-pl{display:flex;align-items:center;gap:4px;font-size:12px;line-height:1.5;color:var(--point-fg)}
 .kpv-hook{border-left-color:var(--hair)}
@@ -1415,7 +1419,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.87';
+var VERSION = '1.88';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1953,7 +1957,7 @@ function migrateWork(w){
   return ch;
 }
 function defaultTemplates(){ var t = {}; KIND_ORDER.forEach(function(k){ t[k] = defaultTemplate(); }); return t; }
-function emptyPlot(withHook){ var p = {a1:'',pp1:'',a2a:'',mp:'',a2b:'',pp2:'',a3:''}; if(withHook) p.hook = ''; return p; }
+function emptyPlot(withHook){ var p = {a1:'',a1b:'',a1c:'',pp1:'',a2a:'',mp:'',a2b:'',a2c:'',pp2:'',a3:'',a3b:''}; if(withHook) p.hook = ''; return p; }
 
 /* ---------- state ---------- */
 var S = {
@@ -3130,13 +3134,23 @@ var ACT3 = [
   {n:2, label:'第二幕', from:.25, to:.75, body:['a2a','a2b'], pp:{a2a:'mp', a2b:'pp2'}},
   {n:3, label:'第三幕', from:.75, to:1, body:['a3'], pp:{}}
 ];
+/* 1.88：筋書きのガイド。幕の中を項目ごとの欄に分け、空の欄には説明を薄い文字で出す（書き始めると消える）。
+   各段の最初の欄は、これまでの欄（a1・a2a・a2b・a3）をそのまま使う。今までに書いた文は、そのまま最初の欄に出る */
+var PLOT_SUB = {
+  a1:[['a1','セットアップ','人物、環境、価値観、潜在的な問題、テーマの提示'], ['a1b','きっかけ','従来の状況に変化をもたらす出来事'], ['a1c','葛藤・逡巡','変化に対する反応、迷い、選択']],
+  a2a:[['a2a','主要展開','設定に基づく出来事、人物関係の変化、試行錯誤']],
+  a2b:[['a2b','葛藤の深化','問題の複雑化、矛盾の顕在化、挫折や行き詰まり'], ['a2c','内省・再認識','自己、他者、状況に対する理解の変化']],
+  a3:[['a3','クライマックス','中心的な葛藤の帰結、人物の選択とその結果'], ['a3b','ファイナルイメージ','変化した、あるいは変わらなかった世界や人物の提示、余韻']]
+};
+var PLOT_PH = {pp1:'新たな状況への移行、物語の本格的な始動', mp:'状況、目的、認識などの重要な変化', pp2:'新たな発見、決断、受容、最終局面への移行'};
 function plotBlock(root, obj, L, withHook){
   var u = U(curWork());
-  function ta(k, label, cls){ return '<textarea id="pl-' + k + '" class="ta auto kpv-ta' + (cls ? ' ' + cls : '') + '" rows="2" data-bind="' + root + '|plot|' + k + '" aria-label="' + label + '" placeholder="書く">' + esc(obj.plot[k]) + '</textarea>'; }
-  function pt(k){ var sg = SEG_BY[k]; return '<div class="kpv-pp"><label class="kpv-pl" for="pl-' + k + '"><span class="kpl-dia">◆</span>' + sg.short + '<span class="sr">（' + sg.label + '）</span></label>' + ta(k, sg.label, 'kpv-pta') + '</div>'; }
+  function ta(k, label, cls, ph){ return '<textarea id="pl-' + k + '" class="ta auto kpv-ta ph-grow' + (cls ? ' ' + cls : '') + '" rows="2" data-bind="' + root + '|plot|' + k + '" aria-label="' + label + '" placeholder="' + esc(ph || '書く') + '">' + esc(obj.plot[k] || '') + '</textarea>'; }
+  function pt(k){ var sg = SEG_BY[k]; return '<div class="kpv-pp"><label class="kpv-pl" for="pl-' + k + '"><span class="kpl-dia">◆</span>' + sg.short + '<span class="sr">（' + sg.label + '）</span></label>' + ta(k, sg.label, 'kpv-pta', PLOT_PH[k]) + '</div>'; }
+  function sub(x){ return '<div class="kpv-sub"><label class="kl" for="pl-' + x[0] + '">' + x[1] + '</label>' + ta(x[0], x[1], '', x[2]) + '</div>'; }
   return '<div class="kpv">' + ACT3.map(function(a){
     var inner = a.body.map(function(k, i){
-      return (i ? '<div class="kpv-gap"></div>' : '') + ta(k, a.label + (a.body.length > 1 ? (i ? '（MPのあと）' : '（MPまで）') : '') + 'の内容') + (a.pp[k] ? pt(a.pp[k]) : '');
+      return (i ? '<div class="kpv-gap"></div>' : '') + PLOT_SUB[k].map(sub).join('') + (a.pp[k] ? pt(a.pp[k]) : '');
     }).join('');
     if(a.n === 3 && withHook) inner += '<div class="kpv-pp kpv-hook"><label class="kpv-pl" for="pl-hook">次の話への引き</label>' + ta('hook', '次の話への引き', 'kpv-pta') + '</div>';
     return '<section class="kpv-act" aria-labelledby="pa-' + a.n + '"><div class="pn-h"><h2 id="pa-' + a.n + '">' + a.label + '</h2><span class="kpv-r">' + mins(L, a.from) + '〜' + mins(L, a.to) + u + '</span></div>' + inner + '</section>';
@@ -3662,7 +3676,17 @@ function render(){
   if(syncWait) applyWaitRO();
   try{ localStorage.setItem(LOCAL_KEY + '-ui', JSON.stringify({tplKind:S.tplKind, listFilter:S.listFilter})); }catch(e){}
 }
-function autosize(el){ el.style.height = ''; if(!el.value) return; if(el.scrollHeight > el.clientHeight + 2) el.style.height = (el.scrollHeight + 2) + 'px'; }
+function autosize(el){
+  el.style.height = '';
+  if(!el.value){
+    /* 1.88：空の欄の薄い文字（説明）が折り返すときは、その行数ぶんの高さにする（class="ph-grow" の欄だけ） */
+    if(!el.placeholder || !el.classList.contains('ph-grow')) return;
+    el.value = el.placeholder; var need = el.scrollHeight > el.clientHeight + 2 ? el.scrollHeight + 2 : 0; el.value = '';
+    if(need) el.style.height = need + 'px';
+    return;
+  }
+  if(el.scrollHeight > el.clientHeight + 2) el.style.height = (el.scrollHeight + 2) + 'px';
+}
 function autosizeMin(el){ el.style.minHeight = ''; if(el.scrollHeight > el.clientHeight + 2) el.style.minHeight = (el.scrollHeight + 2) + 'px'; }
 function fitOne(el){
   if(el.classList.contains('fit')){ document.querySelectorAll('textarea.fit').forEach(autosizeMin); return; }
@@ -4281,7 +4305,7 @@ document.addEventListener('keydown', function(e){
 });
 
 /* ---------- search within the work ---------- */
-var PLOT_NAMES = {a1:'第一幕', pp1:'プロットポイント1', a2a:'第二幕（MPまで）', mp:'ミッドポイント', a2b:'第二幕（MPのあと）', pp2:'プロットポイント2', a3:'第三幕', hook:'次の話への引き'};
+var PLOT_NAMES = {a1:'第一幕・セットアップ', a1b:'第一幕・きっかけ', a1c:'第一幕・葛藤・逡巡', pp1:'プロットポイント1', a2a:'第二幕・主要展開', mp:'ミッドポイント', a2b:'第二幕・葛藤の深化', a2c:'第二幕・内省・再認識', pp2:'プロットポイント2', a3:'第三幕・クライマックス', a3b:'第三幕・ファイナルイメージ', hook:'次の話への引き'};
 function searchEntries(w){
   var out = [];
   function add(where, text, go){ if(!isBlank(text)) out.push({where:where, text:String(text), go:go}); }
@@ -4571,8 +4595,11 @@ function pdfPlot(P, obj, L, withHook){
   ACT3.forEach(function(a){
     P.head(a.label, {sub:mins(L, a.from) + '〜' + mins(L, a.to) + u});
     a.body.forEach(function(k, i){
-      if(i){ P.space(3); }
-      if(isBlank(obj.plot[k])){ if(!i) P.text('—', {color:P.C.faint}); } else P.text(obj.plot[k]);
+      /* 1.88：書いた欄だけを、項目名を付けて出す。幕の欄がすべて空なら「—」。MPのあとに欄が続くときは、PP1の上と同じくらいあける */
+      var subs = PLOT_SUB[k].filter(function(x){ return !isBlank(obj.plot[x[0]]); });
+      if(i){ P.space(subs.length ? 6 : 3); }
+      if(!subs.length){ if(!i) P.text('—', {color:P.C.faint}); }
+      else subs.forEach(function(x){ P.field(x[1], obj.plot[x[0]], {after:3}); });
       var pk = a.pp[k];
       if(pk){ P.ppStart(SEG_BY[pk].short); P.text(isBlank(obj.plot[pk]) ? '—' : obj.plot[pk], {x:P.ML + 5, w:P.CW - 5, color:isBlank(obj.plot[pk]) ? P.C.faint : P.C.fg}); P.ppEnd(); }
     });
