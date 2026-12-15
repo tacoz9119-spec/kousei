@@ -1426,7 +1426,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.90';
+var VERSION = '1.91';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -1437,9 +1437,9 @@ var KIND_ORDER = ['single','novel'];
 var SEGS = [
   {k:'a1', label:'第一幕', from:0, to:.25},
   {k:'pp1', label:'プロットポイント1', short:'PP1', side:'プロットポイント(PP)1', point:true},
-  {k:'a2a', label:'第二幕前半', from:.25, to:.5},
+  {k:'a2a', label:'第二幕・前半', from:.25, to:.5},
   {k:'mp', label:'ミッドポイント', short:'MP', side:'ミッドポイント(MP)', point:true},
-  {k:'a2b', label:'第二幕後半', from:.5, to:.75},
+  {k:'a2b', label:'第二幕・後半', from:.5, to:.75},
   {k:'pp2', label:'プロットポイント2', short:'PP2', side:'プロットポイント(PP)2', point:true},
   {k:'a3', label:'第三幕', from:.75, to:1}
 ];
@@ -3164,6 +3164,17 @@ var ACT3 = [
   {n:2, label:'第二幕', from:.25, to:.75, body:['a2a','a2b'], pp:{a2a:'mp', a2b:'pp2'}},
   {n:3, label:'第三幕', from:.75, to:1, body:['a3'], pp:{}}
 ];
+/* 1.91：筋書き・箱書き・PDFの見出しは、第二幕を「第二幕・前半」（MPまで）と「第二幕・後半」（PP2まで）に分けて出す。
+   章の区切り（小説）は、これまでどおり第二幕全体を1つの幕として扱う（ACT3・ACT_OF） */
+var PARTS = [
+  {id:'act1', n:1, label:'第一幕', from:0, to:.25, body:['a1'], pp:{a1:'pp1'}},
+  {id:'act2a', n:2, label:'第二幕・前半', from:.25, to:.5, body:['a2a'], pp:{a2a:'mp'}},
+  {id:'act2b', n:2, label:'第二幕・後半', from:.5, to:.75, body:['a2b'], pp:{a2b:'pp2'}},
+  {id:'act3', n:3, label:'第三幕', from:.75, to:1, body:['a3'], pp:{}}
+];
+var PART_BY = {}; PARTS.forEach(function(a){ PART_BY[a.id] = a; });
+function partOf(k){ return PARTS.find(function(a){ return a.body.indexOf(k) >= 0 || Object.keys(a.pp).some(function(b){ return a.pp[b] === k; }); }); }
+function partSegs(a){ return a.body.concat(a.body.map(function(k){ return a.pp[k]; }).filter(Boolean)); }
 /* 1.88：筋書きのガイド。幕の中を項目ごとの欄に分け、空の欄には説明を薄い文字で出す（書き始めると消える）。
    各段の最初の欄は、これまでの欄（a1・a2a・a2b・a3）をそのまま使う。今までに書いた文は、そのまま最初の欄に出る */
 var PLOT_SUB = {
@@ -3178,12 +3189,12 @@ function plotBlock(root, obj, L, withHook){
   function ta(k, label, cls, ph){ return '<textarea id="pl-' + k + '" class="ta auto kpv-ta ph-grow' + (cls ? ' ' + cls : '') + '" rows="2" data-bind="' + root + '|plot|' + k + '" aria-label="' + label + '" placeholder="' + esc(ph || '書く') + '">' + esc(obj.plot[k] || '') + '</textarea>'; }
   function pt(k){ var sg = SEG_BY[k]; return '<div class="kpv-pp"><label class="kpv-pl" for="pl-' + k + '"><span class="kpl-dia">◆</span>' + sg.short + '<span class="sr">（' + sg.label + '）</span></label>' + ta(k, sg.label, 'kpv-pta', PLOT_PH[k]) + '</div>'; }
   function sub(x){ return '<div class="kpv-sub"><label class="kl" for="pl-' + x[0] + '">' + x[1] + '</label>' + ta(x[0], x[1], '', x[2]) + '</div>'; }
-  return '<div class="kpv">' + ACT3.map(function(a){
+  return '<div class="kpv">' + PARTS.map(function(a){
     var inner = a.body.map(function(k, i){
       return (i ? '<div class="kpv-gap"></div>' : '') + PLOT_SUB[k].map(sub).join('') + (a.pp[k] ? pt(a.pp[k]) : '');
     }).join('');
     if(a.n === 3 && withHook) inner += '<div class="kpv-pp kpv-hook"><label class="kpv-pl" for="pl-hook">次の話への引き</label>' + ta('hook', '次の話への引き', 'kpv-pta') + '</div>';
-    return '<section class="kpv-act" aria-labelledby="pa-' + a.n + '"><div class="pn-h"><h2 id="pa-' + a.n + '">' + a.label + '</h2><span class="kpv-r">' + mins(L, a.from) + '〜' + mins(L, a.to) + u + '</span></div>' + inner + '</section>';
+    return '<section class="kpv-act" aria-labelledby="pa-' + a.id + '"><div class="pn-h"><h2 id="pa-' + a.id + '">' + a.label + '</h2><span class="kpv-r">' + mins(L, a.from) + '〜' + mins(L, a.to) + u + '</span></div>' + inner + '</section>';
   }).join('') + '</div>';
 }
 
@@ -3229,7 +3240,7 @@ var ACT_PP = {a1:'pp1', a2a:'mp', a2b:'pp2'}, PP_ACT = {pp1:'a1', mp:'a2a', pp2:
    小説の章の区切りは、幕の本文の段にだけ置く（プロットポイントのまとまりには置かない）。
    複製・削除・コピーは、行（Mac では右クリック、iPhone・iPad ではつまみの長押し）のメニューから */
 /* 段の呼び名：幕の本文の段は幕の名前（第二幕は前半・後半とも「第二幕」）、プロットポイントは正式名 */
-function segActName(k){ var sg = SEG_BY[k]; return sg.point ? sg.label : ACT3[ACT_OF[k] - 1].label; }
+function segActName(k){ var sg = SEG_BY[k]; return sg.point ? sg.label : partOf(k).label; }
 function segsOfAct(n){ return SEGS.filter(function(s){ return ACT_OF[s.k] === n; }).map(function(s){ return s.k; }); }
 function boxesBlock(w, ctx){
   var all = ctx.list, list = scOnly(all), schema = w.schema.card || [], useCh = chOn(w), ci = useCh ? chInfo(all) : null;
@@ -3244,11 +3255,11 @@ function boxesBlock(w, ctx){
       items.map(function(x){ return isCh(x) ? chHTML(x, ci.ch[x.id], w) : cardHTML(x, numOf[x.id], schema, w); }).join('') +
       (items.some(function(x){ return !isCh(x); }) ? '' : ghostHTML(k, schema)) + '</div>';
   }
-  var body = ACT3.map(function(a){
-    var segs = segsOfAct(a.n), num = list.filter(function(x){ return segs.indexOf(x.seg) >= 0; }).length, first = a.body[0];
+  var body = PARTS.map(function(a){
+    var segs = partSegs(a), num = list.filter(function(x){ return segs.indexOf(x.seg) >= 0; }).length, first = a.body[0];
     var adds = (useCh ? addBtn('add-ch', first, '章の区切りを追加', '章', a.label + 'に章の区切りを追加') : '') + addBtn('add-scene', first, 'シーンを追加', 'シーン', a.label + 'にシーンを追加');
     var inner = a.body.map(function(k, i){
-      var html = '<section class="grp kx-g" data-seg="' + k + '" aria-label="' + (i ? a.label + '（MPのあと）' : a.label) + '">' + rowsOf(k, false) + '</section>';
+      var html = '<section class="grp kx-g" data-seg="' + k + '" aria-label="' + a.label + '">' + rowsOf(k, false) + '</section>';
       var pk = a.pp[k];
       if(pk){
         var ps = SEG_BY[pk];
@@ -3256,7 +3267,7 @@ function boxesBlock(w, ctx){
       }
       return html;
     }).join('');
-    return '<section class="kx-act" aria-labelledby="ba-' + a.n + '"><div class="pn-h kx-h" data-seg="act' + a.n + '"><h2 id="ba-' + a.n + '">' + a.label + '</h2>' + (num ? '<span class="kx-m">' + num + '場面</span>' : '') +
+    return '<section class="kx-act" aria-labelledby="ba-' + a.id + '"><div class="pn-h kx-h" data-seg="' + a.id + '"><h2 id="ba-' + a.id + '">' + a.label + '</h2>' + (num ? '<span class="kx-m">' + num + '場面</span>' : '') +
       '<span class="kx-adds">' + adds + '</span></div>' + inner + '</section>';
   }).join('');
   return '<div class="kx">' + body + '</div>';
@@ -3788,7 +3799,7 @@ function addCh(seg){
   checkpoint();
   ctx.owner.scenes = sortScenes([x].concat(ctx.list));
   ctx.save(); render(); focusSoon('#ct-' + x.id);
-  toast('区切りを幕の一番上に置きました。つまみをドラッグして位置を決めてください', 4000);
+  toast('区切りを' + (partOf(seg) ? partOf(seg).label : '幕') + 'の一番上に置きました。つまみをドラッグして位置を決めてください', 4000);
 }
 function movePerson(id, dir){
   var w = curWork(); if(!w) return;
@@ -4109,8 +4120,8 @@ window.addEventListener('resize', function(){ closeCardMenu(); });
 
 /* 1.61：箱書きの行と段の見出しのメニュー。Mac では右クリック、iPhone・iPad ではつまみの長押しで出す */
 /* 行のメニューの「〜のシーンをコピー」：幕の見出し（act1〜3）なら幕のすべての段、プロットポイントならその段だけ */
-function grpSegs(id){ return /^act\d$/.test(id) ? segsOfAct(+id.slice(3)) : [id]; }
-function grpName(id){ return /^act\d$/.test(id) ? ACT3[+id.slice(3) - 1].label : segName(SEG_BY[id]); }
+function grpSegs(id){ return PART_BY[id] ? partSegs(PART_BY[id]) : /^act\d$/.test(id) ? segsOfAct(+id.slice(3)) : [id]; }
+function grpName(id){ return PART_BY[id] ? PART_BY[id].label : /^act\d$/.test(id) ? ACT3[+id.slice(3) - 1].label : segName(SEG_BY[id]); }
 function openRowMenu(kind, id, x, y){
   closeCardMenu();
   var w = curWork(), el = document.createElement('div'); el.className = 'card-menu'; el.setAttribute('role', 'menu');
@@ -4335,7 +4346,7 @@ document.addEventListener('keydown', function(e){
 });
 
 /* ---------- search within the work ---------- */
-var PLOT_NAMES = {a1:'第一幕・セットアップ', a1b:'第一幕・きっかけ', a1c:'第一幕・葛藤・逡巡', pp1:'プロットポイント1', a2a:'第二幕・主要展開', mp:'ミッドポイント', a2b:'第二幕・葛藤の深化', a2c:'第二幕・内省・再認識', pp2:'プロットポイント2', a3:'第三幕・クライマックス', a3b:'第三幕・ファイナルイメージ', hook:'次の話への引き'};
+var PLOT_NAMES = {a1:'第一幕・セットアップ', a1b:'第一幕・きっかけ', a1c:'第一幕・葛藤・逡巡', pp1:'プロットポイント1', a2a:'第二幕・前半・主要展開', mp:'ミッドポイント', a2b:'第二幕・後半・葛藤の深化', a2c:'第二幕・後半・内省・再認識', pp2:'プロットポイント2', a3:'第三幕・クライマックス', a3b:'第三幕・ファイナルイメージ', hook:'次の話への引き'};
 function searchEntries(w){
   var out = [];
   function add(where, text, go){ if(!isBlank(text)) out.push({where:where, text:String(text), go:go}); }
@@ -4622,7 +4633,7 @@ function pdfSection(P, t, right, first){
 }
 function pdfPlot(P, obj, L, withHook){
   var u = U(curWork());
-  ACT3.forEach(function(a){
+  PARTS.forEach(function(a){
     P.head(a.label, {sub:mins(L, a.from) + '〜' + mins(L, a.to) + u});
     a.body.forEach(function(k, i){
       /* 1.88：書いた欄だけを、項目名を付けて出す。幕の欄がすべて空なら「—」。MPのあとに欄が続くときは、PP1の上と同じくらいあける */
@@ -4652,8 +4663,8 @@ function pdfScenes(P, w, list){
     var ya = P.getY(); P.setY(top); P.text(isBlank(cv) ? '—' : cv, {x:x + NW + SW, w:CWc, color:isBlank(cv) ? P.C.faint : P.C.fg});
     P.setY(Math.max(ya, P.getY()) + 1.3);
   }
-  ACT3.forEach(function(a){
-    var segs = segsOfAct(a.n), n = sc.filter(function(s){ return segs.indexOf(s.seg) >= 0; }).length;
+  PARTS.forEach(function(a){
+    var segs = partSegs(a), n = sc.filter(function(s){ return segs.indexOf(s.seg) >= 0; }).length;
     P.head(a.label, {sub:n ? n + '場面' : ''});
     a.body.forEach(function(k, i){
       var items = (useCh ? all : sc).filter(function(x){ return x.seg === k; });
