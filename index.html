@@ -2796,6 +2796,9 @@ async function deleteWorkEverywhere(wid,remote=false){
  })
 }
 async function pushDelete(wid){
+ const prev=document.body.inert;document.body.inert=true;try{return await pushDeleteInner(wid)}finally{document.body.inert=prev}
+}
+async function pushDeleteInner(wid){
  if(Store.mode!=='db'||!Store.ready||offline())return;
  const token=M.deleted[wid],user=Store.user,base=Store.base;
  const result=await HistoryV2.conditionalDelete({project:window.GENKO_FIREBASE.projectId,user,collection:'planner',id:wid,revision:token?.rev,revField:'rev',sub:'eps',expected:token?.expected,stillValid:()=>Store.user===user&&Store.base===base&&M.deleted[wid]===token,selectChild:f=>JSON.parse(f.j)});
@@ -4298,7 +4301,7 @@ function vaultBody(b,id,ids,map){
 async function vaultRestore(body,id,replace=false){
  await vaultFlush();const b=vaultBody(body,id),st=JSON.parse(backupState()),old=S.episodes[id],oldDirty=dirtyEps[id];
  if(b.e)S.episodes[id]=b.e;else delete S.episodes[id];
- try{migrateWork(b.w)}finally{if(old)S.episodes[id]=old;else delete S.episodes[id];if(oldDirty)dirtyEps[id]=oldDirty;else delete dirtyEps[id]}
+ try{migrateWork(b.w);vaultBody(b,id)}finally{if(old)S.episodes[id]=old;else delete S.episodes[id];if(oldDirty)dirtyEps[id]=oldDirty;else delete dirtyEps[id]}
  b.w.updatedAt=Date.now();st.works[id]=b.w;
  st.meta.works[id]={base:replace?(st.meta.works[id]?.base||0):0,dirty:true};
  if(b.e){st.episodes[id]=b.e;st.dirtyEps[id]=Object.fromEntries([...new Set([...Object.keys(st.dirtyEps[id]||{}),...Object.keys(old||{}),...Object.keys(b.e)])].map(k=>[k,true]))}

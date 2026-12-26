@@ -64,7 +64,7 @@ else:
     hook="""
 Object.assign(T,{
  ready:()=>IDB.db&&Store.authKnown&&S.templates,
- seed:async id=>{const w={id,title:'fixture',kind:'serial',schema:defaultTemplate(),basic:{x:'initial'},people:[],length:20,plot:{},scenes:[],epOrder:['ep-1']};return vaultRestore({w,e:{'ep-1':{id:'ep-1',title:'one',plot:{x:'episode data'},scenes:[]}}},id)},
+ seed:async id=>{const w={id,title:'fixture',kind:'serial',schema:defaultTemplate(),basic:{x:'initial'},people:[],length:20,plot:{},scenes:[],baseLength:20,epOrder:['ep-1']};for(const n of [2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32])w['mig'+n]=true;return vaultRestore({w,e:{'ep-1':{id:'ep-1',title:'one',length:20,plot:{x:'episode data'},scenes:[]}}},id)},
  edit:async id=>{await vaultFlush();S.works[id].basic.x='LATEST';await vaultFlush()},
  row:(id,why)=>histRow(snapOf(id),why),get:id=>snapOf(id),active:id=>!!S.works[id],
  remove:id=>deleteWorkEverywhere(id),export:exportBackup,import:raw=>importBackup(T.makeFile(raw)),
