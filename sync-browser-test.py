@@ -18,7 +18,7 @@ hook=r"""
 let fixture={},tick=0,calls=[],lost=false,race=false;
 const root='projects/fixture/databases/(default)/documents/users/fixture-user/planner';
 const cloneF=x=>JSON.parse(JSON.stringify(x)),response=(x,status=200)=>new Response(JSON.stringify(x),{status});
-const wire=(name,fields)=>({name,fields,updateTime:new Date(1800000000000+(++tick)*1000).toISOString()});
+const fixtureWire=(name,fields)=>({name,fields,updateTime:new Date(1800000000000+(++tick)*1000).toISOString()});
 function fixtureStart(rows){
  fixture=rows?cloneF(rows):{};tick=200;calls=[];lost=false;race=false;
  const user={uid:'fixture-user',getIdToken:async()=>'fixture-token'};
@@ -38,7 +38,7 @@ function fixtureStart(rows){
   const writes=JSON.parse(opt.body).writes;
   if(race){race=false;const p=root+'/w-item',old=fixture[p],v=JSON.parse(old.fields.j.stringValue);v.title='Remote title';fixture[p]={...old,updateTime:'2026-12-26T00:00:00.123456Z',fields:{...old.fields,j:{stringValue:JSON.stringify(v)}}}}
   for(const w of writes){const id=w.update?.name||w.delete,pre=w.currentDocument,c=fixture[id];if(!id.startsWith(root+'/'))throw Error('wrong write collection');if(pre.exists===false?!!c:c?.updateTime!==pre.updateTime)return response({error:{status:'FAILED_PRECONDITION'}},400)}
-  for(const w of writes){if(w.delete)delete fixture[w.delete];else fixture[w.update.name]=wire(w.update.name,w.update.fields)}
+  for(const w of writes){if(w.delete)delete fixture[w.delete];else fixture[w.update.name]=fixtureWire(w.update.name,w.update.fields)}
   if(lost){lost=false;throw Error('response lost')}
   return response({});
  };
@@ -55,18 +55,18 @@ window.T={
  body:()=>JSON.parse(fixture[root+'/w-item/eps/ep-1'].fields.j.stringValue).plot.x,
  tplEdit:async name=>{S.templates.single.basic[0].label=name;saveTemplatesSoon();await vaultFlush()},
  tplPush:()=>pushTemplates(),
- tplRace:()=>{const p=root+'/templates',r=fixture[p],v=JSON.parse(r.fields.j.stringValue);v.data.single.basic[0].label='remote template';fixture[p]=wire(p,{...r.fields,j:{stringValue:JSON.stringify(v)}})},
+ tplRace:()=>{const p=root+'/templates',r=fixture[p],v=JSON.parse(r.fields.j.stringValue);v.data.single.basic[0].label='remote template';fixture[p]=fixtureWire(p,{...r.fields,j:{stringValue:JSON.stringify(v)}})},
  tplChoose:()=>resolveTemplates(true)
 };
 """
 # idbAll() seeds the CAS map; use only after operation ends, not for concurrency injection.
 instrumented=src[:pos]+hook+src[pos:]
 with sync_playwright() as p:
-    browser=getattr(p,os.environ.get('TEST_BROWSER','chromium')).launch(headless=True)
+    browser=getattr(p,os.environ.get('TEST_BROWSER','chromium')).launch(headless=True,**({'executable_path':os.environ['LOCAL_CHROMIUM']} if os.environ.get('LOCAL_CHROMIUM') else {}))
     c=browser.new_context(service_workers='block',accept_downloads=True)
     c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
     page=c.new_page(); errors=[]
-    page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+    page.on('pageerror',lambda e:(errors.append(str(e)),print('PAGE ERROR:',e,flush=True)));page.on('dialog',lambda d:d.accept())
     page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
     def ev(expr,arg=None):return page.evaluate(expr,arg)
     def load():
