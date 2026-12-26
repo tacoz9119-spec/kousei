@@ -1917,7 +1917,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.95.0';
+var VERSION = '1.96.0';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -2710,6 +2710,31 @@ function queue(key, fn, delay){
   paintStatus();
 }
 var remoteWorking=false,syncErrors={},remotePending=0,receiveBaseline=false,syncEpoch=0;
+/* This-device confirmation stamp, separate from current state and backup data.
+   Only a complete, successful server operation is allowed to advance it. */
+const SYNC_STAMP_KEY='sync-confirmed-v1-Kousei';
+let lastSyncRecord=null,manualSyncBusy=false,manualRequest=null;
+function currentSyncIdentity(){return Store.authKnown&&Store.user&&M.uid===Store.user.uid&&Store.project?{uid:Store.user.uid,project:Store.project}:null}
+function sameSyncIdentity(a,b){return !!a&&!!b&&a.uid===b.uid&&a.project===b.project}
+function lastSyncConfirmed(){
+ const who=currentSyncIdentity();if(!who)return 0;
+ let saved=null;try{saved=JSON.parse(localStorage.getItem(SYNC_STAMP_KEY)||'null')}catch(e){}
+ return Math.max(...[saved,lastSyncRecord].map(x=>sameSyncIdentity(x,who)&&Number.isSafeInteger(x.at)&&x.at>0?x.at:0));
+}
+function pendingSyncCount(){
+ const ids=new Set(Object.keys(M.deleted));
+ for(const id of Object.keys(M.works))if(M.works[id].dirty&&supportedWork(S.works[id]))ids.add(id);
+ return ids.size;
+}
+function confirmSync(s){
+ if(!s.valid()||!currentSyncIdentity()||!Store.ready||!receiveBaseline||localError||editPending||savingCount||remotePending||remoteWorking||inflight||currentSyncError()||pendingSyncCount())return;
+ lastSyncRecord={...currentSyncIdentity(),at:Date.now()};
+ try{localStorage.setItem(SYNC_STAMP_KEY,JSON.stringify(lastSyncRecord))}catch(e){}
+}
+function syncLastText(){const at=lastSyncConfirmed();if(!at)return 'まだ確認されていません';const d=new Date(at),pad=n=>String(n).padStart(2,'0');return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function syncPendingText(){return currentSyncIdentity()?pendingSyncCount()+'件（削除を含む）':'—'}
+function syncReceiveText(){return currentSyncIdentity()?receiveErrors().length+'件'+(lastError?'（接続エラーあり）':''):'—'}
+
 function receiveErrors(){return Object.keys(syncErrors).filter(k=>k.startsWith('remote:'))}
 function currentSyncError(){
  if(lastError)return lastError;
@@ -2719,10 +2744,10 @@ function currentSyncError(){
 async function run(key){
  const fn=jobs[key];if(V.busy||BAK.runLocked.busy||inflight||remoteWorking||remotePending){if(fn)queue(key,fn,500);return}
  cancelJob(key);if(!fn||Store.mode!=='db'||!Store.ready||offline())return;
- const s=cloudSession();inflight++;paintStatus();
- try{if(!await ensureLocal())throw Error('端末保存に失敗');AS.valid(s);await fn();if(s.valid())delete syncErrors[key]}
+ const s=cloudSession();let confirmed=false;inflight++;paintStatus();
+ try{if(!await ensureLocal())throw Error('端末保存に失敗');AS.valid(s);confirmed=await fn()===true;if(s.valid())delete syncErrors[key]}
  catch(e){if(s.valid()){syncErrors[key]=e;retrySoon(s)}}
- finally{inflight--;paintStatus()}
+ finally{inflight--;if(confirmed)confirmSync(s);paintStatus()}
 }
 var retryTimer=null;
 function retrySoon(s=cloudSession()){
@@ -2809,10 +2834,10 @@ async function pushWork(id){
   const body={...w,rev:nextRev(Math.max(m.base||0,before?unwire(before.parent).rev||0:0)),dev:DEV};target=await AS.target(wire(body));
   m.syncPending={op:target.parent.syncOp,fp:target.fp};await publish(st,s);
  },{allowSync:true});
- if(!target)return;
+ if(!target)return true;
  if(!await AS.commit(s,id,null,before,target))AS.fail('別端末で作品が変更されました。再確認します。','conflict');
  const after=await AS.read(s,id,null);AS.valid(s);if(after?.fp!==target.fp)AS.fail('作品の同期結果を再確認します。','retry');
- await V.lock(()=>acknowledgeWork(id,after,s),{allowSync:true});
+ await V.lock(()=>acknowledgeWork(id,after,s),{allowSync:true});return true;
 }
 async function deleteWorkEverywhere(wid,remote=false){
  return V.lock(async()=>{
@@ -2839,10 +2864,10 @@ async function pushDelete(id){
   permitted=AS.confirmed(before,token)||token.syncFP===before.fp||(!token.syncFP&&token.rev===full.rev&&token.legacyBody===await AS.hash(comparable(full)));
   if(!permitted){st.works[id]=full;st.meta.works[id]={base:full.rev||0,dirty:false,syncFP:before.fp};delete st.meta.deleted[id];await publish(st,s);render();toast('別の端末の更新があるため、削除を見送りました。ゴミ箱には元の版が残っています。')}
  },{allowSync:true});
- if(!permitted)return;
+ if(!permitted)return true;
  if(!await AS.remove(s,id,null,before))AS.fail('別端末で作品が変更されました。再確認します。','conflict');
  const after=await AS.read(s,id,null);AS.valid(s);if(after)AS.fail('削除結果を再確認します。','retry');
- await V.lock(async()=>{await vaultFlush();AS.valid(s);const st=localSnapshot();if(st.meta.deleted[id]&&AS.equal(st.meta.deleted[id],token)){delete st.meta.deleted[id];await publish(st,s)}},{allowSync:true});
+ await V.lock(async()=>{await vaultFlush();AS.valid(s);const st=localSnapshot();if(st.meta.deleted[id]&&AS.equal(st.meta.deleted[id],token)){delete st.meta.deleted[id];await publish(st,s)}},{allowSync:true});return true;
 }
 
 function renderKeep(){
@@ -2857,10 +2882,10 @@ async function syncRemote(id,s=cloudSession()){
  AS.valid(s);
  if(!id.startsWith('w-')||(S.works[id]&&!supportedWork(S.works[id]))){delete syncErrors['remote:'+id];return}
  while(V.busy||BAK.runLocked.busy||inflight||remoteWorking){AS.valid(s);await sleep(100)}
- AS.valid(s);remoteWorking=true;paintStatus();
- try{const r=await AS.read(s,id,null);AS.valid(s);await V.lock(()=>applyWork(id,r,s));AS.valid(s);delete syncErrors['remote:'+id]}
+ AS.valid(s);let confirmed=false;remoteWorking=true;paintStatus();
+ try{const r=await AS.read(s,id,null);AS.valid(s);await V.lock(()=>applyWork(id,r,s));AS.valid(s);delete syncErrors['remote:'+id];confirmed=true}
  catch(e){if(s.valid()){syncErrors['remote:'+id]=e;retrySoon(s)}throw e}
- finally{remoteWorking=false;paintStatus();if(s.valid()&&!remotePending)syncDirty()}
+ finally{remoteWorking=false;if(confirmed)confirmSync(s);paintStatus();if(s.valid()&&!remotePending)syncDirty()}
 }
 /* 受信キュー：一件の失敗で後続を飛ばさず、失敗IDのみを再試行する。
    キャッシュ・未確定スナップショットでは削除照合しない。初回は全件を照合する。 */
@@ -2888,7 +2913,7 @@ function enqueueReceive(s,ids,fullIds=null){
   if(s.valid()){lastError=e;Store.ready=false;retrySoon(s)}
  }).finally(()=>{
   if(!s.valid())return;
-  remotePending--;if(receiveErrors().length||lastError)retrySoon(s);paintStatus();syncDirty();
+  remotePending--;if(receiveErrors().length||lastError)retrySoon(s);confirmSync(s);paintStatus();syncDirty();
  });
  return remoteTail;
 }
@@ -2911,9 +2936,7 @@ function subscribe(){
  try{Store.unsub=Store.db.collection(Store.base).onSnapshot(snap=>onRemote(snap,s),failed)}catch(e){failed(e)}
 }
 
-function anyDirty(){
-  return Object.keys(M.works).some(function(k){ return M.works[k].dirty && supportedWork(S.works[k]); }) || Object.keys(M.deleted).length > 0;
-}
+function anyDirty(){return pendingSyncCount()>0}
 function syncDirty(){
   if(Store.mode !== 'db' || !Store.ready || offline() || remotePending || remoteWorking) return;
   Object.keys(M.deleted).forEach(function(wid){ queue('del:' + wid, function(){ return pushDelete(wid); }, 0); });
@@ -2973,6 +2996,10 @@ function paintStatus(){
   var mk = document.getElementById('syncMark');
   if(mk){ mk.setAttribute('data-st', i.st); mk.setAttribute('title', i.text); mk.setAttribute('aria-label', i.text); }
   var sn = document.getElementById('st-now'); if(sn){ sn.textContent = (sn.getAttribute('data-pre') || '') + i.text; sn.classList.toggle('err-text', i.err); }
+  for(const [id,value] of [['sync-last',syncLastText],['sync-pending',syncPendingText],['sync-receive',syncReceiveText]]){
+   const el=document.getElementById(id);if(el)el.textContent=value();
+  }
+  const btn=document.getElementById('sync-now');if(btn)btn.disabled=manualSyncBusy||syncBusy;
 }
 /* ---------- 以前の版（この端末の中だけに残す。脚本エディタと同じ仕組み） ----------
    作品を開いたとき・別の端末の変更を受け取る前・書いている途中（30分ごと）などに、作品の全体を自動で残す。
@@ -3325,7 +3352,12 @@ function syncPanel(){
       ? '<p class="err-text">このアカウントには同期の許可がありません。Firestoreのルールに書いたUIDと、ログインしたアカウントが同じか確かめてください。</p>' : '';
     /* ログイン中（1.53）：Tebikae と同じく、「メールアドレス・今の状態」の行と、赤い「ログアウト」の行 */
     body = '<div class="plist"><div class="prow sync-row"><span class="sync-mail">' + esc(Store.user.email || '') + '</span>' + stNow(true) + '</div>' +
-      '<button type="button" class="prow danger" data-act="sign-out"' + (syncBusy ? ' disabled' : '') + '>ログアウト</button></div>' + err;
+      (currentSyncIdentity()?'<div class="prow sync-row"><span>最終同期確認（この端末）</span><span class="aux" id="sync-last">'+esc(syncLastText())+'</span></div>' +
+      '<div class="prow sync-row"><span>送信未確認</span><span class="aux" id="sync-pending">'+esc(syncPendingText())+'</span></div>' +
+      '<div class="prow sync-row"><span>受信エラー</span><span class="aux" id="sync-receive">'+esc(syncReceiveText())+'</span></div>' +
+      '<button type="button" class="prow" id="sync-now" data-act="sync-now"'+(manualSyncBusy||syncBusy?' disabled':'')+'>今すぐ同期</button>':'') +
+      '<button type="button" class="prow danger" data-act="sign-out"' + (syncBusy ? ' disabled' : '') + '>ログアウト</button></div>' +
+      '<p class="small">作品の内容と画像の参照情報が同期されます。画像ファイル・履歴・ゴミ箱はこの端末のみです。</p>' + err;
   } else {
     /* ログイン前（1.58）：Tebikae と同じく、メールアドレスとパスワードを一覧の2行にまとめ、パスワードの行の右端の → でログインする。
        「ログイン」の行はなくす。パスワードの欄で Enter を押してもログインする。今の状態は「パスワードを忘れた場合」の下 */
@@ -3356,6 +3388,23 @@ function signInNow(){
   syncBusy = true; render();
   FB.signInWithEmailAndPassword(Store.auth, mail, pass).then(function(){ syncBusy = false; toast('ログインしました'); render(); },
     function(err){ syncBusy = false; render(); var m = document.getElementById('si-mail'); if(m) m.value = mail; toast(authError(err)); });
+}
+/* Manual synchronization explicitly requests a fresh authoritative snapshot.
+   The same receive queue and conditional send path are used; no competing job
+   or direct overwrite. Do not report completion until those paths confirm it. */
+async function syncNow(){
+ if(ownerLocked()||Store.mode!=='db'||!currentSyncIdentity()){toast('ログインしてから同期してください。');return}
+ if(offline()){toast('オフラインのため同期できません。');return}
+ if(manualRequest&&sameSyncIdentity(manualRequest,currentSyncIdentity())&&!Store.ready&&!lastError&&Date.now()-manualRequest.at<3000){toast('最新の版を確認中です。');return}
+ if(manualSyncBusy||syncBusy||inflight||remoteWorking||remotePending||V.busy||BAK.runLocked.busy){toast('同期・保存処理中です。状態をご確認ください。');return}
+ const s=cloudSession();manualSyncBusy=true;paintStatus();
+ try{
+  if(!await ensureLocal()){toast('端末に保存できません。緊急退避をご利用ください。');return}
+  if(!s.valid())return;
+  if(inflight||remoteWorking||remotePending||V.busy||BAK.runLocked.busy){toast('同期・保存処理中です。状態をご確認ください。');return}
+  manualRequest={...currentSyncIdentity(),at:Date.now()};subscribe();toast('最新の版を確認しています。同期状態をご確認ください。');
+ }catch(e){toast('同期を開始できませんでした。同期状態をご確認ください。')}
+ finally{manualSyncBusy=false;paintStatus()}
 }
 async function signOutNow(){
  if(syncBusy)return;
@@ -4430,6 +4479,7 @@ document.addEventListener('click', function(e){
     case 'rescue': rescueLocal(); break;
     case 'export-images': saveImageTransfer(); break;
     case 'sign-out': signOutNow(); break;
+    case 'sync-now': syncNow(); break;
     case 'reset-pass': resetPass(); break;
     case 'sign-in': signInNow(); break;
 
