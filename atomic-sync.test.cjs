@@ -64,7 +64,8 @@ function receiveFixture(){
  const bad=new Set(['w-first']),user={uid:'fixture'},listeners=[];
  let timer=0;const Store={user,mode:'db',ready:false,authKnown:true,generation:1,project:'fixture',base:'users/fixture/planner',auth:null,unsub:null,
   db:{collection:()=>({onSnapshot:(cb,err)=>{listeners.push({cb,err});return ()=>{}}})}};
- const context=vm.createContext({Store,M,S,console,Promise,localError:false,editPending:false,savingCount:0,syncWait:false,
+ const storage=new Map();let now=1800000000000;
+ const context=vm.createContext({Store,M,S,console,Promise,Date:{now:()=>++now},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},localError:false,editPending:false,savingCount:0,syncWait:false,
   V:{busy:false,lock:fn=>fn()},BAK:{runLocked:{busy:false}},offline:()=>false,isOffline:()=>false,sleep:()=>Promise.resolve(),RETRY_DELAY:20000,
   supportedWork:w=>!!w&&w.kind==='single',paintStatus(){},renderKeep(){},vaultFlush:async()=>{},ensureLocal:async()=>true,
   AS:{valid:s=>{if(!s.valid())throw Error('invalid session')},read:async(s,id)=>{calls.push(id);if(bad.has(id))throw Error('receive failed');return id==='w-absent'?null:{id}}},
@@ -101,4 +102,24 @@ test('Kousei untrusted snapshots never delete local unsent works, listener failu
  old.err(Error('listener failed'));assert.equal(f.status(),'同期に失敗（再試行します）');await f.retry();assert.equal(f.listeners.length,2);
  await old.cb(f.snap(['w-stale']));assert.ok(!f.S.works['w-stale']);assert.equal(f.status(),'最新の版を確認中…');
  await f.notify(['w-later','w-new'],[]);assert.equal(f.Store.ready,true);assert.ok(f.S.works['w-unsent']);assert.equal(f.status(),'端末に保存済み・同期待ち');
+});
+
+test('Kousei last confirmation requires full server reconciliation, no pending writes and no errors; survives restart for the correct owner/project only',async()=>{
+ const f=receiveFixture(),stamp=()=>f.run('lastSyncConfirmed()');
+ assert.equal(stamp(),0);assert.equal(f.run('pendingSyncCount()'),1);
+ f.M.works['w-old'].dirty=true;f.M.deleted['w-deleted']={};assert.equal(f.run('pendingSyncCount()'),2);
+ delete f.M.deleted['w-deleted'];delete f.M.works['w-unsent'];delete f.S.works['w-unsent'];
+ await f.notify([],[],{fromCache:true});assert.equal(stamp(),0);
+ await f.notify(['w-first','w-later']);assert.equal(stamp(),0);assert.equal(f.run('syncReceiveText()'),'1件');
+ f.bad.clear();await f.retry();const first=stamp();assert.ok(first>0);assert.equal(f.run('pendingSyncCount()'),0);
+ f.run('lastSyncRecord=null');assert.equal(stamp(),first);
+ const user=f.Store.user;f.Store.user={uid:'other'};assert.equal(stamp(),0);assert.equal(f.run('syncPendingText()'),'—');f.Store.user=user;
+ f.Store.project='other';assert.equal(stamp(),0);f.Store.project='fixture';assert.equal(stamp(),first);
+ f.M.works['w-first'].dirty=true;await f.notify(['w-first','w-later'],[]);assert.equal(stamp(),first);
+ delete f.M.works['w-first'].dirty;
+ f.run('localError=true');await f.notify(['w-first','w-later'],[]);assert.equal(stamp(),first);f.run('localError=false');
+ f.run('editPending=true');await f.notify(['w-first','w-later'],[]);assert.equal(stamp(),first);f.run('editPending=false');
+ await f.notify(['w-first','w-later'],[],{pending:true});assert.equal(stamp(),first);
+ await f.notify(['w-first','w-later'],[]);assert.ok(stamp()>first);
+ const confirmed=stamp();f.listeners.at(-1).err(Error('listener unavailable'));assert.equal(stamp(),confirmed);assert.match(f.run('syncReceiveText()'),/接続エラー/);
 });
