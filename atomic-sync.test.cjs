@@ -55,3 +55,50 @@ test('invalid/incomplete child data cannot be used as a successful version',asyn
 test('a session change before commit prevents all writes',async()=>{
  const f=fixture(),{AS,s,calls}=f;f.seed();const before=await AS.read(s,'item','parts'),t=await AS.target({parts:1,updatedAt:2},AS.parts('after',10));f.logout();await assert.rejects(AS.commit(s,'item','parts',before,t),/アカウント/);assert.equal(calls.filter(x=>x.method==='POST').length,0);
 });
+
+// Isolated execution of the actual Kousei receiver, retry queue and status functions.
+function receiveFixture(){
+ const between=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i,[a,b]);return html.slice(i,j)};
+ const calls=[],timers=new Map(),works={'w-absent':{kind:'single'},'w-unsent':{kind:'single'},'w-old':{kind:'serial'}};
+ const M={uid:'fixture',works:{'w-absent':{base:0,syncFP:'confirmed'},'w-unsent':{base:0,dirty:true},'w-old':{base:10}},deleted:{}},S={works};
+ const bad=new Set(['w-first']),user={uid:'fixture'},listeners=[];
+ let timer=0;const Store={user,mode:'db',ready:false,authKnown:true,generation:1,project:'fixture',base:'users/fixture/planner',auth:null,unsub:null,
+  db:{collection:()=>({onSnapshot:(cb,err)=>{listeners.push({cb,err});return ()=>{}}})}};
+ const context=vm.createContext({Store,M,S,console,Promise,localError:false,editPending:false,savingCount:0,syncWait:false,
+  V:{busy:false,lock:fn=>fn()},BAK:{runLocked:{busy:false}},offline:()=>false,isOffline:()=>false,sleep:()=>Promise.resolve(),RETRY_DELAY:20000,
+  supportedWork:w=>!!w&&w.kind==='single',paintStatus(){},renderKeep(){},vaultFlush:async()=>{},ensureLocal:async()=>true,
+  AS:{valid:s=>{if(!s.valid())throw Error('invalid session')},read:async(s,id)=>{calls.push(id);if(bad.has(id))throw Error('receive failed');return id==='w-absent'?null:{id}}},
+  applyWork:async(id,r)=>{if(r){works[id]={kind:'single'};M.works[id]={base:1}}else{delete works[id];delete M.works[id]}},
+  setTimeout:fn=>{timers.set(++timer,fn);return timer},clearTimeout:id=>timers.delete(id),queue:()=>{},PUSH_DELAY:5400,wm:id=>M.works[id]
+ });
+ vm.runInContext(between('var timers = {}, jobs = {}, inflight = 0, lastError = null;','function flushAll()')+between('function cloudSession(){','function checkSession')+
+ between('async function syncRemote(','/* 通信が戻ったら、')+between('function statusInfo(){','function syncMarkHTML(')+'queue=function(){};subscribe();',context);
+ const run=code=>vm.runInContext(code,context),status=()=>run('statusInfo().text'),snap=(ids,changes=ids,meta={})=>{
+  const d=id=>({id,data:()=>({kind:id==='w-legacy'?'serial':'single'})});
+  return {docs:ids.map(d),docChanges:()=>changes.map(id=>({doc:d(id)})),fromCache:false,pending:false,...meta};
+ };
+ const notify=(...args)=>listeners.at(-1).cb(snap(...args));
+ const retry=async()=>{for(const [key,fn] of [...timers]){timers.delete(key);await fn()}await run('remoteTail')};
+ return {run,status,Store,M,S,calls,bad,notify,retry,listeners,snap};
+}
+test('Kousei first receive continues after failure, checks absent fingerprint, skips legacy and retries autonomously',async()=>{
+ const f=receiveFixture();delete f.M.works['w-unsent'];delete f.S.works['w-unsent'];
+ await f.notify([],[],{fromCache:true});assert.deepEqual(f.calls,[]);assert.equal(f.status(),'最新の版を確認中…');
+ const q=f.notify(['w-first','w-later','templates','w-legacy']);assert.equal(f.status(),'同期中…');await q;
+ assert.deepEqual(f.calls,['w-first','w-later','w-absent']);assert.ok(f.S.works['w-later']);assert.ok(!f.S.works['w-absent']);assert.ok(f.S.works['w-old']);assert.equal(f.Store.ready,false);
+ assert.equal(f.status(),'同期に失敗（再試行します）');f.bad.clear();await f.retry();assert.equal(f.calls.at(-1),'w-first');assert.equal(f.Store.ready,true);assert.equal(f.status(),'同期済み');
+});
+test('Kousei established listener retries one bad ID without abandoning subsequent notifications',async()=>{
+ const f=receiveFixture();f.bad.clear();delete f.M.works['w-unsent'];delete f.S.works['w-unsent'];await f.notify(['w-first','w-later']);
+ f.bad.add('w-first');const q=f.notify(['w-first','w-later','w-new'],['w-first','w-new']);assert.equal(f.status(),'同期中…');await q;
+ assert.ok(f.S.works['w-new']);assert.equal(f.status(),'同期に失敗（再試行します）');f.bad.clear();await f.retry();
+ assert.equal(f.calls.at(-1),'w-first');assert.equal(f.status(),'同期済み');
+});
+test('Kousei untrusted snapshots never delete local unsent works, listener failure restarts, stale notifications are ignored',async()=>{
+ const f=receiveFixture();f.bad.clear();await f.notify(['w-later']);assert.ok(f.S.works['w-unsent']);assert.equal(f.status(),'端末に保存済み・同期待ち');
+ await f.notify(['w-later','w-new'],['w-new'],{pending:true});assert.ok(!f.S.works['w-new']);assert.equal(f.status(),'最新の版を確認中…');
+ await f.notify(['w-later','w-new'],[]);assert.ok(f.S.works['w-new']);const old=f.listeners.at(-1);
+ old.err(Error('listener failed'));assert.equal(f.status(),'同期に失敗（再試行します）');await f.retry();assert.equal(f.listeners.length,2);
+ await old.cb(f.snap(['w-stale']));assert.ok(!f.S.works['w-stale']);assert.equal(f.status(),'最新の版を確認中…');
+ await f.notify(['w-later','w-new'],[]);assert.equal(f.Store.ready,true);assert.ok(f.S.works['w-unsent']);assert.equal(f.status(),'端末に保存済み・同期待ち');
+});
