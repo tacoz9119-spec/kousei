@@ -19,13 +19,13 @@ src=src.replace('RETRY_DELAY = 20000','RETRY_DELAY = 300')
 i=src.index('var BAK=BackupV1');end=src.index('</script>',i);pos=src.rfind('})();',i,end)
 assert pos>i
 hook=r"""
-let fixture={},tick=0,calls=[],lost=false,race=false,badRead=new Set(),gate=null,listeners=[];
+let fixture={},tick=0,calls=[],lost=false,race=false,badRead=new Set(),gate=null,listeners=[],fixtureUser=null;
 const root='projects/fixture/databases/(default)/documents/users/fixture-user/planner';
 const cloneF=x=>JSON.parse(JSON.stringify(x)),response=(x,status=200)=>new Response(JSON.stringify(x),{status});
 const fixtureWire=(name,fields)=>({name,fields,updateTime:new Date(1800000000000+(++tick)*1000).toISOString()});
 function fixtureStart(rows){
  fixture=rows?cloneF(rows):{};tick=200;calls=[];lost=false;race=false;
- const user={uid:'fixture-user',getIdToken:async()=>'fixture-token'};
+ const user=fixtureUser={uid:'fixture-user',getIdToken:async()=>'fixture-token'};
  Store.auth=null;Store.user=user;Store.authKnown=true;Store.generation++;Store.mode='db';Store.ready=true;Store.base='users/'+user.uid+'/planner';Store.project='fixture';M.uid=user.uid;lastError=null;
  localStorage.setItem('backup-owner-v1-Kousei',user.uid);render();
  queue=function(key,fn){jobs[key]=fn;paintStatus()};
@@ -75,7 +75,9 @@ window.T={
  readFail:(id,on)=>{const n=root+'/'+id;if(on)badRead.add(n);else badRead.delete(n)},
  hold:id=>{let release;const promise=new Promise(r=>release=r);gate={name:root+'/'+id,promise,release}},
  release:()=>{if(gate){gate.release();gate=null}},
- status:()=>({text:statusInfo().text,ready:Store.ready,pending:remotePending,working:remoteWorking,errors:receiveErrors(),listener:!!lastError}),
+ status:()=>({text:statusInfo().text,ready:Store.ready,pending:remotePending,working:remoteWorking,errors:receiveErrors(),listener:!!lastError,last:lastSyncConfirmed(),unsent:pendingSyncCount()}),
+ openSettings:()=>{Store.configured=true;S.view='list';openModal({type:'settings'})},closeSettings:()=>closeModal(),manual:()=>syncNow(),runJob:id=>run('w:'+id),reloadStamp:()=>{lastSyncRecord=null;return lastSyncConfirmed()},
+ offline:state=>Object.defineProperty(navigator,'onLine',{configurable:true,value:!state}),
  trash:()=>V.trash(),
  editId:async(id,body)=>{await vaultFlush();const w=S.works[id];w.basic.x=body;w.plot.x=body;saveWorkSoon(w);await vaultFlush()},
 
@@ -84,7 +86,7 @@ window.T={
  edit:async body=>{await vaultFlush();const w=S.works['w-item'];w.basic.x=body;w.plot.x=body;saveWorkSoon(w);await vaultFlush()},
  push:()=>pushWork('w-item'),sync:()=>syncRemote('w-item'),lose:()=>lost=true,race:()=>race=true,
  corruptHash:()=>{fixture[root+'/w-item'].fields.syncHash={stringValue:'invalid'}},
- owner:(state)=>{if(state==='checking'){Store.user=null;Store.authKnown=false}else if(state==='wrong'){Store.user={uid:'other'};Store.authKnown=true}else{Store.user={uid:'fixture-user'};Store.authKnown=true}render();return {locked:!!ownerLocked(),message:document.getElementById('app').textContent,login:!!document.querySelector('#app [data-act="open-settings"]')}},
+ owner:(state)=>{if(state==='checking'){Store.user=null;Store.authKnown=false}else if(state==='wrong'){Store.user={uid:'other'};Store.authKnown=true}else{Store.user=fixtureUser;Store.authKnown=true}render();return {locked:!!ownerLocked(),message:document.getElementById('app').textContent,login:!!document.querySelector('#app [data-act="open-settings"]')}},
  body:()=>JSON.parse(fixture[root+'/w-item'].fields.j.stringValue).plot.x,
  legacyLocal:async()=>{await vaultFlush();S.templates={single:{basic:[{id:'old',label:'old template'}]}};M.tpl={dirty:true,conflict:{remote:{single:{basic:[{id:'old',label:'remote template'}]}}}};S.works['w-old']={id:'w-old',kind:'serial',title:'retained old work',schema:defaultTemplate(),epOrder:['ep-1'],people:[]};S.episodes['w-old']={'ep-1':{id:'ep-1',plot:{x:'old episode'},scenes:[]}};M.works['w-old']={dirty:true};await vaultFlush()},
  legacyCloud:()=>{fixture[root+'/templates']=fixtureWire(root+'/templates',{j:{stringValue:JSON.stringify({data:{legacy:true}})}});fixture[root+'/w-legacy']=fixtureWire(root+'/w-legacy',{j:{stringValue:JSON.stringify({id:'w-legacy',kind:'serial'})}});fixture[root+'/w-legacy/eps/old']=fixtureWire(root+'/w-legacy/eps/old',{j:{stringValue:'{}'}})},
@@ -171,7 +173,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:(errors.append(str(e)),print('PAGE ERROR:',e,flush=True)));page.on('dialog',lambda d:d.accept())
     page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
     load();ev('T.start(null)');ev('T.flush()');ev('T.openReceive()')
-    assert ev('T.status().text')=='最新の版を確認中…',ev('T.status()')
+    assert ev('T.status().text')=='最新の版を確認中…' and ev('T.status().last')==0,ev('T.status()')
     ev("T.cloudSeed('w-first','first body')");ev("T.cloudSeed('w-second','second body')");ev('T.legacyCloud()')
     ev("T.readFail('w-first',true)");ev("T.hold('w-second')")
     ev("T.notify([],[],{fromCache:true})")
@@ -183,14 +185,38 @@ with sync_playwright() as p:
     ev("T.release()")
     page.wait_for_function("T.status().pending===0 && !T.status().working")
     assert row('w-second')['basic']['x']=='second body' and 'w-first' not in ev('T.rows()')
-    assert not ev('T.status().ready') and ev('T.status().errors')==['remote:w-first'],ev('T.status()')
+    assert not ev('T.status().ready') and ev('T.status().errors')==['remote:w-first'] and ev('T.status().last')==0,ev('T.status()')
     ev("T.readFail('w-first',false)")
     page.wait_for_function("T.status().text==='同期済み'",timeout=10000)
     assert row('w-first')['basic']['x']=='first body' and ev('T.status().ready')
+    # The visible details distinguish authoritative confirmation from pending or failed work.
+    stamp=ev('T.status().last');assert stamp>0 and ev('T.reloadStamp()')==stamp
+    ev('T.openSettings()')
+    assert page.locator('#sync-last').is_visible() and re.match(r'\d{4}/\d{2}/\d{2} \d{2}:\d{2}',page.locator('#sync-last').inner_text())
+    assert page.locator('#sync-pending').inner_text().startswith('0件') and page.locator('#sync-receive').inner_text()=='0件'
+    assert '画像ファイル・履歴・ゴミ箱はこの端末のみ' in page.locator('#modal-root').inner_text()
+    n=ev('T.listenCount()');posts=sum(x['method']=='POST' for x in ev('T.calls()'))
+    page.locator('#sync-now').click();page.wait_for_function(f'T.listenCount()>{n}')
+    assert ev('T.status().last')==stamp and not ev('T.status().ready')
+    ev('T.manual()');assert ev('T.listenCount()')==n+1
+    ev("T.notify(['w-first','w-second'],[],{fromCache:true})")
+    assert ev('T.status().last')==stamp
+    ev("T.notify(['w-first','w-second','templates','w-legacy'],[],{})")
+    assert ev('T.status().text')=='同期済み' and ev('T.status().last')>stamp
+    assert sum(x['method']=='POST' for x in ev('T.calls()'))==posts
+    stamp=ev('T.status().last')
+    ev('T.offline(true)');ev('T.manual()');assert ev('T.listenCount()')==n+1 and ev('T.status().last')==stamp;ev('T.offline(false)')
+    ev("T.owner('wrong')");ev('T.manual()');assert ev('T.status().last')==0 and ev('T.listenCount()')==n+1
+    ev("T.owner('same')");assert ev('T.status().last')==stamp
+    ev('T.closeSettings()')
+    ev("T.editId('w-first','first local')");assert ev('T.status().last')==stamp and ev('T.status().unsent')==1
+    ev("T.runJob('w-first')");assert ev('T.status().text')=='同期済み' and ev('T.status().last')>stamp and ev('T.status().unsent')==0
+    stamp=ev('T.status().last')
     # A failure after initial readiness must also leave the following update intact.
     ev("T.cloudSeed('w-first','first updated')");ev("T.cloudSeed('w-second','second updated')")
     ev("T.readFail('w-first',true)");ev("T.notify(['w-first','w-second','templates','w-legacy'],['w-first','w-second'],{})")
-    assert row('w-second')['basic']['x']=='second updated' and row('w-first')['basic']['x']=='first body'
+    assert row('w-second')['basic']['x']=='second updated' and row('w-first')['basic']['x']=='first local'
+    assert ev('T.status().last')==stamp
     assert ev('T.status().text')=='同期に失敗（再試行します）',ev('T.status()')
     ev("T.readFail('w-first',false)");page.wait_for_function("T.status().text==='同期済み'",timeout=10000)
     assert row('w-first')['basic']['x']=='first updated'
@@ -228,6 +254,7 @@ with sync_playwright() as p:
     assert not page.locator('#rescueNotice').is_visible()
     assert '編集中の作品を緊急退避' in ev('T.showSettings()')
     assert ev('T.failRescue()') is True
+    calls_pre=ev('T.calls()');ev('T.manual()');assert ev('T.calls()')==calls_pre and ev('T.status().last')==0
     assert page.locator('#rescueNotice').is_visible()
     old=ev('T.state()');durable=ev('T.rawState()');calls=ev('T.calls()')
     ev("T.owner('wrong')");ev('T.rescue()')
