@@ -99,7 +99,7 @@ with sync_playwright() as p:
     elif APP=='kousei':
         schema=page.evaluate('__test.schema()')
         w={'id':'w-test','title':'TEST','kind':'single','schema':schema,'basic':{},'people':[],'length':20,'plot':{},'scenes':[],'createdAt':1,'updatedAt':1,**{f'mig{x}':True for x in [2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32]}}
-        data={'app':'kyakuhon-kousou','version':'1.91','works':[w]}
+        data={'app':'kyakuhon-kousou','version':'1.91','works':[w],'templates':{'single':{'basic':[{'id':'legacy-item','label':'legacy template'}]}}}
         changed=json.loads(json.dumps(data));changed['works'][0]['basic']={'x':'diff'}
     elif APP=='writer':
         data={'app':'Writer','version':'1.35','cats':[{'id':'cat-a','name':'TEST','mode':'g','rules':[],'notation':[]}],'docs':[{'id':'doc-test','cat':'cat-a','mode':'g','title':'TEST','html':'<p>test</p>','memos':[],'comments':{}}]}
@@ -116,7 +116,16 @@ with sync_playwright() as p:
     assert all(x['id'] in {y['id'] for y in second} for x in first)
     assert not errors,(APP,'app errors',errors)
     imp(page,{**data,'app':'wrong-app'});assert len(snap(page))==n+2
+    if APP=='kousei':
+        serial=json.loads(json.dumps(data))
+        serial['works'][0].update({'id':'w-old','kind':'serial','epOrder':[],'episodes':[]})
+        imp(page,serial);assert len(snap(page))==n+2
+        assert '連続脚本' in page.locator('#toast-root').inner_text()
     raw,manifest=download(page,'exportFile');assert manifest['counts']['documents']==n+2
+    if APP=='kousei':
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            payload=json.loads(z.read('data.json'))
+            assert len(payload['templateArchives'])==1 and payload['templateArchives'][0]['single']['basic'][0]['label']=='legacy template',payload
     page.reload(wait_until='domcontentloaded');page.wait_for_function('window.__test && __test.ready()',timeout=20000);page.wait_for_timeout(600)
     assert len(snap(page))==n+2,(APP,'reload',snap(page))
     other,p2,e2,d2,_=fresh();n2=len(snap(p2));binimp(p2,raw);assert len(snap(p2))==n2+2,(APP,'ZIP round trip',d2,e2,snap(p2))
