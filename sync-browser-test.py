@@ -211,7 +211,8 @@ with sync_playwright() as p:
     ev('T.openSettings()')
     assert page.locator('#sync-last').is_visible() and re.match(r'\d{4}/\d{2}/\d{2} \d{2}:\d{2}',page.locator('#sync-last').inner_text())
     assert page.locator('#sync-pending').inner_text().startswith('0件') and page.locator('#sync-receive').inner_text()=='0件'
-    assert '画像ファイル・履歴・ゴミ箱はこの端末のみ' in page.locator('#modal-root').inner_text()
+    scope_text=page.locator('#modal-root').inner_text()
+    assert '同期対象：作品・画像の参照情報' in scope_text and '端末のみ：画像ファイル・履歴・ゴミ箱' in scope_text
     n=ev('T.listenCount()');posts=sum(x['method']=='POST' for x in ev('T.calls()'))
     page.locator('#sync-now').click();page.wait_for_function(f'T.listenCount()>{n}')
     assert ev('T.status().last')==stamp and not ev('T.status().ready')
