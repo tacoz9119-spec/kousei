@@ -1410,6 +1410,8 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 :root .kp-arc .ka-c{padding-top:13px}
 :root .kp-top.has-img .kp-s{padding-bottom:12px}
 @media (max-width:640px){ :root .kp-nav{margin-bottom:24px} }
+#rescueNotice{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:max(12px,env(safe-area-inset-left,0px));z-index:45;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid var(--danger);border-radius:8px;color:var(--danger);background:var(--surface);font-size:13px}
+#rescueNotice button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--danger);border-radius:6px;padding:5px 10px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1417,6 +1419,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 <header id="topbar" class="topbar"></header>
 <div id="app"><div class="loading">読み込んでいます…</div></div>
 <div id="modal-root"></div>
+<div id="rescueNotice" hidden><span role="alert">端末に保存できません。アプリを閉じる前に退避してください。</span><button id="rescueNow" data-act="rescue" type="button">緊急退避</button></div>
 <div id="toast-root" aria-live="polite"></div>
 
 <script src="firebase-config.js"></script>
@@ -1913,7 +1916,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.94.2';
+var VERSION = '1.95.0';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -2962,8 +2965,10 @@ function statusInfo(){
 function syncMarkHTML(i){
   return '<span id="syncMark" role="status" data-st="' + i.st + '" aria-label="' + esc(i.text) + '" title="' + esc(i.text) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/><path class="m m-done" d="M9.5 14.2l1.8 1.8 3.4-3.6"/><path class="m m-busy" d="M9.3 14.6h.01M12 14.6h.01M14.7 14.6h.01" stroke-width="2.4"/><path class="m m-off" d="M3.5 3.5l17 17"/><path class="m m-err" d="M12 11.3v2.6M12 16.4h.01" stroke-width="2.2"/></svg></span>';
 }
+function paintRescue(){document.getElementById('rescueNotice').hidden=!localError||!!ownerLocked()}
 function paintStatus(){
   var i = statusInfo();
+  paintRescue();
   var mk = document.getElementById('syncMark');
   if(mk){ mk.setAttribute('data-st', i.st); mk.setAttribute('title', i.text); mk.setAttribute('aria-label', i.text); }
   var sn = document.getElementById('st-now'); if(sn){ sn.textContent = (sn.getAttribute('data-pre') || '') + i.text; sn.classList.toggle('err-text', i.err); }
@@ -3268,7 +3273,8 @@ function settingsHTML(){
     '<label class="prow" for="import-file">バックアップから読み込む</label><input id="import-file" class="sr" type="file" accept=".zip,.json,application/zip,application/json">' +
     '<button type="button" class="prow" data-act="export-images">画像データを書き出す</button>' +
     '<label class="prow" for="import-images">画像データを読み込む</label><input id="import-images" class="sr" type="file" accept=".zip,application/zip">' +
-    '<button type="button" class="prow" data-act="open-trash">ゴミ箱' + ICON.chev + '</button></div>' +
+    '<button type="button" class="prow" data-act="open-trash">ゴミ箱' + ICON.chev + '</button>' +
+    '<button type="button" class="prow" data-act="rescue">編集中の作品を緊急退避</button></div>' +
     (S.dl ? '' : '<p class="small">この表示ではファイルを保存できないため、バックアップの保存は使えません。</p>') +
     '</div>' +
     settingsSync() +
@@ -4050,6 +4056,7 @@ function toast(msg, ms){
 function ownerLocked(){const owner=M.uid||V.owner();return owner&&owner!=='local'&&(!Store.authKnown||Store.user?.uid!==owner)}
 function render(){
   var app=document.getElementById('app'),html='';
+  paintRescue();
   if(ownerLocked()){
    S.view='list';document.getElementById('topbar').innerHTML='<div class="wrap list-w gut"><div class="topbar-in list-top"><div class="brand">Kousei</div><span class="spacer"></span>'+syncMarkHTML(statusInfo())+'</div></div>';
    app.innerHTML='<main class="page gut"><div class="wrap list-w"><p role="status">'+(Store.authKnown?'この端末の作品はアカウントに関連付けられています。元のアカウントでログインしてください。':'読み込み中…')+'</p>'+(Store.authKnown?'<button type="button" class="prow" data-act="open-settings">ログイン・設定</button>':'')+'</div></main>';
@@ -4258,6 +4265,23 @@ async function loadImageTransfer(file){
   })}catch(e){toast('画像を読み込めません：'+e.message,9000)}
 }
 
+/* Emergency export does not read or write either IndexedDB or Firebase.
+   Only works supported by the current editor are included; legacy archives remain intact. */
+function rescueSnapshot(){
+  const works=Object.values(S.works).filter(supportedWork).map(w=>backupImages(backupWork(w),[]));
+  return {app:'Kousei',version:VERSION,emergency:true,exportedAt:new Date().toISOString(),works};
+}
+async function rescueLocal(){
+  if(ownerLocked())return;
+  try{
+    const data=rescueSnapshot(),raw=JSON.stringify(data,null,2);
+    if(!data.works.length){toast('退避できる作品はありません。');return}
+    if(!confirm('現在メモリ上にある作品（'+data.works.length+'件）をJSONファイルに緊急退避します。\n画像実体（画像名・参照のみ保持）、履歴・ゴミ箱・旧形式の連続作品・旧ひな形・端末固有の設定・クラウドにしかない作品は含みません。通常のバックアップではありません。\n復旧後に「バックアップから読み込む」で追加できます。画像の再選択が必要になる場合があります。既存データは置き換えません。\n退避ファイルを保存しますか？'))return;
+    if(ownerLocked())return;
+    await saveFile(BAK.filename('Kousei').replace('-backup-','-編集中データ退避-').replace(/\.zip$/,'.json'),raw,'application/json');
+    toast('退避ファイルを作成しました。保存先をご確認ください。',5000);
+  }catch(e){if(e.code!=='declined')toast('退避ファイルを保存できません：'+e.message,8000)}
+}
 async function exportBackup(){
   try{
     await vaultFlush();const warnings=[],vault=await V.backup(),hs=vault.history,works=backupWorks(),ids=[];
@@ -4268,7 +4292,7 @@ async function exportBackup(){
     const pack=await BAK.pack('Kousei',VERSION,data,hs||[],assets,warnings,{documents:true,templates:true,history:'端末のみ',images:'端末のみ',settings:'端末固有設定は対象外'});
     if(!confirm(BAK.exportNotice(pack.manifest)))return;
     await saveFile(BAK.filename('Kousei'),pack.blob,'application/zip');toast('バックアップを保存しました');
-  }catch(e){if(e.code!=='declined')toast('バックアップを保存できません：'+e.message)}
+  }catch(e){if(e.code!=='declined')toast('バックアップを保存できません：'+e.message+(localError?'。「編集中の作品を緊急退避」をお使いください。':''))}
 }
 async function importBackup(file){
   try{
@@ -4402,6 +4426,7 @@ document.addEventListener('click', function(e){
     case 'confirm-ok': var fn = S.modal.onOk; if(fn) fn(); break;
     case 'open-settings': S.modal = {type:'settings'}; renderModal(false); var sm = document.querySelector('#modal-root .modal'); if(sm) sm.focus({preventScroll:true}); break;
     case 'export': exportBackup(); break;
+    case 'rescue': rescueLocal(); break;
     case 'export-images': saveImageTransfer(); break;
     case 'sign-out': signOutNow(); break;
     case 'reset-pass': resetPass(); break;
