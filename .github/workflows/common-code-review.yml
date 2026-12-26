@@ -4,22 +4,24 @@ on:
     branches: [main]
     paths:
       - index.html
-      - image-transfer-v1.js
-      - image-transfer-v1.test.cjs
       - backup-v1.js
+      - backup-v1.test.cjs
       - common-code.json
       - common-code-check.cjs
       - .github/workflows/common-code-review.yml
+      - image-transfer-v1.js
+      - image-transfer-v1.test.cjs
   pull_request:
     branches: [main]
     paths:
       - index.html
-      - image-transfer-v1.js
-      - image-transfer-v1.test.cjs
       - backup-v1.js
+      - backup-v1.test.cjs
       - common-code.json
       - common-code-check.cjs
       - .github/workflows/common-code-review.yml
+      - image-transfer-v1.js
+      - image-transfer-v1.test.cjs
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,6 +34,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify pinned source and embedded copy
-        run: node common-code-check.cjs
-      - name: Test the actual app backup codec
-        run: node --test image-transfer-v1.test.cjs
+        run: node common-code-check.cjs . BackupV1 ImageTransferV1
+      - name: Test the actual app backup codec and image transfer
+        run: node --test backup-v1.test.cjs image-transfer-v1.test.cjs
