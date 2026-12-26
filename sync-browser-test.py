@@ -47,7 +47,7 @@ window.T={
  ready:()=>IDB.db&&Store.authKnown&&S.templates,
  start:fixtureStart,cloud:()=>cloneF(fixture),calls:()=>cloneF(calls),
  state:()=>JSON.parse(backupState()),rows:()=>S.works,
- seed:()=>vaultRestore({w:{id:'w-item',title:'fixture',kind:'serial',schema:defaultTemplate(),basic:{x:'initial'},people:[],length:20,plot:{},scenes:[],epOrder:['ep-1','ep-2']},e:{'ep-1':{id:'ep-1',title:'one',plot:{x:'alpha'},scenes:[]},'ep-2':{id:'ep-2',title:'two',plot:{x:'unchanged'},scenes:[]}}},'w-item'),
+ seed:()=>vaultRestore({w:{id:'w-item',title:'fixture',kind:'serial',schema:defaultTemplate(),basic:{x:'initial'},people:[],length:20,baseLength:20,plot:{},scenes:[],...Object.fromEntries([2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32].map(n=>['mig'+n,true])),epOrder:['ep-1','ep-2']},e:{'ep-1':{id:'ep-1',title:'one',plot:{x:'alpha'},scenes:[]},'ep-2':{id:'ep-2',title:'two',plot:{x:'unchanged'},scenes:[]}}},'w-item'),
  edit:async body=>{await vaultFlush();const w=S.works['w-item'],e=S.episodes['w-item']['ep-1'];w.basic.x=body;e.plot.x=body;saveEpSoon(w,e);await vaultFlush()},
  push:()=>pushWork('w-item'),sync:()=>syncRemote('w-item'),lose:()=>lost=true,race:()=>race=true,
  removePart:()=>{delete fixture[root+'/w-item/eps/ep-2']},
