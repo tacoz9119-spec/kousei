@@ -68,7 +68,7 @@ Object.assign(T,{
  edit:async id=>{await vaultFlush();S.works[id].basic.x='LATEST';await vaultFlush()},
  row:(id,why)=>histRow(snapOf(id),why),get:id=>snapOf(id),active:id=>!!S.works[id],
  remove:id=>deleteWorkEverywhere(id),export:exportBackup,import:raw=>importBackup(T.makeFile(raw)),
- remote:async id=>handleRemote('removed',{id}),
+ remote:async id=>V.lock(async()=>{wm(id).base=1;await applyWork(id,null,null)}),
  content:x=>x.w.basic.x
 });
 """
