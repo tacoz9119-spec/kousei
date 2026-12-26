@@ -65,7 +65,7 @@ function receiveFixture(){
  let timer=0;const Store={user,mode:'db',ready:false,authKnown:true,generation:1,project:'fixture',base:'users/fixture/planner',auth:null,unsub:null,
   db:{collection:()=>({onSnapshot:(cb,err)=>{listeners.push({cb,err});return ()=>{}}})}};
  const storage=new Map();let now=1800000000000;
- const context=vm.createContext({Store,M,S,console,Promise,Date:{now:()=>++now},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},localError:false,editPending:false,savingCount:0,syncWait:false,
+ const context=vm.createContext({Store,M,S,ownerConflict:()=>false,console,Promise,Date:{now:()=>++now},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},localError:false,editPending:false,savingCount:0,syncWait:false,
   V:{busy:false,lock:fn=>fn()},BAK:{runLocked:{busy:false}},offline:()=>false,isOffline:()=>false,sleep:()=>Promise.resolve(),RETRY_DELAY:20000,
   supportedWork:w=>!!w&&w.kind==='single',paintStatus(){},renderKeep(){},vaultFlush:async()=>{},ensureLocal:async()=>true,
   AS:{valid:s=>{if(!s.valid())throw Error('invalid session')},read:async(s,id)=>{calls.push(id);if(bad.has(id))throw Error('receive failed');return id==='w-absent'?null:{id}}},

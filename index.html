@@ -1675,7 +1675,8 @@ g.ImageTransferV1={exportImages,readImages,plan,preview,result,apply,sameBlob,un
 const DAY=864e5;
 function make(o){
  const B=g.BackupV1;let busy=false,ui=null,undoEl=null,clockStart=Date.now(),mono=performance.now(),clock={seen:clockStart,suspect:false};
- const owner=()=>{try{return localStorage.getItem('backup-owner-v1-'+o.app)||'local'}catch(e){return 'local'}};
+ const owner=()=>o.owner();
+ const access=()=>{if(o.locked())throw Error('端末データの所有者を確認できません。')};
  const visible=x=>!x.owner||x.owner==='local'||x.owner===owner();
  const clockKey='history-v2-clock-'+o.app;
  function writeClock(suspect){try{clock={seen:suspect?clock.seen:Date.now(),suspect:!!suspect};localStorage.setItem(clockKey,JSON.stringify(clock))}catch(e){clock.suspect=true}}
@@ -1685,21 +1686,22 @@ function make(o){
  const day=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
  function retained(list,now){let n=0;const days=new Set(),keep=new Set();for(const x of list.slice().sort(sort)){if(x.fixed||x.at>now){keep.add(x.k);continue}if(n++<5){keep.add(x.k);continue}if(now-x.at<=30*DAY&&!days.has(day(x.at))){days.add(day(x.at));keep.add(x.k)}}return keep}
  const fields=x=>B.strip(x,['k','doc','at','why','dev','owner','h','chars','fixed','name','updatedAt','createdAt','created','c']);
- async function rows(id){const db=await o.open(),a=await B.idbAll(db,'snaps');return a.filter(x=>visible(x)&&(id==null||x.doc===id)).sort(sort)}
- async function trash(){return (await B.idbAll(await o.open(),'trash')).filter(visible).sort((a,b)=>b.deletedAt-a.deletedAt)}
+ async function rows(id){access();const db=await o.open(),a=await B.idbAll(db,'snaps');access();return a.filter(x=>visible(x)&&(id==null||x.doc===id)).sort(sort)}
+ async function trash(){access();const a=await B.idbAll(await o.open(),'trash');access();return a.filter(visible).sort((a,b)=>b.deletedAt-a.deletedAt)}
  async function hasData(){try{return (await rows()).length>0||(await trash()).length>0}catch(e){return true}}
  async function lock(fn,{allowSync=false}={}){
-  if(busy||B.runLocked.busy||(!allowSync&&o.blocked&&o.blocked()))throw Error('同期・保存処理中です。少し待ってもう一度お試しください。');
+  access();if(busy||B.runLocked.busy||(!allowSync&&o.blocked&&o.blocked()))throw Error('同期・保存処理中です。少し待ってもう一度お試しください。');
   busy=true;const prev=document.body.inert;document.body.inert=true;
   try{return await fn()}finally{document.body.inert=prev;busy=false;if(o.onUnlock)o.onUnlock()}
  }
  function newrow(row,name){const r={...B.clone(row),owner:owner()};delete r.k;if(name){r.fixed=true;r.name=name}return r}
  async function save(row,{required=false,name=null}={}){
+  if(o.locked()){if(required)access();return false}
   if(!row||!row.doc){if(required)throw Error('保存する文書がありません。');return false}
-  const db=await o.open(),r=newrow(row,name);let result=false;
+  const db=await o.open();access();const r=newrow(row,name);let result=false;
   await B.write(db,['snaps','trash'],tx=>{
    const st=tx.objectStore('snaps'),q=st.index('doc').getAll(r.doc),t=tx.objectStore('trash').index('doc').getAll(r.doc);
-   let count=0;function done(){if(++count!==2)return;
+   let count=0;function done(){if(++count!==2)return;if(o.locked()||owner()!==r.owner){tx.abort();return}
     const list=(q.result||[]).filter(visible).sort(sort),latest=list.find(x=>!x.fixed);
     if(!name&&latest&&B.canonical(fields(latest))===B.canonical(fields(r))){result=true;return}
     const add=st.add(r);add.onsuccess=()=>{result=true;
@@ -1710,8 +1712,8 @@ function make(o){
   });return result
  }
  async function stageDelete(row,body,cloud){
-  const db=await o.open(),r=newrow(row),entry={key:'tr-'+B.random(),doc:row.doc,owner:owner(),deletedAt:Date.now(),cloud:!!cloud,body:B.clone(body)};
-  await B.write(db,['snaps','trash'],tx=>{tx.objectStore('snaps').add(r);tx.objectStore('trash').add(entry)});
+  const db=await o.open();access();const r=newrow(row),entry={key:'tr-'+B.random(),doc:row.doc,owner:owner(),deletedAt:Date.now(),cloud:!!cloud,body:B.clone(body)};
+  await B.write(db,['snaps','trash'],tx=>{if(o.locked()||owner()!==r.owner){tx.abort();return}tx.objectStore('snaps').add(r);tx.objectStore('trash').add(entry)});
   return entry
  }
  function expired(t){return Math.max(t.deletedAt+30*DAY,t.protectUntil||0)}
@@ -1749,7 +1751,7 @@ function make(o){
   if(!auto){o.notice('ゴミ箱から完全削除しました。');await showTrash()}
  }
  async function cleanup(){
-  if(busy||B.runLocked.busy||o.blocked&&o.blocked())return;
+  if(o.locked()||busy||B.runLocked.busy||o.blocked&&o.blocked())return;
   try{if(!clockOK()){writeClock(true);return}writeClock(false);for(const t of await trash())if(eligible(t))await purge(t.key,true)}catch(e){}
  }
  async function mutate(row,action,name){
@@ -1759,7 +1761,7 @@ function make(o){
  function el(tag,text){const x=document.createElement(tag);if(text!=null)x.textContent=text;return x}
  function button(label,fn){const b=el('button',label);b.type='button';b.addEventListener('click',async()=>{if(b.disabled)return;b.disabled=true;try{await fn()}catch(e){err(e)}finally{b.disabled=false}});return b}
  function close(){if(ui){try{ui.close()}catch(e){}ui.remove();ui=null}}
- function dialog(title){close();const d=el('dialog');d.className='history-v2-dialog';const head=el('header'),h=el('h2',title),x=button('閉じる',close);head.append(h,x);d.append(head);d.addEventListener('cancel',close);document.body.append(d);d.showModal();ui=d;return d}
+ function dialog(title){access();close();const d=el('dialog');d.className='history-v2-dialog';const head=el('header'),h=el('h2',title),x=button('閉じる',close);head.append(h,x);d.append(head);d.addEventListener('cancel',close);document.body.append(d);d.showModal();ui=d;return d}
  function section(d,head,detail){const s=el('section');s.append(el('h3',head));if(detail)s.append(el('p',detail));d.append(s);return s}
  function promptName(value=''){const n=prompt('固定版の名前',value);if(n===null)return null;const x=n.trim();if(!x||x.length>100)throw Error('1〜100文字の名前を指定してください。');return x}
  async function showHistory(id){
@@ -1805,10 +1807,10 @@ function make(o){
   return {db:await o.open(),history:hp.add,trash:add}
  }
  async function stageImport(p){
-  const keys=[],trashKeys=[];await B.write(p.db,['snaps','trash'],tx=>{const st=tx.objectStore('snaps'),ts=tx.objectStore('trash');for(const r of p.history){const q=st.add(r);q.onsuccess=()=>keys.push(q.result)}for(const t of p.trash){ts.add(t);trashKeys.push(t.key)}});
+  access();const keys=[],trashKeys=[];await B.write(p.db,['snaps','trash'],tx=>{const st=tx.objectStore('snaps'),ts=tx.objectStore('trash');for(const r of p.history){const q=st.add(r);q.onsuccess=()=>keys.push(q.result)}for(const t of p.trash){ts.add(t);trashKeys.push(t.key)}});
   return ()=>B.write(p.db,['snaps','trash'],tx=>{const st=tx.objectStore('snaps'),ts=tx.objectStore('trash');keys.forEach(k=>st.delete(k));trashKeys.forEach(k=>ts.delete(k))})
  }
- return {get busy(){return busy},owner,visible,rows,trash,hasData,lock,save,stageDelete,restore,purge,cleanup,showHistory,showTrash,undoToast,backup,incomingTrash,importPlan,stageImport,retained,clockOK,err}
+ return {get busy(){return busy},owner,visible,close,rows,trash,hasData,lock,save,stageDelete,restore,purge,cleanup,showHistory,showTrash,undoToast,backup,incomingTrash,importPlan,stageImport,retained,clockOK,err}
 }
 function upgrade(db){if(!db.objectStoreNames.contains('snaps')){const s=db.createObjectStore('snaps',{keyPath:'k',autoIncrement:true});s.createIndex('doc','doc')}if(!db.objectStoreNames.contains('trash')){const t=db.createObjectStore('trash',{keyPath:'key'});t.createIndex('doc','doc')}}
 function unpack(v){if(!v||typeof v!=='object')return null;if('stringValue'in v)return v.stringValue;if('integerValue'in v)return Number(v.integerValue);if('doubleValue'in v)return v.doubleValue;if('booleanValue'in v)return v.booleanValue;if('nullValue'in v)return null;if(v.arrayValue)return (v.arrayValue.values||[]).map(unpack);if(v.mapValue)return Object.fromEntries(Object.entries(v.mapValue.fields||{}).map(([k,val])=>[k,unpack(val)]));return null}
@@ -1917,7 +1919,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.96.0';
+var VERSION = '1.97.0';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -2443,6 +2445,15 @@ function workMeta(w){
 /* ---------- storage: this device first, then your account (same scheme as 脚本エディタ) ---------- */
 var DEV = 'd' + uid();
 var M = {works:{}, deleted:{}};
+/* The UID stored with the works is authoritative; the former LocalStorage key
+   is retained only as a migration and compatibility mirror. */
+const OWNER_MIRROR='backup-owner-v1-Kousei';
+let ownerReady=false;
+function legacyOwner(){try{return localStorage.getItem(OWNER_MIRROR)||null}catch(e){return null}}
+function stateOwner(){return M.uid||legacyOwner()||'local'}
+function ownerConflict(){const old=legacyOwner();return !!(M.uid&&old&&M.uid!==old)}
+function repairOwnerMirror(){try{if(M.uid&&!legacyOwner())localStorage.setItem(OWNER_MIRROR,M.uid)}catch(e){}}
+
 var dirtyEps = {}, editSeq = {};
 function wm(wid){ return M.works[wid] || (M.works[wid] = {base:0, dirty:false}); }
 function nextRev(base){ return Math.max((base || 0) + 1, Date.now()); }
@@ -2495,11 +2506,19 @@ var Store = {
   onUser: async function(u){
     const gen=++this.generation;stopReceive()
     Object.keys(timers).forEach(cancelJob);this.authKnown=false;this.user=null;this.db=null;this.base=null;this.ready=false;this.mode='pending';S.modal=null;render();
-    const owner=M.uid||V.owner(),allowed=u&&(!owner||owner==='local'||owner===u.uid)&&(M.uid===u.uid||BackupV1.claimOwner('Kousei',u.uid,u.email,Object.keys(S.works).length>0||await V.hasData()));
+    const owner=stateOwner();let allowed=false;
+    if(u&&!ownerConflict()&&(owner==='local'||owner===u.uid)){
+      if(M.uid===u.uid)allowed=true;
+      else{
+        const hasDocs=Object.keys(S.works).length>0||await V.hasData();
+        if(gen!==this.generation||this.auth?.currentUser!==u)return;
+        allowed=!ownerConflict()&&BackupV1.claimOwner('Kousei',u.uid,u.email,hasDocs);
+      }
+    }
     if(gen!==this.generation||this.auth?.currentUser!==u)return;
     this.authKnown=true;lastError=null;
     if(allowed){M.uid=u.uid;this.user=u;this.db=fsAdapter(this.fs);this.base='users/'+u.uid+'/planner';this.mode='db';this.ready=false;
-      if(await ensureLocal()&&gen===this.generation&&this.user===u)subscribe();else retrySoon();render();
+      if(await ensureLocal()&&gen===this.generation&&this.user===u&&!ownerConflict()){repairOwnerMirror();subscribe()}else retrySoon();render();
     }else{this.mode='local';this.ready=true;render();if(u)FB.signOut(this.auth).catch(()=>{})}
   },
 
@@ -2714,7 +2733,7 @@ var remoteWorking=false,syncErrors={},remotePending=0,receiveBaseline=false,sync
    Only a complete, successful server operation is allowed to advance it. */
 const SYNC_STAMP_KEY='sync-confirmed-v1-Kousei';
 let lastSyncRecord=null,manualSyncBusy=false,manualRequest=null;
-function currentSyncIdentity(){return Store.authKnown&&Store.user&&M.uid===Store.user.uid&&Store.project?{uid:Store.user.uid,project:Store.project}:null}
+function currentSyncIdentity(){return !ownerConflict()&&Store.authKnown&&Store.user&&M.uid===Store.user.uid&&Store.project?{uid:Store.user.uid,project:Store.project}:null}
 function sameSyncIdentity(a,b){return !!a&&!!b&&a.uid===b.uid&&a.project===b.project}
 function lastSyncConfirmed(){
  const who=currentSyncIdentity();if(!who)return 0;
@@ -2779,7 +2798,7 @@ function saveWorkQuiet(w, migrationOnly){
 function saveWorkSoon(w){ w.updatedAt = Date.now(); saveWorkQuiet(w); }
 function offline(){ return navigator.onLine === false; }
 const AS=AtomicSyncV1;
-function cloudSession(){const user=Store.user,base=Store.base,gen=Store.generation,project=Store.project,epoch=syncEpoch;return {user,project,collection:'planner',valid:()=>!!user&&Store.mode==='db'&&Store.user===user&&Store.generation===gen&&syncEpoch===epoch&&!offline()&&Store.project===project&&Store.base===base&&base==='users/'+user.uid+'/planner'&&M.uid===user.uid&&(!Store.auth||Store.auth.currentUser===user)}}
+function cloudSession(){const user=Store.user,base=Store.base,gen=Store.generation,project=Store.project,epoch=syncEpoch;return {user,project,collection:'planner',valid:()=>!!user&&Store.mode==='db'&&Store.user===user&&Store.generation===gen&&syncEpoch===epoch&&!offline()&&Store.project===project&&Store.base===base&&base==='users/'+user.uid+'/planner'&&M.uid===user.uid&&!ownerConflict()&&(!Store.auth||Store.auth.currentUser===user)}}
 function checkSession(s){if(s)AS.valid(s)}
 function wire(v){return {j:JSON.stringify(v),rev:v.rev||0,dev:v.dev||'',t:Date.now()}}
 function unwire(v){if(typeof v?.j!=='string')AS.fail('同期作品のJSONが不正です。');const x=BAK.parse(v.j);if(!BAK.obj(x)||(v.rev||0)!==(x.rev||0))AS.fail('同期版の識別情報が一致しません。');return x}
@@ -4103,13 +4122,19 @@ function toast(msg, ms){
 }
 
 /* ---------- main render ---------- */
-function ownerLocked(){const owner=M.uid||V.owner();return owner&&owner!=='local'&&(!Store.authKnown||Store.user?.uid!==owner)}
+function ownerLocked(){const owner=stateOwner();return !ownerReady||ownerConflict()||owner!=='local'&&(!Store.authKnown||Store.user?.uid!==owner)}
+window.addEventListener('storage',e=>{
+ if(!ownerReady||e.key!==OWNER_MIRROR&&e.key!==null)return;
+ if(ownerConflict()){Store.generation++;stopReceive();Object.keys(timers).forEach(cancelJob);Store.user=null;Store.db=null;Store.base=null;Store.mode='local';Store.authKnown=true;Store.ready=true;S.modal=null;}
+ else if(M.uid&&!legacyOwner())repairOwnerMirror();
+ render();
+});
 function render(){
   var app=document.getElementById('app'),html='';
   paintRescue();
   if(ownerLocked()){
-   S.view='list';document.getElementById('topbar').innerHTML='<div class="wrap list-w gut"><div class="topbar-in list-top"><div class="brand">Kousei</div><span class="spacer"></span>'+syncMarkHTML(statusInfo())+'</div></div>';
-   app.innerHTML='<main class="page gut"><div class="wrap list-w"><p role="status">'+(Store.authKnown?'この端末の作品はアカウントに関連付けられています。元のアカウントでログインしてください。':'読み込み中…')+'</p>'+(Store.authKnown?'<button type="button" class="prow" data-act="open-settings">ログイン・設定</button>':'')+'</div></main>';
+   V.close();S.view='list';document.getElementById('topbar').innerHTML='<div class="wrap list-w gut"><div class="topbar-in list-top"><div class="brand">Kousei</div><span class="spacer"></span>'+syncMarkHTML(statusInfo())+'</div></div>';
+   app.innerHTML='<main class="page gut"><div class="wrap list-w"><p role="status">'+(ownerConflict()?'端末データの所有者情報が一致しません。データ保護のため利用を停止しています。データは削除していません。':Store.authKnown?'この端末の作品はアカウントに関連付けられています。元のアカウントでログインしてください。':'読み込み中…')+'</p>'+(Store.authKnown&&!ownerConflict()?'<button type="button" class="prow" data-act="open-settings">ログイン・設定</button>':'')+'</div></main>';
    if(S.modal&&S.modal.type==='settings')refreshSettings();else{S.modal=null;renderModal(false)}return;
   }
   if(S.view === 'list') html = renderList();
@@ -4280,7 +4305,7 @@ async function vaultVersion(h,legacy=false){
  if(!confirm('今の作品をこの版に戻しますか？ 戻す前の状態も履歴に残します。'))return;
  await vaultFlush();await V.save(histRow(snapOf(h.doc),'before'),{required:true});await vaultRestore(backupHistoryBody(h),h.doc,true);toast('以前の版に戻しました')
 }
-const V=HistoryV2.make({app:'Kousei',open:histOpen,active:id=>!!S.works[id],pending:id=>!!M.deleted[id],synced:()=>Store.mode==='db'&&Store.ready&&!inflight,blocked:()=>inflight>0,onUnlock:()=>syncDirty(),newId:()=>'w-'+uid(),restore:vaultRestore,restoreVersion:vaultVersion,pinCurrent:async(id,name)=>{await vaultFlush();await V.save(histRow(snapOf(id),'fixed'),{required:true,name})},preview:r=>{try{const x=backupHistoryBody(r);return workText(x.w,x.e).join('\n')}catch(e){return ''}},label:b=>b.w.title,notice:toast,retargetRow:(r,id)=>{const b=backupHistoryBody(r);b.w.id=id;return {...r,body:JSON.stringify(b)}}});
+const V=HistoryV2.make({app:'Kousei',owner:stateOwner,locked:ownerLocked,open:histOpen,active:id=>!!S.works[id],pending:id=>!!M.deleted[id],synced:()=>Store.mode==='db'&&Store.ready&&!inflight,blocked:()=>inflight>0,onUnlock:()=>syncDirty(),newId:()=>'w-'+uid(),restore:vaultRestore,restoreVersion:vaultVersion,pinCurrent:async(id,name)=>{await vaultFlush();await V.save(histRow(snapOf(id),'fixed'),{required:true,name})},preview:r=>{try{const x=backupHistoryBody(r);return workText(x.w,x.e).join('\n')}catch(e){return ''}},label:b=>b.w.title,notice:toast,retargetRow:(r,id)=>{const b=backupHistoryBody(r);b.w.id=id;return {...r,body:JSON.stringify(b)}}});
 setInterval(()=>V.cleanup(),60*60*1000);
 
 /* 画像のみの一括引き継ぎ：作品とFirebaseには書き込まない。 */
@@ -5336,6 +5361,13 @@ async function boot(){
     if(local.meta){ M = local.meta; M.works = M.works || {}; M.deleted = M.deleted || {}; }
     dirtyEps = local.dirtyEps || {}; backupTemplateArchives = local.backupTemplateArchives || [];
   }
+  // Migrate only a missing UID from the old record. Never overwrite a
+  // differing UID, and do not change or display the data in that case.
+  const oldOwner=legacyOwner();
+  if(!M.uid&&oldOwner)M.uid=oldOwner;
+  ownerReady=true;
+  if(ownerConflict()){Store.authKnown=true;Store.mode='local';Store.ready=true;render();return}
+  repairOwnerMirror();
   // Archive any unresolved legacy template conflict; never access it in Firebase.
   const legacyConflict=M.tpl?.conflict?.remote;
   if(BAK.obj(legacyConflict)&&!backupTemplateArchives.some(t=>BAK.canonical(t)===BAK.canonical(legacyConflict)))backupTemplateArchives.push(BAK.clone(legacyConflict));
@@ -5345,7 +5377,7 @@ async function boot(){
     if(supportedWork(w)&&migrateWork(w)) saveWorkQuiet(w, true);
   });
   render();
-  persistLocalNow();
+  await persistLocalNow();
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   Store.init();
   render();

@@ -58,7 +58,12 @@ function cloudWork(id,body){
 }
 window.T={
  ready:()=>IDB.db&&Store.authKnown&&S.templates,
- start:fixtureStart,cloud:()=>cloneF(fixture),calls:()=>cloneF(calls),
+ start:fixtureStart,
+ historyOwner:()=>V.owner(),mirror:()=>legacyOwner(),dropMirror:()=>localStorage.removeItem(OWNER_MIRROR),setMirror:id=>localStorage.setItem(OWNER_MIRROR,id),
+ historyRows:()=>V.rows(),historySave:name=>V.save(histRow(snapOf('w-item'),'fixed'),{required:true,name}),
+ historyTrash:async()=>{const snap=snapOf('w-item');snap.w.id='w-history-fixture';return V.stageDelete(histRow(snap,'removed'),snap,true)},
+ legacyOnly:async()=>{delete M.uid;await vaultFlush()},
+ cloud:()=>cloneF(fixture),calls:()=>cloneF(calls),
  flush:()=>vaultFlush(),
  cloudSeed:async(id,body)=>{const s=cloudSession(),old=await AS.read(s,id,null),w=cloudWork(id,body);
   w.rev=Math.max(Date.now(),(old?unwire(old.parent).rev||0:0)+1);w.dev='fixture';
@@ -129,7 +134,19 @@ with sync_playwright() as p:
     except Exception as e:assert 'response lost' in str(e),e
     else:raise AssertionError('lost response not simulated')
     assert meta()['dirty'] and meta()['syncPending'] and ev('T.body()')=='beta'
-    ev("T.edit('gamma')");saved=ev('T.cloud()');load();ev('x=>T.start(x)',saved)
+    ev("T.edit('gamma')");saved=ev('T.cloud()')
+    ev("T.historySave('以前の固定版')");trash=ev('T.historyTrash()')
+    ev('T.dropMirror()');assert ev('T.mirror()') is None and ev('T.historyOwner()')=='fixture-user'
+    assert any(r['name']=='以前の固定版' and r['owner']=='fixture-user' for r in ev('T.historyRows()') if r.get('name'))
+    assert any(t['key']==trash['key'] and t['owner']=='fixture-user' for t in ev('T.trash()'))
+    ev("T.historySave('所有者記録消失後の固定版')")
+    assert any(r.get('name')=='所有者記録消失後の固定版' and r['owner']=='fixture-user' for r in ev('T.historyRows()'))
+    load();assert ev('T.mirror()')=='fixture-user' and ev('T.historyOwner()')=='fixture-user'
+    assert ev("T.owner('wrong')")['locked']
+    try:ev('T.historyRows()')
+    except Exception as e:assert '所有者' in str(e),e
+    else:raise AssertionError('locked history was accessible')
+    ev('x=>T.start(x)',saved)
     ev('T.push()');assert meta()['dirty'] and ev('T.body()')=='beta' and 'syncPending' not in meta()
     ev('T.push()');assert ev('T.body()')=='gamma' and not meta()['dirty']
     ev("T.edit('local edit')");ev('T.race()')
@@ -285,4 +302,23 @@ with sync_playwright() as p:
     assert restored['people'][0]['img']['name']=='写真' and restored['people'][0]['img']['id']!='image-fixture'
     assert not errors,errors
     print('PASS: emergency JSON after state CAS failure, safe image references, additive recovery and owner lock')
+    c.close()
+    # Compatibility with the old mirror-only state, then reject contradictory owners.
+    c=browser.new_context(service_workers='block',accept_downloads=True)
+    c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+    page=c.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+    page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+    load();ev('T.start(null)');ev('T.seed()');ev('T.legacyOnly()')
+    assert not ev('T.state()')['meta'].get('uid') and ev('T.mirror()')=='fixture-user'
+    load();assert ev('T.state()')['meta']['uid']=='fixture-user' and json.loads(ev('T.rawState()'))['meta']['uid']=='fixture-user'
+    durable=ev('T.rawState()')
+    ev("T.setMirror('other')");load()
+    assert '所有者情報が一致しません' in page.locator('#app').inner_text()
+    assert not page.locator('#app [data-act="open-settings"]').count()
+    assert ev('T.rawState()')==durable and row()['title']=='fixture'
+    try:ev('T.trash()')
+    except Exception as e:assert '所有者' in str(e),e
+    else:raise AssertionError('contradictory owner accessed trash')
+    assert not errors,errors
+    print('PASS: persistent owner shared by history/trash, missing mirror, legacy migration, conflicting owner lock and preservation')
     c.close();browser.close()
