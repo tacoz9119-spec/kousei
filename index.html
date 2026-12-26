@@ -1849,6 +1849,49 @@ function recordStore(getDB){
 }
 g.HistoryV2={make,upgrade,conditionalDelete,expectedPairs,recordStore}
 })(globalThis);
+/* Atomic synchronization with explicit server versions. The parent is the
+   publication marker. No legacy, unconditional sequential-write fallback. */
+(function(g){
+'use strict';
+const B=g.BackupV1, canonical=B.canonical, hash=v=>B.hash(canonical(v));
+const equal=(a,b)=>canonical(a)===canonical(b);
+function fail(s,code='sync-invalid'){throw Object.assign(Error(s),{code})}
+function key(x){if(typeof x!=='string'||!x||x.includes('/')||['__proto__','constructor','prototype'].includes(x))fail('同期先のIDが不正です。');return x}
+function valid(s){if(!s||!s.user||!s.project||!s.valid()||!s.user.uid)fail('同期アカウントが変更されました。','session');}
+function path(s,id,sub){valid(s);const name=['projects',key(s.project),'databases','(default)','documents','users',key(s.user.uid),key(s.collection),key(id)].join('/');return {name,url:'https://firestore.googleapis.com/v1/'+name.split('/').map(encodeURIComponent).join('/'),sub:sub?key(sub):null,root:'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(s.project)+'/databases/(default)/documents'}}
+function unpack(v){if(!v||typeof v!=='object')fail('同期データが不正です。');if('stringValue'in v)return v.stringValue;if('integerValue'in v){const n=Number(v.integerValue);if(!Number.isSafeInteger(n))fail('同期データの数値が不正です。');return n}if('doubleValue'in v){if(!Number.isFinite(v.doubleValue))fail('同期データの数値が不正です。');return v.doubleValue}if('booleanValue'in v)return v.booleanValue;if('nullValue'in v)return null;if(v.arrayValue)return (v.arrayValue.values||[]).map(unpack);if(v.mapValue)return Object.fromEntries(Object.entries(v.mapValue.fields||{}).map(([k,x])=>[key(k),unpack(x)]));fail('未対応の同期データ形式です。')}
+function value(v){if(v===null)return{nullValue:null};if(typeof v==='string')return{stringValue:v};if(typeof v==='boolean')return{booleanValue:v};if(Number.isSafeInteger(v))return{integerValue:String(v)};if(typeof v==='number'&&Number.isFinite(v))return{doubleValue:v};if(Array.isArray(v))return{arrayValue:{values:v.map(value)}};if(B.obj(v))return{mapValue:{fields:fields(v)}};fail('同期データの形式が不正です。')}
+function fields(v){return Object.fromEntries(Object.entries(v).map(([k,x])=>[key(k),value(x)]))}
+function decode(d,name){if(!d||d.name!==name||typeof d.updateTime!=='string'||!d.updateTime||!B.obj(d.fields))fail('同期先の版情報が不正です。');return {name,stamp:d.updateTime,data:Object.fromEntries(Object.entries(d.fields).map(([k,x])=>[key(k),unpack(x)]))}}
+async function request(s,url,method='GET',body){valid(s);const token=await s.user.getIdToken();valid(s);const c=new AbortController(),timer=setTimeout(()=>c.abort(),25000);try{const headers={Authorization:'Bearer '+token};if(body)headers['Content-Type']='application/json';const r=await fetch(url,{method,headers,body,cache:'no-store',signal:c.signal});valid(s);if(method==='GET'&&r.status===404)return null;if(!r.ok){const e=await r.json().catch(()=>({}));valid(s);if(method==='POST'&&(['FAILED_PRECONDITION','ABORTED','ALREADY_EXISTS','NOT_FOUND'].includes(e.error?.status)||[409,412].includes(r.status)))return false;fail('同期先の操作に失敗しました（'+r.status+'）',r.status===403?'permission-denied':r.status===429?'resource-exhausted':'unavailable')}const x=await r.json();valid(s);return x}finally{clearTimeout(timer)}}
+async function read(s,id,sub){const p=path(s,id,sub);const first=await request(s,p.url), parent=first?decode(first,p.name):null;const children={},versions={};
+ if(sub){let page='',seen=new Set();do{if(seen.has(page))fail('同期データの一覧が不正です。');seen.add(page);const a=await request(s,p.url+'/'+encodeURIComponent(sub)+'?pageSize=300'+(page?'&pageToken='+encodeURIComponent(page):''));if(a){for(const d of a.documents||[]){const prefix=p.name+'/'+sub+'/',name=d.name;if(typeof name!=='string'||!name.startsWith(prefix))fail('同期先のパスが不正です。');const k=key(name.slice(prefix.length));if(Object.hasOwn(children,k))fail('同期データのIDが重複しています。');const x=decode(d,name);children[k]=x.data;versions[k]=x;if(Object.keys(children).length>450)fail('同期データの分割数が上限を超えました。')}page=a.nextPageToken||''}else page=''}while(page);
+  const second=await request(s,p.url),check=second?decode(second,p.name):null;if((parent?.stamp||null)!==(check?.stamp||null))fail('同期中にサーバーの版が変更されました。','retry');
+ }
+ if(!parent){if(Object.keys(children).length)fail('親データのない分割データが存在します。');return null}
+ if(parent.data.syncHash!=null&&parent.data.syncHash!==await hash(children))fail('親データと分割データの版が一致しません。');
+ valid(s);return {parent:parent.data,parentVersion:parent,children,versions,fp:await hash([parent.data,children])};
+}
+async function target(parent,children={}){const p={...B.clone(parent),syncHash:await hash(children),syncOp:B.random()};return {parent:p,children:B.clone(children),fp:await hash([p,children])}}
+async function commit(s,id,sub,before,t){const p=path(s,id,sub),writes=[],pre=x=>x?{updateTime:x.stamp}:{exists:false};
+ if(sub){const prev=before?.children||{};for(const k of Object.keys(t.children)){key(k);if(!Object.hasOwn(prev,k)||!equal(prev[k],t.children[k]))writes.push({update:{name:p.name+'/'+sub+'/'+k,fields:fields(t.children[k])},currentDocument:pre(before?.versions[k])})}for(const k of Object.keys(prev))if(!Object.hasOwn(t.children,k))writes.push({delete:before.versions[k].name,currentDocument:pre(before.versions[k])})}
+ else if(Object.keys(t.children).length)fail('同期先の分割情報が不正です。');
+ writes.push({update:{name:p.name,fields:fields(t.parent)},currentDocument:pre(before?.parentVersion)});
+ if(writes.length>450)fail('同期データの分割数が上限を超えました。');const body=JSON.stringify({writes});if(new TextEncoder().encode(body).length>8*1024*1024)fail('一括同期の容量上限を超えました。');
+ valid(s);const r=await request(s,p.root+':commit','POST',body);return r!==false;
+}
+function parts(s,size){const arr=[...s],out={};for(let i=0;i<arr.length;i+=size)out[String(i/size)]={text:arr.slice(i,i+size).join('')};if(!arr.length)out['0']={text:''};return out}
+function readParts(r){const n=r.parent.parts;if(!Number.isSafeInteger(n)||n<1||n>450||Object.keys(r.children).length!==n)fail('原稿の分割データが不足しています。');return Array.from({length:n},(_,i)=>{const p=r.children[String(i)];if(!p||typeof p.text!=='string')fail('原稿の分割データが不正です。');return p.text}).join('')}
+function confirmed(r,m){return !!r&&m?.syncPending?.fp===r.fp&&m.syncPending.op===r.parent.syncOp}
+function baseMatches(r,m){return r?!!m?.syncFP&&m.syncFP===r.fp:!m?.syncFP&&!m?.remoteAt&&!m?.base}
+async function remove(s,id,sub,before){
+ if(!before)return true;const p=path(s,id,sub),writes=Object.values(before.versions).map(x=>({delete:x.name,currentDocument:{updateTime:x.stamp}}));
+ writes.push({delete:p.name,currentDocument:{updateTime:before.parentVersion.stamp}});if(writes.length>450)fail('同期データの分割数が上限を超えました。');
+ return await request(s,p.root+':commit','POST',JSON.stringify({writes}))!==false
+}
+g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confirmed,baseMatches,fail};
+})(globalThis);
+
 
 </script>
 <style>
@@ -1870,7 +1913,7 @@ g.HistoryV2={make,upgrade,conditionalDelete,expectedPairs,recordStore}
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.93.0';
+var VERSION = '1.94.0';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   serial:{label:'連続脚本', def:null, hint:'話数を設定'},
@@ -2473,7 +2516,7 @@ function fsAdapter(fs){
         get:function(){ return withTimeout(FB.getDocs(ref)).then(function(sn){ return {docs:sn.docs.map(wrapDoc)}; }); },
         onSnapshot:function(next, err){
           return FB.onSnapshot(ref,{includeMetadataChanges:true}, function(sn){
-            next({fromCache:sn.metadata.fromCache,docs:sn.docs.map(wrapDoc), docChanges:function(){ return sn.docChanges({includeMetadataChanges:true}).filter(c=>!c.doc.metadata.hasPendingWrites).map(function(c){ return {type:c.type, doc:wrapDoc(c.doc)}; }); }});
+            next({fromCache:sn.metadata.fromCache,pending:sn.metadata.hasPendingWrites,docs:sn.docs.filter(d=>!d.metadata.hasPendingWrites).map(wrapDoc), docChanges:function(){ return sn.docChanges({includeMetadataChanges:true}).filter(c=>!c.doc.metadata.hasPendingWrites).map(function(c){ return {type:c.type, doc:wrapDoc(c.doc)}; }); }});
           }, err);
         }
       };
@@ -2481,43 +2524,28 @@ function fsAdapter(fs){
   };
 }
 var Store = {
-  mode:'pending', db:null, base:null, ready:false, configured:false, auth:null, user:null, unsub:null, authKnown:false,
+  mode:'pending', db:null, base:null, ready:false, configured:false, auth:null, user:null, unsub:null, authKnown:false,generation:0,project:null,
   signedOut: function(){ return this.configured && this.authKnown && !this.user; },
   init: function(){
     var cfg = window.GENKO_FIREBASE;
     if(!window.FB || !cfg || !cfg.apiKey){ this.mode = 'local'; this.ready = true; this.authKnown = true; return; }
     try{
       var app = FB.initializeApp(cfg);
-      this.auth = FB.getAuth(app); this.fs = FB.getFirestore(app); this.configured = true;
+      this.auth = FB.getAuth(app); this.fs = FB.getFirestore(app); this.project=cfg.projectId; this.configured = true;
     }catch(e){ this.mode = 'local'; this.ready = true; this.authKnown = true; return; }
     FB.onAuthStateChanged(this.auth, function(u){ Store.onUser(u); });
   },
   onUser: async function(u){
-    this.authKnown = true;
-    if(u && this.user && u.uid === this.user.uid) return;
-    if(this.unsub){ try{ this.unsub(); }catch(e){} this.unsub = null; }
-    Object.keys(timers).forEach(function(k){ cancelJob(k); });
-    lastError = null;
-    if(u){
-      if(M.uid && M.uid !== u.uid){
-        this.user=null; this.db=null; this.base=null; this.mode='local'; this.ready=true;
-        render(); toast('別アカウントの端末データがあります。同期を開始しません。');
-        FB.signOut(this.auth).catch(function(){}); return;
-      }
-      if(!M.uid&&!BackupV1.claimOwner('Kousei',u.uid,u.email,Object.keys(S.works).length>0||await V.hasData())){
-        this.user=null;this.db=null;this.base=null;this.mode='local';this.ready=true;render();FB.signOut(this.auth).catch(function(){});return;
-      }
-      M.uid = u.uid;
-      this.user = u; this.db = fsAdapter(this.fs); this.base = 'users/' + u.uid + '/planner';
-      this.mode = 'db'; this.ready = false;
-      persistLocalNow(); render();
-      subscribe();
-    } else {
-      this.user = null; this.db = null; this.base = null;
-      this.mode = 'local'; this.ready = true;
-      render();
-    }
+    const gen=++this.generation;if(this.unsub){try{this.unsub()}catch(e){}this.unsub=null}
+    Object.keys(timers).forEach(cancelJob);this.authKnown=false;this.user=null;this.db=null;this.base=null;this.ready=false;this.mode='pending';S.modal=null;render();
+    const owner=M.uid||V.owner(),allowed=u&&(!owner||owner==='local'||owner===u.uid)&&(M.uid===u.uid||BackupV1.claimOwner('Kousei',u.uid,u.email,Object.keys(S.works).length>0||await V.hasData()));
+    if(gen!==this.generation||this.auth?.currentUser!==u)return;
+    this.authKnown=true;lastError=null;
+    if(allowed){M.uid=u.uid;this.user=u;this.db=fsAdapter(this.fs);this.base='users/'+u.uid+'/planner';this.mode='db';this.ready=false;
+      if(await ensureLocal()&&gen===this.generation&&this.user===u)subscribe();else retrySoon();render();
+    }else{this.mode='local';this.ready=true;render();if(u)FB.signOut(this.auth).catch(()=>{})}
   },
+
   retry: async function(fn){
     try{ return await fn(); }
     catch(e){ if(e && (e.code === 'unavailable' || e.code === 'deadline-exceeded' || !e.code)){ await sleep(400 + Math.random()*500); return await fn(); } throw e; }
@@ -2673,20 +2701,24 @@ document.addEventListener('contextmenu', function(e){
 function cleanImages(){
   // 保存対象の履歴や未同期文書の参照が欠ける危険を避けるため、画像の自動削除は保留。
 }
-var savedState, persistTail=Promise.resolve();
+var savedState,persistTail=Promise.resolve(),savingCount=0;
 function persistSnapshot(str){
- const op=persistTail.catch(()=>{}).then(async()=>{if(!IDB.db)throw Error('端末保存領域を開けません。');await BAK.stateCAS(IDB.db,'kv','state',savedState,str);savedState=str;localError=false;});
+ const op=persistTail.catch(()=>{}).then(async()=>{if(!IDB.db)throw Error('端末保存領域を開けません。');await BAK.stateCAS(IDB.db,'kv','state',savedState,str);savedState=str;});
  persistTail=op;return op
 }
 function persistLocalNow(){
- clearTimeout(localTimer);localTimer=null;editPending=false;
- const str=backupState();
- if(IDB.db){const p=persistSnapshot(str);p.then(()=>paintStatus(),()=>{localError=true;paintStatus()});return p}
- try{localStorage.setItem(LOCAL_KEY,str);localError=false;return Promise.resolve()}catch(e){localError=true;return Promise.resolve()}
+ clearTimeout(localTimer);localTimer=null;const str=backupState();savingCount++;editPending=true;paintStatus();
+ return persistSnapshot(str).then(()=>{localError=false;return true},()=>{localError=true;return false}).finally(()=>{savingCount--;editPending=backupState()!==savedState;if(editPending&&!localError&&!localTimer)localSoon();paintStatus()});
 }
+async function ensureLocal(){
+ await persistTail.catch(()=>{});if(!IDB.db){localError=true;paintStatus();return false}
+ while(backupState()!==savedState||localError){if(!await persistLocalNow())return false}
+ return !localError;
+}
+
 /* 同期の頻度とタイミングは脚本エディタと同じ：手を止めて0.4秒後に端末へ保存し、その5秒後にアカウントへ送る */
 var LOCAL_DELAY = 400, PUSH_DELAY = 5400, RETRY_DELAY = 20000;
-function localSoon(){ clearTimeout(localTimer); localTimer = setTimeout(function(){ persistLocalNow(); paintStatus(); }, LOCAL_DELAY); }
+function localSoon(){ editPending=true;clearTimeout(localTimer); localTimer = setTimeout(function(){ persistLocalNow(); paintStatus(); }, LOCAL_DELAY); }
 async function loadLocal(){
   var str = null;
   if(await IDB.open()) str = await IDB.get('state');
@@ -2720,20 +2752,19 @@ function queue(key, fn, delay){
   timers[key] = setTimeout(function(){ run(key); }, delay == null ? PUSH_DELAY : delay);
   paintStatus();
 }
+var remoteWorking=false,syncErrors={};
 async function run(key){
-  var fn = jobs[key];
-  if(V.busy||BAK.runLocked.busy||inflight){if(fn)queue(key,fn,500);return}
-  clearTimeout(timers[key]); delete timers[key]; delete jobs[key];
-  if(!fn) return;
-  inflight++; paintStatus();
-  try{ await persistLocalNow();if(localError)throw Error('端末保存に失敗');await fn(); lastError = null; }
-  catch(e){ lastError = e || {}; retrySoon(); }
-  finally{ inflight--; paintStatus(); }
+ const fn=jobs[key];if(V.busy||BAK.runLocked.busy||inflight||remoteWorking){if(fn)queue(key,fn,500);return}
+ cancelJob(key);if(!fn||Store.mode!=='db'||!Store.ready||offline())return;
+ const s=cloudSession();inflight++;paintStatus();
+ try{if(!await ensureLocal())throw Error('端末保存に失敗');AS.valid(s);await fn();if(s.valid()){delete syncErrors[key];lastError=null}}
+ catch(e){if(s.valid()){syncErrors[key]=e;lastError=e;retrySoon()}}
+ finally{inflight--;paintStatus()}
 }
-/* 送れなかったときは、20秒後に送り直す（脚本エディタと同じ） */
-var retryTimer = null;
-function retrySoon(){ if(retryTimer) return; retryTimer = setTimeout(function(){ retryTimer = null; syncDirty(); }, RETRY_DELAY); }
-function flushAll(){ if(localTimer) persistLocalNow(); Object.keys(jobs).forEach(function(k){ run(k); }); }
+var retryTimer=null;
+function retrySoon(){if(retryTimer)return;retryTimer=setTimeout(async()=>{retryTimer=null;if(!await ensureLocal()){retrySoon();return}if(Store.mode==='db'&&!Store.ready){if(!offline()){if(Store.unsub)Store.unsub();subscribe()}}else{if(Store.mode==='db'&&Store.ready&&!offline()){for(const k of Object.keys(syncErrors).filter(k=>k.startsWith('remote:'))){try{await syncRemote(k.slice(7))}catch(e){}}}syncDirty()}},RETRY_DELAY)}
+function flushAll(){ensureLocal().then(ok=>{if(ok)syncDirty()})}
+
 function cancelJob(k){ if(timers[k]){ clearTimeout(timers[k]); delete timers[k]; } delete jobs[k]; }
 function saveWorkQuiet(w, migrationOnly){
   var m = wm(w.id);
@@ -2754,39 +2785,111 @@ function saveTemplatesSoon(migrationOnly){
   if(Store.mode === 'db') queue('templates', pushTemplates); else paintStatus();
 }
 function offline(){ return navigator.onLine === false; }
-async function pushWork(wid){
-  if(Store.mode !== 'db' || !Store.ready || offline()) return;
-  var w = S.works[wid]; if(!w) return;
-  var m = wm(wid), seq = editSeq[wid], db = Store.db, base = Store.base;
-  var eids = Object.keys(dirtyEps[wid] || {});
-  for(var i = 0; i < eids.length; i++){
-    var eid = eids[i], ep = (S.episodes[wid] || {})[eid], body = ep ? JSON.stringify(ep) : null;
-    await Store.retry(function(){ return body ? db.doc(base + '/' + wid + '/eps/' + eid).set(JSON.parse(body)) : db.doc(base + '/' + wid + '/eps/' + eid).delete(); });
-    var now = (S.episodes[wid] || {})[eid];
-    if(dirtyEps[wid] && (now ? JSON.stringify(now) : null) === body) delete dirtyEps[wid][eid];
-  }
-  if(!S.works[wid]) return;
-  var rev = nextRev(m.base), doc = clone(w); doc.rev = rev; doc.dev = DEV;
-  await Store.retry(function(){ return db.doc(base + '/' + wid).set(doc); });
-  m.base = rev; w.rev = rev;
-  if(editSeq[wid] === seq) m.dirty = false;
-  localSoon();
+const AS=AtomicSyncV1;
+function cloudSession(){const user=Store.user,base=Store.base,gen=Store.generation,project=Store.project;return {user,project,collection:'planner',valid:()=>!!user&&Store.mode==='db'&&Store.user===user&&Store.generation===gen&&Store.project===project&&Store.base===base&&base==='users/'+user.uid+'/planner'&&M.uid===user.uid&&(!Store.auth||Store.auth.currentUser===user)}}
+function checkSession(s){if(s)AS.valid(s)}
+function wire(v){return {j:JSON.stringify(v),rev:v.rev||0,dev:v.dev||'',t:Date.now()}}
+function unwire(v){if(typeof v?.j!=='string')AS.fail('同期作品のJSONが不正です。');const x=BAK.parse(v.j);if(!BAK.obj(x)||(v.rev||0)!==(x.rev||0))AS.fail('同期版の識別情報が一致しません。');return x}
+function comparable(w,e){const raw=BAK.clone(w);if(raw.kind==='serial')raw.episodes=(raw.epOrder||[]).map(id=>e?.[id]);return backupWorkCompare(backupWork(raw))}
+function workVal(id,r){
+ const w=unwire(r.parent),e={};if(w.id!==id||!Number.isSafeInteger(w.rev||0))AS.fail('同期作品のID・版が不正です。');
+ for(const [k,x] of Object.entries(r.children)){const ep=unwire(x);if(ep.id!==k)AS.fail('エピソードのIDが一致しません。');e[k]=ep}
+ if(w.kind!=='serial'&&Object.keys(e).length)AS.fail('作品に不明なエピソードがあります。');
+ if(w.kind==='serial'&&Object.keys(e).length!==(w.epOrder||[]).length)AS.fail('連載各話のデータが不足しています。');
+ comparable(w,e);delete w.dev;return {w,e:w.kind==='serial'?e:null};
+}
+function localSnapshot(){const before=backupState(),st=JSON.parse(before);Object.defineProperty(st,'__before',{value:before,enumerable:false});return st}
+async function publish(st,s){
+ checkSession(s);clearTimeout(localTimer);localTimer=null;if(st.__before!==backupState())AS.fail('端末データが変更されました。再確認します。','retry');await persistSnapshot(JSON.stringify(st));if(st.__before!==backupState()){await ensureLocal();AS.fail('端末データが変更されました。再確認します。','retry')}vaultPublish(st);editPending=backupState()!==savedState;checkSession(s);paintStatus()
+}
+async function acknowledgeWork(id,r,s){
+ checkSession(s);await vaultFlush();checkSession(s);const st=localSnapshot(),local=st.works[id];if(!local)return;
+ const full=workVal(id,r),same=AS.equal(comparable(local,st.episodes[id]),comparable(full.w,full.e)),m=st.meta.works[id]||{};
+ m.base=full.w.rev||0;m.syncFP=r.fp;m.dirty=!same;delete m.syncPending;local.rev=m.base;st.meta.works[id]=m;
+ if(same)delete st.dirtyEps[id];await publish(st,s);
+}
+async function stageConflict(st,id,r){
+ const local=st.works[id],eps=st.episodes[id],fp=await AS.hash([comparable(local,eps),r?.fp||'absent']);
+ let cid=await BAK.alias('Kousei','work','sync-conflict:'+id,fp),copy={...BAK.clone(local),id:cid,title:(local.title||'無題の作品')+'（競合版）'};delete copy.rev;delete copy.dev;
+ if(st.works[cid]){if(AS.equal(comparable(st.works[cid],st.episodes[cid]),comparable(copy,eps)))return null;cid='w-'+uid();copy.id=cid}
+ st.works[cid]=copy;st.meta.works[cid]={base:0,dirty:true};
+ if(copy.kind==='serial'){st.episodes[cid]=BAK.clone(eps||{});st.dirtyEps[cid]=Object.fromEntries(Object.keys(eps||{}).map(k=>[k,true]))}
+ return cid;
+}
+async function applyWork(id,r,s){
+ checkSession(s);await vaultFlush();checkSession(s);
+ const st=localSnapshot(),local=st.works[id],m=st.meta.works[id]||{base:0,dirty:false};
+ if(st.meta.deleted[id])return;
+ if(r){
+  const full=workVal(id,r);
+  if(local&&(AS.confirmed(r,m)||AS.equal(comparable(local,st.episodes[id]),comparable(full.w,full.e)))){await acknowledgeWork(id,r,s);return}
+  if(m.syncFP===r.fp)return;
+  let copy=null;if(local){await histSave(snapOf(id),'remote');checkSession(s);if(m.dirty)copy=await stageConflict(st,id,r);histWarnCut(charCount(workText(local,st.episodes[id])),charCount(workText(full.w,full.e)),full.w.title)}
+  st.works[id]=full.w;if(full.e)st.episodes[id]=full.e;else delete st.episodes[id];delete st.dirtyEps[id];st.meta.works[id]={base:full.w.rev||0,dirty:false,syncFP:r.fp};
+  await publish(st,s);if(copy){queue('w:'+copy,()=>pushWork(copy),1000);toast('競合版を保存しました。元の作品も残します。')}
+  if(migrateWork(S.works[id]))saveWorkQuiet(S.works[id],true);if(S.view==='work'&&S.workId===id)histReset();renderKeep();return;
+ }
+ if(!local||(!m.base&&!m.syncFP))return;
+ await V.stageDelete(histRow(snapOf(id),'deleted'),snapOf(id),true);checkSession(s);
+ const copy=m.dirty?await stageConflict(st,id,r):null;delete st.works[id];delete st.episodes[id];delete st.dirtyEps[id];delete st.meta.works[id];await publish(st,s);cancelJob('w:'+id);
+ if(copy)queue('w:'+copy,()=>pushWork(copy),1000);
+ if(S.view==='work'&&S.workId===id){S.view='list';histReset()}render();toast('別の端末で削除された作品をゴミ箱に移しました');
+}
+async function pushWork(id){
+ if(!Store.ready||offline())return;const s=cloudSession();AS.valid(s);const before=await AS.read(s,id,'eps');let target=null;
+ await V.lock(async()=>{
+  await vaultFlush();AS.valid(s);const st=localSnapshot(),w=st.works[id],m=st.meta.works[id];if(!w||!m?.dirty)return;
+  if(before){const full=workVal(id,before);if(AS.confirmed(before,m)||AS.equal(comparable(w,st.episodes[id]),comparable(full.w,full.e))){await acknowledgeWork(id,before,s);return}}
+  if(!AS.baseMatches(before,m)){await applyWork(id,before,s);return}
+  const e=st.episodes[id]||{};comparable(w,e);const children={};
+  if(w.kind==='serial')for(const eid of w.epOrder){const ep=e[eid],old=before?.children[eid];children[eid]=old&&AS.equal(unwire(old),ep)?old:wire(ep)}
+  const body={...w,rev:nextRev(Math.max(m.base||0,before?unwire(before.parent).rev||0:0)),dev:DEV};target=await AS.target(wire(body),children);
+  m.syncPending={op:target.parent.syncOp,fp:target.fp};await publish(st,s);
+ },{allowSync:true});
+ if(!target)return;
+ if(!await AS.commit(s,id,'eps',before,target))AS.fail('別端末で作品が変更されました。再確認します。','conflict');
+ const after=await AS.read(s,id,'eps');AS.valid(s);if(after?.fp!==target.fp)AS.fail('作品の同期結果を再確認します。','retry');
+ await V.lock(()=>acknowledgeWork(id,after,s),{allowSync:true});
+}
+function templateVal(r){const v=unwire(r.parent);if(!BAK.obj(v.data)||!Number.isSafeInteger(v.rev||0))AS.fail('ひな形の同期データが不正です。');BAK.nestedIds(v.data);return v}
+async function applyTemplates(r,s){
+ checkSession(s);await vaultFlush();checkSession(s);if(!r)return;
+ const v=templateVal(r),st=localSnapshot(),m=st.meta.tpl,same=AS.equal(v.data,st.templates);
+ if(same||AS.confirmed(r,m)){m.base=v.rev||0;m.syncFP=r.fp;m.dirty=!same;m.fresh=false;delete m.syncPending;delete m.conflict;await publish(st,s);return}
+ if(m.syncFP===r.fp)return;
+ if(m.dirty&&!m.fresh){m.conflict={remote:v.data,fp:r.fp,rev:v.rev||0};await publish(st,s);toast('ひな形に競合があります。設定から確認してください。');return}
+ st.templates=BAK.clone(v.data);st.meta.tpl={base:v.rev||0,dirty:false,fresh:false,syncFP:r.fp};await publish(st,s);S.templates=st.templates;
+ if(migrateTemplates())saveTemplatesSoon(true);renderKeep();
 }
 async function pushTemplates(){
-  if(Store.mode !== 'db' || !Store.ready || offline()) return;
-  var rev = nextRev(M.tpl.base), str = JSON.stringify(S.templates);
-  await Store.retry(function(){ return Store.db.doc(Store.base + '/templates').set({data:JSON.parse(str), rev:rev, dev:DEV}); });
-  M.tpl.base = rev;
-  if(JSON.stringify(S.templates) === str) M.tpl.dirty = false;
-  localSoon();
+ if(!Store.ready||offline())return;const s=cloudSession(),before=await AS.read(s,'templates',null);let target=null;
+ await V.lock(async()=>{
+  await vaultFlush();AS.valid(s);const st=localSnapshot(),m=st.meta.tpl;if(!m.dirty||m.conflict)return;
+  if(before){const v=templateVal(before);if(AS.confirmed(before,m)||AS.equal(v.data,st.templates)){await applyTemplates(before,s);return}}
+  if(!AS.baseMatches(before,m)){if(before)await applyTemplates(before,s);else AS.fail('ひな形の同期先を確認できません。');return}
+  target=await AS.target(wire({data:st.templates,rev:nextRev(m.base),dev:DEV}));m.syncPending={op:target.parent.syncOp,fp:target.fp};await publish(st,s);
+ },{allowSync:true});
+ if(!target)return;
+ if(!await AS.commit(s,'templates',null,before,target))AS.fail('ひな形が変更されました。再確認します。','conflict');
+ const after=await AS.read(s,'templates',null);AS.valid(s);if(after?.fp!==target.fp)AS.fail('ひな形の同期結果を再確認します。','retry');
+ await V.lock(()=>applyTemplates(after,s),{allowSync:true});
 }
+async function resolveTemplates(useLocal){
+ try{await V.lock(async()=>{
+  await vaultFlush();const st=localSnapshot(),c=st.meta.tpl.conflict;if(!c)return;
+  for(const t of [st.templates,c.remote])if(!st.backupTemplateArchives.some(x=>AS.equal(x,t)))st.backupTemplateArchives.push(BAK.clone(t));
+  if(!useLocal)st.templates=BAK.clone(c.remote);
+  st.meta.tpl={base:c.rev,syncFP:c.fp,dirty:useLocal,fresh:false};await publish(st,null);S.templates=st.templates;render();syncDirty();toast('ひな形を確定しました。両方の版は退避版に保存しました。');
+ })}catch(e){V.err(e)}
+}
+
 async function deleteWorkEverywhere(wid,remote=false){
  return V.lock(async()=>{
   const w=S.works[wid];if(!w)return;
   await vaultFlush();const snap=snapOf(wid),m=M.works[wid]||{},entry=await V.stageDelete(histRow(snap,remote?'deleted':'removed'),snap,remote||!!m.base||!!M.uid);
   const state=JSON.parse(backupState()),e=state.episodes[wid]||{};
   if(remote&&m.dirty===true){const nid='w-'+uid(),mine={...clone(w),id:nid,title:(w.title||'無題')+'（'+DEVICE()+'で書いた版）'};delete mine.rev;state.works[nid]=mine;state.meta.works[nid]={base:0,dirty:true};if(w.kind==='serial'){state.episodes[nid]=clone(e);state.dirtyEps[nid]=Object.fromEntries(Object.keys(e).map(k=>[k,true]))}}
-  if(!remote&&m.base>0){const expected=(!Object.keys(dirtyEps[wid]||{}).length&&m.dirty!==true)?await HistoryV2.expectedPairs(Object.entries(e)):null;state.meta.deleted[wid]={rev:m.base,expected}}
+  if(!remote&&(m.base>0||m.syncPending)){state.meta.deleted[wid]={rev:m.base,syncFP:m.syncFP,syncPending:m.syncPending,legacyBody:!m.dirty?await AS.hash(comparable(w,e)):null}}
   else delete state.meta.deleted[wid];
   delete state.works[wid];delete state.episodes[wid];delete state.dirtyEps[wid];delete state.meta.works[wid];
   await persistSnapshot(JSON.stringify(state));vaultPublish(state);delete editSeq[wid];cancelJob('w:'+wid);
@@ -2795,23 +2898,22 @@ async function deleteWorkEverywhere(wid,remote=false){
   return entry
  })
 }
-async function pushDelete(wid){
- const prev=document.body.inert;document.body.inert=true;try{return await pushDeleteInner(wid)}finally{document.body.inert=prev}
+async function pushDelete(id){
+ if(!Store.ready||offline())return;const s=cloudSession();AS.valid(s);const before=await AS.read(s,id,'eps');
+ let permitted=false,token=null;
+ await V.lock(async()=>{
+  await vaultFlush();AS.valid(s);const st=localSnapshot();token=st.meta.deleted[id];if(!token)return;
+  if(!before){delete st.meta.deleted[id];await publish(st,s);return}
+  const full=workVal(id,before);
+  permitted=AS.confirmed(before,token)||token.syncFP===before.fp||(!token.syncFP&&token.rev===full.w.rev&&token.legacyBody===await AS.hash(comparable(full.w,full.e)));
+  if(!permitted){st.works[id]=full.w;st.meta.works[id]={base:full.w.rev||0,dirty:false,syncFP:before.fp};if(full.e)st.episodes[id]=full.e;delete st.meta.deleted[id];await publish(st,s);render();toast('別の端末の更新があるため、削除を見送りました。ゴミ箱には元の版が残っています。')}
+ },{allowSync:true});
+ if(!permitted)return;
+ if(!await AS.remove(s,id,'eps',before))AS.fail('別端末で作品が変更されました。再確認します。','conflict');
+ const after=await AS.read(s,id,'eps');AS.valid(s);if(after)AS.fail('削除結果を再確認します。','retry');
+ await V.lock(async()=>{await vaultFlush();AS.valid(s);const st=localSnapshot();if(st.meta.deleted[id]&&AS.equal(st.meta.deleted[id],token)){delete st.meta.deleted[id];await publish(st,s)}},{allowSync:true});
 }
-async function pushDeleteInner(wid){
- if(Store.mode!=='db'||!Store.ready||offline())return;
- const token=M.deleted[wid],user=Store.user,base=Store.base;
- const result=await HistoryV2.conditionalDelete({project:window.GENKO_FIREBASE.projectId,user,collection:'planner',id:wid,revision:token?.rev,revField:'rev',sub:'eps',expected:token?.expected,stillValid:()=>Store.user===user&&Store.base===base&&M.deleted[wid]===token,selectChild:f=>JSON.parse(f.j)});
- if(result==='conflict'){
-  const sn=await Store.db.collection(base).get(),d=sn.docs.find(x=>x.id===wid);
-  if(d){const v=clone(d.data());if(!v)throw Error('同期作品を取得できません。');const eps=v.kind==='serial'?await fetchEps(wid):null,st=JSON.parse(backupState());delete v.dev;st.works[wid]=v;st.meta.works[wid]={base:v.rev||0,dirty:false};if(eps)st.episodes[wid]=eps;delete st.meta.deleted[wid];await persistSnapshot(JSON.stringify(st));vaultPublish(st);render();toast('別の端末の更新があるため、同期先の削除を見送りました。ゴミ箱には元の版が残っています。');return}
- }
- const st=JSON.parse(backupState());delete st.meta.deleted[wid];await persistSnapshot(JSON.stringify(st));vaultPublish(st);
-}
-async function fetchEps(wid){
-  var es = await Store.retry(function(){ return Store.db.collection(Store.base + '/' + wid + '/eps').get(); });
-  var o = {}; es.docs.forEach(function(x){ o[x.id] = clone(x.data()); }); return o;
-}
+
 function renderKeep(){
   if(!Store.ready) return;
   var a = document.activeElement, id = a && a.id, ss = null, se = null, y = window.scrollY;
@@ -2820,77 +2922,24 @@ function renderKeep(){
   if(id){ var n = document.getElementById(id); if(n && n !== document.activeElement){ try{ n.focus({preventScroll:true}); if(ss != null) n.setSelectionRange(ss, se); }catch(e){} } }
   window.scrollTo(0, y);
 }
-async function handleRemote(type,d){
- const base=Store.base;while(V.busy||BAK.runLocked.busy||inflight)await sleep(100);if(Store.base!==base)return;
- if(type==='removed'&&d.id!=='templates'){if(!M.deleted[d.id]&&S.works[d.id])await deleteWorkEverywhere(d.id,true);return}
- return V.lock(async()=>{await handleRemoteInner(type,d);await vaultFlush()})
-}
-async function handleRemoteInner(type, d){
-  if(d.id === 'templates'){
-    if(type === 'removed') return;
-    var tv = d.data(); if(!tv || tv.dev === DEV || !tv.data) return;
-    var trv = tv.rev || 0;
-    if(!M.tpl.fresh && (trv <= (M.tpl.base || 0) || M.tpl.dirty === true)){ if(M.tpl.dirty === true) M.tpl.base = Math.max(M.tpl.base || 0, trv); return; }
-    S.templates = clone(tv.data); M.tpl.base = trv; M.tpl.dirty = false; M.tpl.fresh = false;
-    if(migrateTemplates()) saveTemplatesSoon(true);
-    localSoon();
-    return;
-  }
-  if(d.id.indexOf('w-') !== 0) return;
-  var wid = d.id, m = wm(wid);
-
-  var v = d.data(); if(!v || v.dev === DEV || M.deleted[wid]) return;
-  var rv = v.rev || 0;
-  if(S.works[wid] && rv <= (m.base || 0)) return;
-  var remote = clone(v), eps = null;
-  delete remote.dev;
-  if(remote.kind === 'serial') eps = await fetchEps(wid);
-  if(m.dirty === true && S.works[wid]){
-    /* 両方の端末で書き換えられていた：アカウントにある版（もう一方の端末の版）を元の作品として残し、
-       この端末で書き換えた版は「（iPadで書いた版）」などの別の作品にする（脚本エディタと同じ） */
-    if(localTimer) await vaultFlush();
-    await histSave(snapOf(wid), 'remote');
-    var mine = clone(S.works[wid]), mineEps = S.episodes[wid] ? clone(S.episodes[wid]) : null, cid = 'w-' + uid(), tag = '（' + DEVICE() + 'で書いた版）';
-    mine.id = cid; mine.title = (mine.title || '無題の作品') + tag; delete mine.rev;
-    S.works[cid] = mine;
-    if(mineEps){ S.episodes[cid] = mineEps; Object.keys(mineEps).forEach(function(eid){ markEp(mine, eid); }); }
-    cancelJob('w:' + wid); delete dirtyEps[wid];
-    S.works[wid] = remote; if(eps) S.episodes[wid] = eps; else if(remote.kind === 'serial') S.episodes[wid] = {}; else delete S.episodes[wid];
-    m.base = rv; m.dirty = false; editSeq[wid] = (editSeq[wid] || 0) + 1;
-    if(migrateWork(remote)) saveWorkQuiet(remote, true);
-    saveWorkQuiet(mine); queue('w:' + cid, function(){ return pushWork(cid); }, 1000);
-    if(S.view === 'work' && S.workId === wid) histReset();
-    toast('別の端末で新しく書かれた版を読み込みました。この端末で書き換えた分は「' + tag + '」として残しています', 6000);
-    renderKeep(); return;
-  }
-  if(S.works[wid]){
-    var oldSnap = snapOf(wid); await histSave(oldSnap, 'remote');
-    histWarnCut(charCount(workText(oldSnap.w, oldSnap.e)), charCount(workText(remote, eps)), remote.title);
-  }
-  S.works[wid] = remote; if(eps) S.episodes[wid] = eps; else if(remote.kind === 'serial') S.episodes[wid] = {};
-  m.base = rv; m.dirty = false;
-  if(migrateWork(remote)) saveWorkQuiet(remote, true);
-  localSoon();
-  if(S.view === 'work' && S.workId === wid) histReset();
-  if(S.view !== 'templates') renderKeep();
+async function syncRemote(id,s=cloudSession()){
+ while(V.busy||BAK.runLocked.busy||inflight||remoteWorking)await sleep(100);AS.valid(s);remoteWorking=true;
+ try{const r=await AS.read(s,id,id==='templates'?null:'eps');AS.valid(s);await V.lock(()=>id==='templates'?applyTemplates(r,s):applyWork(id,r,s));delete syncErrors['remote:'+id]}
+ catch(e){if(s.valid()){syncErrors['remote:'+id]=e;retrySoon()}throw e}finally{remoteWorking=false}
 }
 var remoteTail=Promise.resolve();
 function subscribe(){
- const myBase=Store.base;
- Store.unsub=Store.db.collection(myBase).onSnapshot(function(snap){
-  if(snap.fromCache)return;
+ const s=cloudSession();AS.valid(s);
+ Store.unsub=Store.db.collection(Store.base).onSnapshot(snap=>{
+  if(snap.fromCache||snap.pending)return;
   remoteTail=remoteTail.catch(()=>{}).then(async()=>{
-   if(Store.mode!=='db'||Store.base!==myBase)return;
-   const first=!Store.ready;
-   for(const ch of (first?snap.docs.map(doc=>({type:'added',doc})):snap.docChanges()))await handleRemote(ch.type,ch.doc);
-   if(first){
-    const ids=new Set(snap.docs.map(x=>x.id));
-    for(const wid of Object.keys(S.works)){if(ids.has(wid))continue;const m=wm(wid);if(m.base>0)await deleteWorkEverywhere(wid,true);else m.dirty=true}
-    Store.ready=true;await vaultFlush();syncDirty();renderKeep();paintStatus()
-   }
-  }).catch(e=>{lastError=e;paintStatus();retrySoon()});
- },function(err){lastError=err||{code:'unavailable'};paintStatus();if(S.view==='list')render()});
+   if(!s.valid())return;const first=!Store.ready;
+   for(const ch of (first?snap.docs.map(doc=>({type:'added',doc})):snap.docChanges())){if(!s.valid())return;const id=ch.doc.id;if(id==='templates'||id.startsWith('w-'))await syncRemote(id,s)}
+   if(first){const ids=new Set(snap.docs.map(d=>d.id));for(const id of Object.keys(S.works)){if(!ids.has(id)&&wm(id).base)await syncRemote(id,s)}AS.valid(s);Store.ready=true;await vaultFlush();syncDirty();renderKeep();paintStatus()}
+  }).catch(e=>{if(s.valid()){lastError=e;paintStatus();retrySoon()}});
+ },err=>{if(s.valid()){lastError=err||{code:'unavailable'};paintStatus();retrySoon()}});
 }
+
 function anyDirty(){
   return Object.keys(M.works).some(function(k){ return M.works[k].dirty && S.works[k]; }) || !!M.tpl.dirty || Object.keys(M.deleted).length > 0;
 }
@@ -2898,7 +2947,7 @@ function syncDirty(){
   if(Store.mode !== 'db' || !Store.ready) return;
   Object.keys(M.deleted).forEach(function(wid){ queue('del:' + wid, function(){ return pushDelete(wid); }, 0); });
   Object.keys(M.works).forEach(function(wid){ if(M.works[wid].dirty && S.works[wid]) queue('w:' + wid, function(){ return pushWork(wid); }, 0); });
-  if(M.tpl.dirty) queue('templates', pushTemplates, 0);
+  if(M.tpl.dirty&&!M.tpl.conflict) queue('templates', pushTemplates, 0);
 }
 /* 通信が戻ったら、開いている作品の最新の版を確かめてから、0.5秒後に送る（脚本エディタと同じ） */
 window.addEventListener('online', function(){ lastError = null; paintStatus(); checkLatest().then(function(){ setTimeout(syncDirty, 500); }); });
@@ -2914,16 +2963,11 @@ function setWait(on){
 }
 function timeoutP(p, ms){ return Promise.race([p, new Promise(function(_, rej){ setTimeout(function(){ rej({code:'timeout'}); }, ms); })]); }
 async function checkLatest(){
-  if(Store.mode !== 'db' || !Store.ready || checking || isOffline()) return;
-  if(S.view !== 'work' || !S.workId) return;
-  checking = true; setWait(true);
-  try{
-    var snap = await timeoutP(Store.db.collection(Store.base).get(), 6000);
-    var d = snap.docs.find(function(x){ return x.id === S.workId; });
-    if(d) await handleRemote('modified', d);
-  }catch(e){}
-  checking = false; setWait(false);
+ if(Store.mode!=='db'||!Store.ready||checking||isOffline())return;
+ checking=true;setWait(true);const s=cloudSession();try{if(S.view==='work'&&S.workId)await syncRemote(S.workId,s);else await syncRemote('templates',s)}
+ catch(e){if(s.valid()){lastError=e;paintStatus()}}finally{checking=false;setWait(false)}
 }
+
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') checkLatest(); });
 function errorText(e){
   if(!e) return '';
@@ -2937,13 +2981,15 @@ function errorText(e){
 function statusInfo(){
   var waiting = Store.mode === 'db' && anyDirty();
   if(localError) return {text:'端末に保存できません', err:true, st:'err'};
+  if(editPending||savingCount) return {text:'保存中…', err:false, st:'busy'};
+  if(!Store.authKnown) return {text:'読み込み中…',err:false,st:'busy'};
   if(syncWait) return {text:'最新の版を確認中…', err:false, st:'busy'};
-  if(editPending) return {text:'保存中…', err:false, st:'busy'};
   if(Store.mode === 'pending') return {text:'端末に保存済み', err:false, st:'busy'};
   if(Store.mode !== 'db') return {text:Store.signedOut && Store.signedOut() ? '端末に保存済み・未ログイン' : '端末に保存済み（同期なし）', err:false, st:'off'};
   if(isOffline()) return {text:waiting ? '端末に保存済み・同期待ち（オフライン）' : '端末に保存済み（オフライン）', err:false, st:'off'};
   if(!Store.ready) return lastError ? {text:'同期に失敗（再試行します）', err:true, st:'err'} : {text:'最新の版を確認中…', err:false, st:'busy'};
-  if(lastError) return {text:'同期に失敗（再試行します）', err:true, st:'err'};
+  if(M.tpl.conflict)return {text:'ひな形の競合を確認してください',err:true,st:'err'};
+  if(lastError||Object.keys(syncErrors).length) return {text:'同期に失敗（再試行します）', err:true, st:'err'};
   if(inflight > 0) return {text:'同期中…', err:false, st:'busy'};
   if(waiting) return {text:'端末に保存済み・同期待ち', err:false, st:'busy'};
   return {text:'同期済み', err:false, st:'done'};
@@ -3268,6 +3314,7 @@ function renderList(){
 /* ---------- 設定メニュー（1.45）：トップ画面のギヤのアイコンから開く。並びと書き方は Tebikae の設定メニューに合わせる ----------
    配色 → バックアップ → 同期 → 書体と Version（Hongaki と同じ2行）。配色と同期はウェブアプリ版だけ */
 function settingsHTML(){
+  if(ownerLocked())return mhead('設定')+settingsSync()+'<p class="small aux">Version '+VERSION+'</p>';
   /* 1.58：Tebikae と同じく「すべてをバックアップ」とし、保存するファイルの名前を行の右端に出す（一覧の下の説明はなくす） */
   var backup = '<button type="button" class="prow" data-act="export">バックアップを保存<span class="aux">Kousei-backup-日付.zip</span></button>';
   return mhead('設定') +
@@ -3280,7 +3327,7 @@ function settingsHTML(){
     '<button type="button" class="prow" data-act="open-trash">ゴミ箱' + ICON.chev + '</button></div>' +
     (S.dl ? '' : '<p class="small">この表示ではファイルを保存できないため、バックアップの保存は使えません。</p>') +
     '</div>' +
-    settingsSync() +
+    settingsSync() + (M.tpl.conflict?'<div class="pgroup"><h3>ひな形の競合</h3><p class="small">優先する版を選択してください。両方の版はひな形の退避版に残ります。</p><button type="button" class="prow" data-act="sync-tpl-local">端末の版を使う</button><button type="button" class="prow" data-act="sync-tpl-remote">クラウドの版を使う</button></div>':'') +
     '<p class="small aux">PDFの書体：Noto Sans JP（SIL Open Font License 1.1）</p>' +
     '<p class="small aux">Version ' + VERSION + '</p>';
 }
@@ -3359,11 +3406,11 @@ function signInNow(){
   FB.signInWithEmailAndPassword(Store.auth, mail, pass).then(function(){ syncBusy = false; toast('ログインしました'); render(); },
     function(err){ syncBusy = false; render(); var m = document.getElementById('si-mail'); if(m) m.value = mail; toast(authError(err)); });
 }
-function signOutNow(){
-  flushAll();
-  syncBusy = true; render();
-  FB.signOut(Store.auth).then(function(){ syncBusy = false; toast('ログアウトしました。この端末の作品はそのまま残ります'); render(); },
-    function(){ syncBusy = false; render(); toast('ログアウトできませんでした'); });
+async function signOutNow(){
+ if(syncBusy)return;
+ try{await vaultFlush()}catch(e){toast(e.message);return}
+ if(anyDirty()&&!confirm('未同期の作品・ひな形が端末に残ります。ログアウトしますか？'))return;
+ syncBusy=true;render();try{await FB.signOut(Store.auth);toast('ログアウトしました。作品はこの端末に残っています')}catch(e){toast('ログアウトできませんでした')}finally{syncBusy=false;render()}
 }
 function resetPass(){
   var el = document.getElementById('si-mail'), mail = el ? el.value.trim() : '';
@@ -4127,8 +4174,14 @@ function toast(msg, ms){
 }
 
 /* ---------- main render ---------- */
+function ownerLocked(){const owner=M.uid||V.owner();return owner&&owner!=='local'&&(!Store.authKnown||Store.user?.uid!==owner)}
 function render(){
-  var app = document.getElementById('app'), html = '';
+  var app=document.getElementById('app'),html='';
+  if(ownerLocked()){
+   S.view='list';document.getElementById('topbar').innerHTML='<div class="wrap list-w gut"><div class="topbar-in list-top"><div class="brand">Kousei</div><span class="spacer"></span>'+syncMarkHTML(statusInfo())+'</div></div>';
+   app.innerHTML='<main class="page gut"><div class="wrap list-w"><p role="status">'+(Store.authKnown?'この端末の作品はアカウントに関連付けられています。元のアカウントでログインしてください。':'読み込み中…')+'</p>'+(Store.authKnown?'<button type="button" class="prow" data-act="open-settings">ログイン・設定</button>':'')+'</div></main>';
+   if(S.modal&&S.modal.type==='settings')refreshSettings();else{S.modal=null;renderModal(false)}return;
+  }
   if(S.view === 'list') html = renderList();
   else if(S.view === 'work'){
     var w = curWork();
@@ -4290,8 +4343,8 @@ function backupImages(x,ids,map){
 function backupHistoryBody(h){const x=BAK.parse(BAK.str(h.body,'履歴本文'));if(!BAK.obj(x)||!BAK.obj(x.w))BAK.fail('履歴形式が不正です。');return x}
 function backupState(){return JSON.stringify({v:2,templates:S.templates,works:S.works,episodes:S.episodes,meta:M,dirtyEps,backupTemplateArchives})}
 
-function vaultPublish(st){S.works=st.works;S.episodes=st.episodes;M=st.meta;dirtyEps=st.dirtyEps;backupTemplateArchives=st.backupTemplateArchives||[]}
-async function vaultFlush(){if(!IDB.db)throw Error('端末保存領域を開けません。');await persistLocalNow();if(localError)throw Error('端末に保存できません。')}
+function vaultPublish(st){S.templates=st.templates;S.works=st.works;S.episodes=st.episodes;M=st.meta;dirtyEps=st.dirtyEps;backupTemplateArchives=st.backupTemplateArchives||[]}
+async function vaultFlush(){clearTimeout(localTimer);localTimer=null;if(!await ensureLocal())throw Error('端末に保存できません。')}
 function vaultBody(b,id,ids,map){
  if(!BAK.obj(b)||!BAK.obj(b.w))BAK.fail('作品履歴の形式が不正です。');
  const raw=BAK.clone(b.w);raw.id=id;if(raw.kind==='serial')raw.episodes=Object.values(b.e||{});
@@ -4303,7 +4356,7 @@ async function vaultRestore(body,id,replace=false){
  if(b.e)S.episodes[id]=b.e;else delete S.episodes[id];
  try{migrateWork(b.w);vaultBody(b,id)}finally{if(old)S.episodes[id]=old;else delete S.episodes[id];if(oldDirty)dirtyEps[id]=oldDirty;else delete dirtyEps[id]}
  b.w.updatedAt=Date.now();st.works[id]=b.w;
- st.meta.works[id]={base:replace?(st.meta.works[id]?.base||0):0,dirty:true};
+ st.meta.works[id]={...(replace?st.meta.works[id]||{}:{}),base:replace?(st.meta.works[id]?.base||0):0,dirty:true};
  if(b.e){st.episodes[id]=b.e;st.dirtyEps[id]=Object.fromEntries([...new Set([...Object.keys(st.dirtyEps[id]||{}),...Object.keys(old||{}),...Object.keys(b.e)])].map(k=>[k,true]))}
  else{delete st.episodes[id];if(old)st.dirtyEps[id]=Object.fromEntries(Object.keys(old).map(k=>[k,true]));else delete st.dirtyEps[id]}
  await persistSnapshot(JSON.stringify(st));vaultPublish(st);editSeq[id]=(editSeq[id]||0)+1;S.view='work';S.workId=id;S.tab='basic';histReset();render();return id
@@ -4509,6 +4562,8 @@ document.addEventListener('click', function(e){
     case 'confirm-ok': var fn = S.modal.onOk; if(fn) fn(); break;
     case 'open-settings': S.modal = {type:'settings'}; renderModal(false); var sm = document.querySelector('#modal-root .modal'); if(sm) sm.focus({preventScroll:true}); break;
     case 'template-archive': exportTemplateArchives(); break;
+    case 'sync-tpl-local': resolveTemplates(true);break;
+    case 'sync-tpl-remote': resolveTemplates(false);break;
     case 'export': exportBackup(); break;
     case 'export-images': saveImageTransfer(); break;
     case 'sign-out': signOutNow(); break;
@@ -5465,6 +5520,7 @@ async function boot(){
   /* 同期が落ち着いてから、使われなくなった画像をこの端末から消す */
   setTimeout(cleanImages, 15000);
 }
+document.addEventListener('keydown',e=>{if(ownerLocked()&&!e.target.closest('#modal-root,#app')){e.preventDefault();e.stopImmediatePropagation()}},true);
 boot();
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   navigator.serviceWorker.register('sw.js').then(function(){
