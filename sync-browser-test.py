@@ -12,10 +12,13 @@ server=socketserver.TCPServer(('127.0.0.1',0),lambda *a,**k:Quiet(*a,directory=s
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{server.server_address[1]}'
 src=(ROOT/'index.html').read_text()
+# Accelerate only the simulated receive retry timer.
+assert 'RETRY_DELAY = 20000' in src
+src=src.replace('RETRY_DELAY = 20000','RETRY_DELAY = 300')
 i=src.index('var BAK=BackupV1');end=src.index('</script>',i);pos=src.rfind('})();',i,end)
 assert pos>i
 hook=r"""
-let fixture={},tick=0,calls=[],lost=false,race=false;
+let fixture={},tick=0,calls=[],lost=false,race=false,badRead=new Set(),gate=null,listeners=[];
 const root='projects/fixture/databases/(default)/documents/users/fixture-user/planner';
 const cloneF=x=>JSON.parse(JSON.stringify(x)),response=(x,status=200)=>new Response(JSON.stringify(x),{status});
 const fixtureWire=(name,fields)=>({name,fields,updateTime:new Date(1800000000000+(++tick)*1000).toISOString()});
@@ -30,6 +33,8 @@ function fixtureStart(rows){
   if(opt.headers.Authorization!=='Bearer fixture-token')throw Error('wrong account');
   calls.push({name,method,body:opt.body?JSON.parse(opt.body):null});
   if(method==='GET'){
+   if(badRead.has(name))return response({error:{status:'UNAVAILABLE'}},503);
+   if(gate&&gate.name===name)await gate.promise;
    if(!name.startsWith(root+'/'))throw Error('wrong collection');
    if(name.endsWith('/eps'))return response({documents:Object.values(fixture).filter(v=>v.name.startsWith(name+'/'))});
    return fixture[name]?response(fixture[name]):response({},404)
@@ -43,9 +48,36 @@ function fixtureStart(rows){
   return response({});
  };
 }
+function makeSnapshot(ids,changes=ids,meta={}){
+ const d=id=>({id,data:()=>fixture[root+'/'+id]?JSON.parse(fixture[root+'/'+id].fields.j.stringValue):{kind:'single'}});
+ return {docs:ids.map(d),docChanges:()=>changes.map(id=>({doc:d(id)})),fromCache:false,pending:false,...meta};
+}
+function cloudWork(id,body){
+ return {id,title:id,kind:'single',schema:defaultTemplate(),basic:{x:body},people:[],length:20,plot:{x:body},scenes:[],...Object.fromEntries([2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32].map(n=>['mig'+n,true]))};
+}
 window.T={
  ready:()=>IDB.db&&Store.authKnown&&S.templates,
  start:fixtureStart,cloud:()=>cloneF(fixture),calls:()=>cloneF(calls),
+ flush:()=>vaultFlush(),
+ cloudSeed:async(id,body)=>{const s=cloudSession(),old=await AS.read(s,id,null),w=cloudWork(id,body);
+  w.rev=Math.max(Date.now(),(old?unwire(old.parent).rev||0:0)+1);w.dev='fixture';
+  const t=await AS.target(wire(w));if(!await AS.commit(s,id,null,old,t))throw Error('fixture commit failed');
+ },
+ cloudDelete:id=>{delete fixture[root+'/'+id]},
+ openReceive:()=>{Store.db={collection:()=>({onSnapshot:(cb,err)=>{listeners.push({cb,err});return ()=>{}}})};subscribe()},
+ resetReceive:()=>subscribe(),
+ notify:(ids,changes,meta)=>listeners.at(-1).cb(makeSnapshot(ids,changes,meta)),
+ begin:(ids,changes,meta)=>{listeners.at(-1).cb(makeSnapshot(ids,changes,meta));return T.status()},
+ failedListener:()=>listeners.at(-1).err(Error('listener unavailable')),
+ listenCount:()=>listeners.length,
+ staleNotify:ids=>listeners.at(-2).cb(makeSnapshot(ids,ids,{})),
+ readFail:(id,on)=>{const n=root+'/'+id;if(on)badRead.add(n);else badRead.delete(n)},
+ hold:id=>{let release;const promise=new Promise(r=>release=r);gate={name:root+'/'+id,promise,release}},
+ release:()=>{if(gate){gate.release();gate=null}},
+ status:()=>({text:statusInfo().text,ready:Store.ready,pending:remotePending,working:remoteWorking,errors:receiveErrors(),listener:!!lastError}),
+ trash:()=>V.trash(),
+ editId:async(id,body)=>{await vaultFlush();const w=S.works[id];w.basic.x=body;w.plot.x=body;saveWorkSoon(w);await vaultFlush()},
+
  state:()=>JSON.parse(backupState()),rows:()=>S.works,
  seed:()=>vaultRestore({w:{id:'w-item',title:'fixture',kind:'single',schema:defaultTemplate(),basic:{x:'initial'},people:[],length:20,plot:{x:'alpha'},scenes:[],...Object.fromEntries([2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32].map(n=>['mig'+n,true]))},e:null},'w-item'),
  edit:async body=>{await vaultFlush();const w=S.works['w-item'];w.basic.x=body;w.plot.x=body;saveWorkSoon(w);await vaultFlush()},
@@ -122,4 +154,57 @@ with sync_playwright() as p:
     signed=ev("T.owner('same')");assert not signed['locked'],signed
     assert not errors,errors
     print('PASS: actual app conditional commit, durable pending/restart, conflict copy, current types, no legacy requests, compatibility, delete and auth display')
+    c.close()
+    c=browser.new_context(service_workers='block',accept_downloads=True)
+    c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+    page=c.new_page();errors=[]
+    page.on('pageerror',lambda e:(errors.append(str(e)),print('PAGE ERROR:',e,flush=True)));page.on('dialog',lambda d:d.accept())
+    page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+    load();ev('T.start(null)');ev('T.flush()');ev('T.openReceive()')
+    assert ev('T.status().text')=='最新の版を確認中…',ev('T.status()')
+    ev("T.cloudSeed('w-first','first body')");ev("T.cloudSeed('w-second','second body')");ev('T.legacyCloud()')
+    ev("T.readFail('w-first',true)");ev("T.hold('w-second')")
+    ev("T.notify([],[],{fromCache:true})")
+    assert not ev('T.status().ready')
+    initial=ev("T.begin(['w-first','w-second','templates','w-legacy'],['w-first','w-second'],{})")
+    assert initial['pending']==1 and initial['text']=='同期中…',initial
+    page.wait_for_function("T.status().working && T.status().errors.includes('remote:w-first')")
+    assert ev("T.status().text")!='同期済み'
+    ev("T.release()")
+    page.wait_for_function("T.status().pending===0 && !T.status().working")
+    assert row('w-second')['basic']['x']=='second body' and 'w-first' not in ev('T.rows()')
+    assert not ev('T.status().ready') and ev('T.status().errors')==['remote:w-first'],ev('T.status()')
+    ev("T.readFail('w-first',false)")
+    page.wait_for_function("T.status().text==='同期済み'",timeout=10000)
+    assert row('w-first')['basic']['x']=='first body' and ev('T.status().ready')
+    # A failure after initial readiness must also leave the following update intact.
+    ev("T.cloudSeed('w-first','first updated')");ev("T.cloudSeed('w-second','second updated')")
+    ev("T.readFail('w-first',true)");ev("T.notify(['w-first','w-second','templates','w-legacy'],['w-first','w-second'],{})")
+    assert row('w-second')['basic']['x']=='second updated' and row('w-first')['basic']['x']=='first body'
+    assert ev('T.status().text')=='同期に失敗（再試行します）',ev('T.status()')
+    ev("T.readFail('w-first',false)");page.wait_for_function("T.status().text==='同期済み'",timeout=10000)
+    assert row('w-first')['basic']['x']=='first updated'
+    # Initial full reconciliation checks absence again via REST, but never trusts a cache.
+    ev("T.cloudDelete('w-first')");ev('T.resetReceive()');ev("T.notify(['w-second','templates','w-legacy'],[],{fromCache:true})")
+    assert 'w-first' in ev('T.rows()')
+    ev("T.notify(['w-second','templates','w-legacy'],[],{pending:true})");assert 'w-first' in ev('T.rows()')
+    ev("T.notify(['w-second','templates','w-legacy'],[],{})")
+    assert 'w-first' not in ev('T.rows()')
+    assert any(x['doc']=='w-first' and x['body']['w']['basic']['x']=='first updated' for x in ev('T.trash()'))
+    ev("T.cloudSeed('w-first','recreated')");ev("T.notify(['w-first','w-second'],['w-first'],{})")
+    ev('T.resetReceive()');ev("T.notify(['w-second'],[],{})")
+    assert row('w-first')['basic']['x']=='recreated'
+    # A concurrent deletion preserves the pending edit as a new conflict work.
+    ev("T.editId('w-first','unsent edit')");ev("T.cloudDelete('w-first')");ev('T.resetReceive()');ev("T.notify(['w-second'],[],{})")
+    assert 'w-first' not in ev('T.rows()')
+    assert any(w['basic'].get('x')=='unsent edit' and '競合版' in w['title'] for w in ev('T.rows()').values())
+    # Re-subscribe after terminal listener error, then ignore the prior callback.
+    n=ev('T.listenCount()');ev('T.failedListener()')
+    assert ev('T.status().text')=='同期に失敗（再試行します）'
+    page.wait_for_function(f'T.listenCount()>{n}',timeout=10000)
+    ev("T.staleNotify(['w-stale'])");assert not any(x['name'].endswith('/w-stale') for x in ev('T.calls()'))
+    ev("T.notify(['w-second','templates','w-legacy'],[],{})");assert ev('T.status().ready')
+    assert 'w-legacy' not in ev('T.rows()') and not any('/templates' in x['name'] or '/w-legacy' in x['name'] or '/eps/' in x['name'] for x in ev('T.calls()'))
+    assert not errors,errors
+    print('PASS: reliable first and subsequent receives, retry without notification, protected deletion and conflict, stale listener, no legacy requests')
     c.close();browser.close()
