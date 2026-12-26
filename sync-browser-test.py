@@ -1,3 +1,4 @@
+import json
 """Exercise the actual application functions with IndexedDB and an isolated
 Firestore REST fixture. No real Firebase, personal data or login."""
 import os,sys,re,http.server,socketserver,threading
@@ -91,7 +92,16 @@ window.T={
  showSettings:()=>{S.view='list';render();return settingsHTML()},
  remove:()=>deleteWorkEverywhere('w-item'),pushDelete:()=>pushDelete('w-item'),
  create:(kind)=>{S.view='list';openModal({type:'new',kind,title:'fixture '+kind,len:20,unit:kind==='novel'?'char':'min'});createWork();return {id:S.workId,kind:curWork().kind,tabs:[...document.querySelectorAll('.tabs .tab')].map(e=>e.dataset.v),fields:curWork().schema.basic.length}},
- restoreLegacy:()=>vaultRestore({w:{id:'w-old-test',kind:'serial',title:'old',schema:defaultTemplate(),people:[],epOrder:[]},e:{}},'w-old-test')
+ restoreLegacy:()=>vaultRestore({w:{id:'w-old-test',kind:'serial',title:'old',schema:defaultTemplate(),people:[],epOrder:[]},e:{}},'w-old-test'),
+ failRescue:async()=>{
+  await vaultFlush();
+  const raw=JSON.parse(savedState);raw.works['w-item'].title='another tab';await IDB.put('state',JSON.stringify(raw));
+  const w=S.works['w-item'];w.title='未保存の作品';w.basic.x='未保存の設定';w.plot.x='未保存のプロット';
+  w.people=[{id:'p-one',name:'人物',img:{id:'image-fixture',name:'写真'},values:{}}];
+  saveWorkSoon(w);await persistLocalNow();return localError;
+ },
+ rawState:()=>IDB.get('state'),rescue:()=>rescueLocal(),
+ importRescue:raw=>importBackup(new File([raw],'rescue.json',{type:'application/json'})),
 
 };
 """
@@ -207,4 +217,45 @@ with sync_playwright() as p:
     assert 'w-legacy' not in ev('T.rows()') and not any('/templates' in x['name'] or '/w-legacy' in x['name'] or '/eps/' in x['name'] for x in ev('T.calls()'))
     assert not errors,errors
     print('PASS: reliable first and subsequent receives, retry without notification, protected deletion and conflict, stale listener, no legacy requests')
+    c.close()
+    c=browser.new_context(service_workers='block',accept_downloads=True)
+    c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+    page=c.new_page();errors=[];dialogs=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('dialog',lambda d:(dialogs.append(d.message),d.accept()))
+    page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+    load();ev('T.start(null)');ev('T.seed()')
+    assert not page.locator('#rescueNotice').is_visible()
+    assert '編集中の作品を緊急退避' in ev('T.showSettings()')
+    assert ev('T.failRescue()') is True
+    assert page.locator('#rescueNotice').is_visible()
+    old=ev('T.state()');durable=ev('T.rawState()');calls=ev('T.calls()')
+    ev("T.owner('wrong')");ev('T.rescue()')
+    assert not dialogs and not page.locator('#rescueNotice').is_visible()
+    ev("T.owner('same')")
+    with page.expect_download(timeout=15000) as dl:page.locator('#rescueNow').click()
+    assert dl.value.suggested_filename.startswith('Kousei-編集中データ退避-') and dl.value.suggested_filename.endswith('.json')
+    raw=Path(dl.value.path()).read_text();data=json.loads(raw)
+    assert data['app']=='Kousei' and data['emergency'] is True
+    rescued=next(x for x in data['works'] if x['id']=='w-item')
+    assert rescued['title']=='未保存の作品' and rescued['basic']['x']=='未保存の設定' and rescued['plot']['x']=='未保存のプロット'
+    assert rescued['people'][0]['img']=={'id':'image-fixture','name':'写真'} and '画像実体' in dialogs[-1]
+    assert ev('T.state()')==old and ev('T.rawState()')==durable and ev('T.calls()')==calls
+    assert ev('T.status().text')=='端末に保存できません' and not errors,errors
+    c.close()
+    c=browser.new_context(service_workers='block',accept_downloads=True)
+    c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+    page=c.new_page();errors=[];dialogs=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('dialog',lambda d:(dialogs.append(d.message),d.accept()))
+    page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+    load();ev('T.start(null)');ev('T.seed()')
+    ev('raw=>T.importRescue(raw)',raw)
+    page.wait_for_function("Object.values(T.rows()).some(w=>w.title.includes('未保存の作品'))")
+    assert row()['basic']['x']=='initial'
+    restored=next(x for x in ev('T.rows()').values() if x['id']!='w-item' and '未保存の作品' in x['title'])
+    assert restored['plot']['x']=='未保存のプロット' and restored['basic']['x']=='未保存の設定'
+    assert restored['people'][0]['img']['name']=='写真' and restored['people'][0]['img']['id']!='image-fixture'
+    assert not errors,errors
+    print('PASS: emergency JSON after state CAS failure, safe image references, additive recovery and owner lock')
     c.close();browser.close()
