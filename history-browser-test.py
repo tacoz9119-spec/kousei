@@ -64,7 +64,7 @@ else:
     hook="""
 Object.assign(T,{
  ready:()=>IDB.db&&Store.authKnown&&S.templates,
- seed:async id=>{const w={id,title:'fixture',kind:'serial',schema:defaultTemplate(),basic:{x:'initial'},people:[],length:20,plot:{},scenes:[],baseLength:20,epOrder:['ep-1']};for(const n of [2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32])w['mig'+n]=true;return vaultRestore({w,e:{'ep-1':{id:'ep-1',title:'one',length:20,plot:{x:'episode data'},scenes:[]}}},id)},
+ seed:async id=>{const w={id,title:'fixture',kind:'novel',schema:defaultTemplate(),basic:{x:'initial'},people:[],length:20,plot:{x:'plot fixture'},scenes:[]};for(const n of [2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32])w['mig'+n]=true;return vaultRestore({w,e:null},id)},
  edit:async id=>{await vaultFlush();S.works[id].basic.x='LATEST';await vaultFlush()},
  row:(id,why)=>histRow(snapOf(id),why),get:id=>snapOf(id),active:id=>!!S.works[id],
  remove:id=>deleteWorkEverywhere(id),export:exportBackup,import:raw=>importBackup(T.makeFile(raw)),
@@ -109,7 +109,7 @@ with sync_playwright() as p:
     assert restored==id and js(a,'id=>T.active(id)',id)
     obj=js(a,'id=>T.get(id)',id); assert 'LATEST' in json.dumps(obj)
     if APP=='writer':assert obj['comments']['comment1']['t']=='note' and obj['memos'][0]['t']=='memo' and 'data-c="comment1"' in obj['html']
-    if APP=='kousei':assert 'ep-1' in obj['e'],obj
+    if APP=='kousei':assert obj['e'] is None and obj['w']['plot']['x']=='plot fixture',obj
     assert not js(a,'T.trash()')
     js(a,'id=>T.version(id)',id)
     assert 'initial' in json.dumps(js(a,'id=>T.get(id)',id))
