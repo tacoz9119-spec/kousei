@@ -1913,7 +1913,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.94.1';
+var VERSION = '1.94.2';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -2469,7 +2469,7 @@ function fsAdapter(fs){
         get:function(){ return withTimeout(FB.getDocs(ref)).then(function(sn){ return {docs:sn.docs.map(wrapDoc)}; }); },
         onSnapshot:function(next, err){
           return FB.onSnapshot(ref,{includeMetadataChanges:true}, function(sn){
-            next({fromCache:sn.metadata.fromCache,pending:sn.metadata.hasPendingWrites,docs:sn.docs.filter(d=>!d.metadata.hasPendingWrites).map(wrapDoc), docChanges:function(){ return sn.docChanges({includeMetadataChanges:true}).filter(c=>!c.doc.metadata.hasPendingWrites).map(function(c){ return {type:c.type, doc:wrapDoc(c.doc)}; }); }});
+            next({fromCache:sn.metadata.fromCache,pending:sn.metadata.hasPendingWrites||sn.docs.some(d=>d.metadata.hasPendingWrites),docs:sn.docs.filter(d=>!d.metadata.hasPendingWrites).map(wrapDoc), docChanges:function(){ return sn.docChanges({includeMetadataChanges:true}).filter(c=>!c.doc.metadata.hasPendingWrites).map(function(c){ return {type:c.type, doc:wrapDoc(c.doc)}; }); }});
           }, err);
         }
       };
@@ -2489,7 +2489,7 @@ var Store = {
     FB.onAuthStateChanged(this.auth, function(u){ Store.onUser(u); });
   },
   onUser: async function(u){
-    const gen=++this.generation;if(this.unsub){try{this.unsub()}catch(e){}this.unsub=null}
+    const gen=++this.generation;stopReceive()
     Object.keys(timers).forEach(cancelJob);this.authKnown=false;this.user=null;this.db=null;this.base=null;this.ready=false;this.mode='pending';S.modal=null;render();
     const owner=M.uid||V.owner(),allowed=u&&(!owner||owner==='local'||owner===u.uid)&&(M.uid===u.uid||BackupV1.claimOwner('Kousei',u.uid,u.email,Object.keys(S.works).length>0||await V.hasData()));
     if(gen!==this.generation||this.auth?.currentUser!==u)return;
@@ -2705,17 +2705,37 @@ function queue(key, fn, delay){
   timers[key] = setTimeout(function(){ run(key); }, delay == null ? PUSH_DELAY : delay);
   paintStatus();
 }
-var remoteWorking=false,syncErrors={};
+var remoteWorking=false,syncErrors={},remotePending=0,receiveBaseline=false,syncEpoch=0;
+function receiveErrors(){return Object.keys(syncErrors).filter(k=>k.startsWith('remote:'))}
+function currentSyncError(){
+ if(lastError)return lastError;
+ const key=Object.keys(syncErrors).find(k=>k.startsWith('remote:')||(k.startsWith('w:')?M.works[k.slice(2)]?.dirty&&supportedWork(S.works[k.slice(2)]):k.startsWith('del:')?!!M.deleted[k.slice(4)]:true));
+ return key?syncErrors[key]:null;
+}
 async function run(key){
- const fn=jobs[key];if(V.busy||BAK.runLocked.busy||inflight||remoteWorking){if(fn)queue(key,fn,500);return}
+ const fn=jobs[key];if(V.busy||BAK.runLocked.busy||inflight||remoteWorking||remotePending){if(fn)queue(key,fn,500);return}
  cancelJob(key);if(!fn||Store.mode!=='db'||!Store.ready||offline())return;
  const s=cloudSession();inflight++;paintStatus();
- try{if(!await ensureLocal())throw Error('端末保存に失敗');AS.valid(s);await fn();if(s.valid()){delete syncErrors[key];lastError=null}}
- catch(e){if(s.valid()){syncErrors[key]=e;lastError=e;retrySoon()}}
+ try{if(!await ensureLocal())throw Error('端末保存に失敗');AS.valid(s);await fn();if(s.valid())delete syncErrors[key]}
+ catch(e){if(s.valid()){syncErrors[key]=e;retrySoon(s)}}
  finally{inflight--;paintStatus()}
 }
 var retryTimer=null;
-function retrySoon(){if(retryTimer)return;retryTimer=setTimeout(async()=>{retryTimer=null;if(!await ensureLocal()){retrySoon();return}if(Store.mode==='db'&&!Store.ready){if(!offline()){if(Store.unsub)Store.unsub();subscribe()}}else{if(Store.mode==='db'&&Store.ready&&!offline()){for(const k of Object.keys(syncErrors).filter(k=>k.startsWith('remote:'))){try{await syncRemote(k.slice(7))}catch(e){}}}syncDirty()}},RETRY_DELAY)}
+function retrySoon(s=cloudSession()){
+ if(retryTimer||!s.valid())return;
+ retryTimer=setTimeout(async()=>{
+  retryTimer=null;if(!s.valid())return;
+  if(V.busy||BAK.runLocked.busy||inflight||remoteWorking||remotePending){retrySoon(s);return}
+  try{
+   if(!await ensureLocal()){retrySoon(s);return}if(!s.valid())return;
+   if(lastError||!Store.unsub){subscribe();return}
+   const failed=receiveErrors().map(k=>k.slice(7));
+   if(failed.length)await enqueueReceive(s,failed);
+   else if(!Store.ready&&receiveBaseline)await enqueueReceive(s,[]);
+   if(s.valid())syncDirty();
+  }catch(e){if(s.valid()){lastError=e;paintStatus();retrySoon(s)}}
+ },RETRY_DELAY);
+}
 function flushAll(){ensureLocal().then(ok=>{if(ok)syncDirty()})}
 
 function cancelJob(k){ if(timers[k]){ clearTimeout(timers[k]); delete timers[k]; } delete jobs[k]; }
@@ -2730,7 +2750,7 @@ function saveWorkQuiet(w, migrationOnly){
 function saveWorkSoon(w){ w.updatedAt = Date.now(); saveWorkQuiet(w); }
 function offline(){ return navigator.onLine === false; }
 const AS=AtomicSyncV1;
-function cloudSession(){const user=Store.user,base=Store.base,gen=Store.generation,project=Store.project;return {user,project,collection:'planner',valid:()=>!!user&&Store.mode==='db'&&Store.user===user&&Store.generation===gen&&Store.project===project&&Store.base===base&&base==='users/'+user.uid+'/planner'&&M.uid===user.uid&&(!Store.auth||Store.auth.currentUser===user)}}
+function cloudSession(){const user=Store.user,base=Store.base,gen=Store.generation,project=Store.project,epoch=syncEpoch;return {user,project,collection:'planner',valid:()=>!!user&&Store.mode==='db'&&Store.user===user&&Store.generation===gen&&syncEpoch===epoch&&!offline()&&Store.project===project&&Store.base===base&&base==='users/'+user.uid+'/planner'&&M.uid===user.uid&&(!Store.auth||Store.auth.currentUser===user)}}
 function checkSession(s){if(s)AS.valid(s)}
 function wire(v){return {j:JSON.stringify(v),rev:v.rev||0,dev:v.dev||'',t:Date.now()}}
 function unwire(v){if(typeof v?.j!=='string')AS.fail('同期作品のJSONが不正です。');const x=BAK.parse(v.j);if(!BAK.obj(x)||(v.rev||0)!==(x.rev||0))AS.fail('同期版の識別情報が一致しません。');return x}
@@ -2830,35 +2850,74 @@ function renderKeep(){
   window.scrollTo(0, y);
 }
 async function syncRemote(id,s=cloudSession()){
- if(!id.startsWith('w-')||(S.works[id]&&!supportedWork(S.works[id])))return;
- while(V.busy||BAK.runLocked.busy||inflight||remoteWorking)await sleep(100);AS.valid(s);remoteWorking=true;
- try{const r=await AS.read(s,id,null);AS.valid(s);await V.lock(()=>applyWork(id,r,s));delete syncErrors['remote:'+id]}
- catch(e){if(s.valid()){syncErrors['remote:'+id]=e;retrySoon()}throw e}finally{remoteWorking=false}
+ AS.valid(s);
+ if(!id.startsWith('w-')||(S.works[id]&&!supportedWork(S.works[id]))){delete syncErrors['remote:'+id];return}
+ while(V.busy||BAK.runLocked.busy||inflight||remoteWorking){AS.valid(s);await sleep(100)}
+ AS.valid(s);remoteWorking=true;paintStatus();
+ try{const r=await AS.read(s,id,null);AS.valid(s);await V.lock(()=>applyWork(id,r,s));AS.valid(s);delete syncErrors['remote:'+id]}
+ catch(e){if(s.valid()){syncErrors['remote:'+id]=e;retrySoon(s)}throw e}
+ finally{remoteWorking=false;paintStatus();if(s.valid()&&!remotePending)syncDirty()}
 }
+/* 受信キュー：一件の失敗で後続を飛ばさず、失敗IDのみを再試行する。
+   キャッシュ・未確定スナップショットでは削除照合しない。初回は全件を照合する。 */
 var remoteTail=Promise.resolve();
+function enqueueReceive(s,ids,fullIds=null){
+ if(!s.valid())return Promise.resolve();
+ remotePending++;paintStatus();
+ const process=async()=>{
+  if(!s.valid())return;
+  const work=new Set(ids);
+  if(fullIds)for(const id of Object.keys(S.works)){
+   const m=M.works[id];if(supportedWork(S.works[id])&&!fullIds.has(id)&&(m?.base||m?.syncFP))work.add(id);
+  }
+  for(const id of work){
+   if(!s.valid())return;
+   try{await syncRemote(id,s)}catch(e){if(s.valid())syncErrors['remote:'+id]=e}
+  }
+  if(!s.valid())return;
+  if(!Store.ready&&receiveBaseline&&!lastError&&!receiveErrors().length){
+   await vaultFlush();AS.valid(s);
+   if(receiveBaseline&&!lastError&&!receiveErrors().length){Store.ready=true;renderKeep()}
+  }
+ };
+ remoteTail=remoteTail.catch(()=>{}).then(process).catch(e=>{
+  if(s.valid()){lastError=e;Store.ready=false;retrySoon(s)}
+ }).finally(()=>{
+  if(!s.valid())return;
+  remotePending--;if(receiveErrors().length||lastError)retrySoon(s);paintStatus();syncDirty();
+ });
+ return remoteTail;
+}
+function onRemote(snap,s=cloudSession()){
+ if(!s.valid())return;
+ if(snap.fromCache||snap.pending){receiveBaseline=false;Store.ready=false;paintStatus();return}
+ const first=!receiveBaseline,docs=snap.docs,changes=first?docs.map(doc=>({doc})):snap.docChanges();
+ const ids=changes.filter(ch=>ch.doc.id.startsWith('w-')&&ch.doc.data()?.kind!=='serial').map(ch=>ch.doc.id);
+ receiveBaseline=true;lastError=null;
+ return enqueueReceive(s,ids,first?new Set(docs.map(d=>d.id)):null);
+}
+function stopReceive(){
+ syncEpoch++;if(Store.unsub){try{Store.unsub()}catch(e){}Store.unsub=null}
+ clearTimeout(retryTimer);retryTimer=null;remotePending=0;receiveBaseline=false;Store.ready=false;lastError=null;syncErrors={};
+}
 function subscribe(){
- const s=cloudSession();AS.valid(s);
- Store.unsub=Store.db.collection(Store.base).onSnapshot(snap=>{
-  if(snap.fromCache||snap.pending)return;
-  remoteTail=remoteTail.catch(()=>{}).then(async()=>{
-   if(!s.valid())return;const first=!Store.ready;
-   for(const ch of (first?snap.docs.map(doc=>({type:'added',doc})):snap.docChanges())){if(!s.valid())return;const id=ch.doc.id;if(id.startsWith('w-')&&ch.doc.data()?.kind!=='serial')await syncRemote(id,s)}
-   if(first){const ids=new Set(snap.docs.map(d=>d.id));for(const id of Object.keys(S.works)){if(supportedWork(S.works[id])&&!ids.has(id)&&wm(id).base)await syncRemote(id,s)}AS.valid(s);Store.ready=true;await vaultFlush();syncDirty();renderKeep();paintStatus()}
-  }).catch(e=>{if(s.valid()){lastError=e;paintStatus();retrySoon()}});
- },err=>{if(s.valid()){lastError=err||{code:'unavailable'};paintStatus();retrySoon()}});
+ stopReceive();if(Store.mode!=='db'||offline())return;
+ const s=cloudSession();AS.valid(s);paintStatus();
+ const failed=err=>{if(s.valid()){lastError=err||{code:'unavailable'};receiveBaseline=false;Store.ready=false;paintStatus();retrySoon(s)}};
+ try{Store.unsub=Store.db.collection(Store.base).onSnapshot(snap=>onRemote(snap,s),failed)}catch(e){failed(e)}
 }
 
 function anyDirty(){
   return Object.keys(M.works).some(function(k){ return M.works[k].dirty && supportedWork(S.works[k]); }) || Object.keys(M.deleted).length > 0;
 }
 function syncDirty(){
-  if(Store.mode !== 'db' || !Store.ready) return;
+  if(Store.mode !== 'db' || !Store.ready || offline() || remotePending || remoteWorking) return;
   Object.keys(M.deleted).forEach(function(wid){ queue('del:' + wid, function(){ return pushDelete(wid); }, 0); });
   Object.keys(M.works).forEach(function(wid){ if(M.works[wid].dirty && supportedWork(S.works[wid])) queue('w:' + wid, function(){ return pushWork(wid); }, 0); });
 }
 /* 通信が戻ったら、開いている作品の最新の版を確かめてから、0.5秒後に送る（脚本エディタと同じ） */
-window.addEventListener('online', function(){ lastError = null; paintStatus(); checkLatest().then(function(){ setTimeout(syncDirty, 500); }); });
-window.addEventListener('offline', paintStatus);
+window.addEventListener('online', function(){if(Store.mode==='db'){if(!Store.unsub||!receiveBaseline||lastError)subscribe();else checkLatest().then(()=>setTimeout(syncDirty,500))}paintStatus()});
+window.addEventListener('offline', function(){if(Store.mode==='db')stopReceive();paintStatus()});
 function isOffline(){ return navigator.onLine === false; }
 /* アプリを手前に戻したとき：開いている作品の最新の版を確かめる。確かめ終わるまで（最長8秒）入力を待ってもらう */
 var syncWait = false, waitTimer = null, checking = false;
@@ -2872,7 +2931,7 @@ function timeoutP(p, ms){ return Promise.race([p, new Promise(function(_, rej){ 
 async function checkLatest(){
  if(Store.mode!=='db'||!Store.ready||checking||isOffline())return;
  checking=true;setWait(true);const s=cloudSession();try{if(S.view==='work'&&S.workId)await syncRemote(S.workId,s)}
- catch(e){if(s.valid()){lastError=e;paintStatus()}}finally{checking=false;setWait(false)}
+ catch(e){/* Failed receive IDs are retried by syncRemote. */}finally{checking=false;setWait(false)}
 }
 
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') checkLatest(); });
@@ -2894,9 +2953,9 @@ function statusInfo(){
   if(Store.mode === 'pending') return {text:'端末に保存済み', err:false, st:'busy'};
   if(Store.mode !== 'db') return {text:Store.signedOut && Store.signedOut() ? '端末に保存済み・未ログイン' : '端末に保存済み（同期なし）', err:false, st:'off'};
   if(isOffline()) return {text:waiting ? '端末に保存済み・同期待ち（オフライン）' : '端末に保存済み（オフライン）', err:false, st:'off'};
-  if(!Store.ready) return lastError ? {text:'同期に失敗（再試行します）', err:true, st:'err'} : {text:'最新の版を確認中…', err:false, st:'busy'};
-  if(lastError||Object.keys(syncErrors).length) return {text:'同期に失敗（再試行します）', err:true, st:'err'};
-  if(inflight > 0) return {text:'同期中…', err:false, st:'busy'};
+  if(currentSyncError()) return {text:'同期に失敗（再試行します）', err:true, st:'err'};
+  if(inflight>0||remoteWorking||remotePending) return {text:'同期中…', err:false, st:'busy'};
+  if(!Store.ready) return {text:'最新の版を確認中…', err:false, st:'busy'};
   if(waiting) return {text:'端末に保存済み・同期待ち', err:false, st:'busy'};
   return {text:'同期済み', err:false, st:'done'};
 }
@@ -3255,7 +3314,7 @@ function syncPanel(){
   } else if(!Store.authKnown){
     body = '<p class="small">ログインの状態を確かめています…</p>';
   } else if(Store.user){
-    var err = Store.ready && lastError && lastError.code === 'permission-denied'
+    var err = currentSyncError()?.code === 'permission-denied'
       ? '<p class="err-text">このアカウントには同期の許可がありません。Firestoreのルールに書いたUIDと、ログインしたアカウントが同じか確かめてください。</p>' : '';
     /* ログイン中（1.53）：Tebikae と同じく、「メールアドレス・今の状態」の行と、赤い「ログアウト」の行 */
     body = '<div class="plist"><div class="prow sync-row"><span class="sync-mail">' + esc(Store.user.email || '') + '</span>' + stNow(true) + '</div>' +
@@ -3294,7 +3353,7 @@ function signInNow(){
 async function signOutNow(){
  if(syncBusy)return;
  try{await vaultFlush()}catch(e){toast(e.message);return}
- if(anyDirty()&&!confirm('未同期の作品・ひな形が端末に残ります。ログアウトしますか？'))return;
+ if(anyDirty()&&!confirm('未同期の作品が端末に残ります。ログアウトしますか？'))return;
  syncBusy=true;render();try{await FB.signOut(Store.auth);toast('ログアウトしました。作品はこの端末に残っています')}catch(e){toast('ログアウトできませんでした')}finally{syncBusy=false;render()}
 }
 function resetPass(){
