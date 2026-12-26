@@ -1913,10 +1913,9 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.94.0';
+var VERSION = '1.94.1';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
-  serial:{label:'連続脚本', def:null, hint:'話数を設定'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
 };
 /* 1.59：連続脚本はいったん外す（作ってある作品のデータは消さずに残し、一覧には出さない） */
@@ -2349,8 +2348,6 @@ function migScenes21(w){
     return moved;
   }
   if(fix(w.scenes)) ch = true;
-  var eps = S.episodes && S.episodes[w.id];
-  if(eps) Object.keys(eps).forEach(function(eid){ if(fix(eps[eid] && eps[eid].scenes)){ markEp(w, eid); ch = true; } });
   return ch;
 }
 /* 基本設定：2行目に舞台・主人公、3行目に作品の核・メモを並べる（4つの見出しが初期の並びのままのときだけ） */
@@ -2381,50 +2378,9 @@ function migBasic11(sch){
 function migMemoRows(sch){
   ((sch && sch.basic) || []).forEach(function(f){ if((f.label === 'メモ' || f.label === '類似作品・参考にした作品') && f.rows === 6) f.rows = 5; });
 }
-function migrateTemplates(){
-  var t = S.templates, ch = false;
-  if(!t){ t = S.templates = defaultTemplates(); ['mig2','mig3','mig4','mig5','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig26','mig28','mig29','mig30','mig31','mig32'].forEach(function(k){ t[k] = true; }); return true; }
-  if(t.movie && !t.mig5){ t.single = t.movie; delete t.movie; delete t.other; ch = true; }
-  if(!t.mig5){ t.mig5 = true; ch = true; }
-  if(!t.single){ t.single = defaultTemplate(); ch = true; }
-  if(!t.serial){ t.serial = defaultTemplate(); ch = true; }
-  /* 小説のひな形は、最初は単発脚本のひな形と同じ内容から始める */
-  if(!t.novel){ t.novel = clone(t.single); ch = true; }
-  if(!t.mig4){ KIND_ORDER.forEach(function(k){ migRef(t[k].basic); }); t.mig4 = true; ch = true; }
-  if(!t.mig7){ KIND_ORDER.forEach(function(k){ migEra(t[k].basic, null); }); t.mig7 = true; ch = true; }
-  if(!t.mig6){ KIND_ORDER.forEach(function(k){ migRef(t[k].basic); migMemo(t[k].basic); }); t.mig6 = true; ch = true; }
-  if(!t.mig3){ KIND_ORDER.forEach(function(k){ migPerson(t[k].person); }); t.mig3 = true; ch = true; }
-  if(!t.mig2){ t.mig2 = true; ch = true; }
-  KIND_ORDER.forEach(function(k){ TPL_TABS.forEach(function(x){ if(!t[k][x[0]]){ t[k][x[0]] = []; ch = true; } }); });
-  if(!t.mig8){ KIND_ORDER.forEach(function(k){ migLayout(t[k]); }); t.mig8 = true; ch = true; }
-  if(!t.mig9){ KIND_ORDER.forEach(function(k){ migMemoRows(t[k]); }); t.mig9 = true; ch = true; }
-  if(!t.mig10){ KIND_ORDER.forEach(function(k){ migHeads(t[k].basic); }); t.mig10 = true; ch = true; }
-  if(!t.mig11){ KIND_ORDER.forEach(function(k){ migBasic11(t[k]); }); t.mig11 = true; ch = true; }
-  if(!t.mig12){ KIND_ORDER.forEach(function(k){ migPerson12(t[k]); }); t.mig12 = true; ch = true; }
-  if(!t.mig13){ KIND_ORDER.forEach(function(k){ migRows13(t[k]); }); t.mig13 = true; ch = true; }
-  if(!t.mig14){ KIND_ORDER.forEach(function(k){ migCard14(t[k]); }); t.mig14 = true; ch = true; }
-  if(!t.mig15){ KIND_ORDER.forEach(function(k){ migRows15(t[k]); }); t.mig15 = true; ch = true; }
-  if(!t.mig16){ KIND_ORDER.forEach(function(k){ migPerson16(t[k]); }); t.mig16 = true; ch = true; }
-  if(!t.mig17){ KIND_ORDER.forEach(function(k){ migPerson17(t[k]); }); t.mig17 = true; ch = true; }
-  if(!t.mig18){ KIND_ORDER.forEach(function(k){ migPerson18(t[k]); }); t.mig18 = true; ch = true; }
-  if(!t.mig19){ KIND_ORDER.forEach(function(k){ migPerson19(t[k]); }); t.mig19 = true; ch = true; }
-  if(!t.mig20){ KIND_ORDER.forEach(function(k){ migBasic20(t[k] && t[k].basic); }); t.mig20 = true; ch = true; }
-  if(!t.mig21){ KIND_ORDER.forEach(function(k){ migCard21(t[k]); }); t.mig21 = true; ch = true; }
-  if(!t.mig22){ KIND_ORDER.forEach(function(k){ migCard22(t[k]); }); t.mig22 = true; ch = true; }
-  if(!t.mig23){ KIND_ORDER.forEach(function(k){ migCard23(t[k]); }); t.mig23 = true; ch = true; }
-  if(!t.mig24){ ['single','serial','novel'].forEach(function(k){ migPerson24(t[k]); }); t.mig24 = true; ch = true; }
-  if(!t.mig26){ ['single','serial','novel'].forEach(function(k){ migPerson26(t[k]); }); t.mig26 = true; ch = true; }
-  if(!t.mig28){ ['single','serial','novel'].forEach(function(k){ migBasic28(t[k]); migPerson28(t[k]); }); t.mig28 = true; ch = true; }
-  if(!t.mig29){ ['single','serial','novel'].forEach(function(k){ migBasic29(t[k]); }); t.mig29 = true; ch = true; }
-  if(!t.mig30){ ['single','serial','novel'].forEach(function(k){ migBasic30(t[k]); }); t.mig30 = true; ch = true; }
-  if(!t.mig31){ ['single','serial','novel'].forEach(function(k){ migPerson31(t[k]); }); t.mig31 = true; ch = true; }
-  if(!t.mig32){ ['single','serial','novel'].forEach(function(k){ migPerson32(t[k]); }); t.mig32 = true; ch = true; }
-  return ch;
-}
 function migrateWork(w){
   var ch = false;
   if(w.kind === 'movie' || w.kind === 'other'){ w.kind = 'single'; ch = true; }
-  if(w.kind === 'serial' && !w.series){ w.series = {a1:{text:'',eps:[]}, a2:{text:'',eps:[]}, a3:{text:'',eps:[]}, pp1:'', mp:'', pp2:''}; ch = true; }
   if(!w.schema) return ch;
   if(!w.mig7){ w.basic = w.basic || {}; migEra(w.schema.basic, w.basic); w.mig7 = true; ch = true; }
   if(!w.mig6){ migRef(w.schema.basic); migMemo(w.schema.basic); w.mig4 = true; w.mig6 = true; ch = true; }
@@ -2464,28 +2420,25 @@ function migrateWork(w){
   if(migScenes21(w)) ch = true;
   return ch;
 }
-function defaultTemplates(){ var t = {}; KIND_ORDER.forEach(function(k){ t[k] = defaultTemplate(); }); return t; }
 function emptyPlot(withHook){ var p = {a1:'',a1b:'',a1c:'',pp1:'',a2a:'',mp:'',a2b:'',a2c:'',pp2:'',a3:'',a3b:''}; if(withHook) p.hook = ''; return p; }
 
 /* ---------- state ---------- */
 var S = {
-  templates:null, works:{}, episodes:{},
+  // Legacy template and episode fields are retained only as opaque backup data.
+  templates:{}, works:{}, episodes:{},
   view:'list', listFilter:'all', workId:null, tab:'basic', personId:null,
-  boxFilter:'all', epId:null, epSub:'plot', tplKind:'single', tplTab:'basic',
+  boxFilter:'all',
   modal:null, dl:null
 };
 function curWork(){ return S.works[S.workId] || null; }
-function epsOf(w){ var m = S.episodes[w.id] || {}; return (w.epOrder || []).map(function(id){ return m[id]; }).filter(Boolean); }
-function epNo(w, eid){ return (w.epOrder || []).indexOf(eid) + 1; }
-function actOfEp(w, eid){ var s = w.series || {}; for(var i=0;i<ACTS.length;i++){ var a = s[ACTS[i][0]]; if(a && a.eps && a.eps.indexOf(eid) >= 0) return ACTS[i][1]; } return ''; }
+function supportedWork(w){return !!w&&['single','novel','movie','other'].includes(w.kind)}
 function workMeta(w){
-  if(w.kind === 'serial') return KINDS.serial.label + '・全' + (w.epOrder || []).length + '話';
   return KINDS[w.kind].label + '・' + w.length + U(w);
 }
 
 /* ---------- storage: this device first, then your account (same scheme as 脚本エディタ) ---------- */
 var DEV = 'd' + uid();
-var M = {works:{}, tpl:{base:0, dirty:false}, deleted:{}};
+var M = {works:{}, deleted:{}};
 var dirtyEps = {}, editSeq = {};
 function wm(wid){ return M.works[wid] || (M.works[wid] = {base:0, dirty:false}); }
 function nextRev(base){ return Math.max((base || 0) + 1, Date.now()); }
@@ -2775,123 +2728,77 @@ function saveWorkQuiet(w, migrationOnly){
   if(Store.mode === 'db') queue('w:' + w.id, function(){ return pushWork(w.id); }); else paintStatus();
 }
 function saveWorkSoon(w){ w.updatedAt = Date.now(); saveWorkQuiet(w); }
-function markEp(w, eid){ (dirtyEps[w.id] = dirtyEps[w.id] || {})[eid] = true; }
-function saveEpSoon(w, ep){ markEp(w, ep.id); saveWorkSoon(w); }
-function saveTemplatesSoon(migrationOnly){
-  M.tpl.dirty = migrationOnly === true ? (M.tpl.dirty === true ? true : 'mig') : true;
-  M.tpl.fresh = false;
-  if(migrationOnly !== true) editPending = true;
-  localSoon();
-  if(Store.mode === 'db') queue('templates', pushTemplates); else paintStatus();
-}
 function offline(){ return navigator.onLine === false; }
 const AS=AtomicSyncV1;
 function cloudSession(){const user=Store.user,base=Store.base,gen=Store.generation,project=Store.project;return {user,project,collection:'planner',valid:()=>!!user&&Store.mode==='db'&&Store.user===user&&Store.generation===gen&&Store.project===project&&Store.base===base&&base==='users/'+user.uid+'/planner'&&M.uid===user.uid&&(!Store.auth||Store.auth.currentUser===user)}}
 function checkSession(s){if(s)AS.valid(s)}
 function wire(v){return {j:JSON.stringify(v),rev:v.rev||0,dev:v.dev||'',t:Date.now()}}
 function unwire(v){if(typeof v?.j!=='string')AS.fail('同期作品のJSONが不正です。');const x=BAK.parse(v.j);if(!BAK.obj(x)||(v.rev||0)!==(x.rev||0))AS.fail('同期版の識別情報が一致しません。');return x}
-function comparable(w,e){const raw=BAK.clone(w);if(raw.kind==='serial')raw.episodes=(raw.epOrder||[]).map(id=>e?.[id]);return backupWorkCompare(backupWork(raw))}
+function comparable(w){if(!supportedWork(w))AS.fail('連続脚本などの旧形式は現在の版では同期できません。');return backupWorkCompare(backupWork(w))}
 function workVal(id,r){
- const w=unwire(r.parent),e={};if(w.id!==id||!Number.isSafeInteger(w.rev||0))AS.fail('同期作品のID・版が不正です。');
- for(const [k,x] of Object.entries(r.children)){const ep=unwire(x);if(ep.id!==k)AS.fail('エピソードのIDが一致しません。');e[k]=ep}
- if(w.kind!=='serial'&&Object.keys(e).length)AS.fail('作品に不明なエピソードがあります。');
- if(w.kind==='serial'&&Object.keys(e).length!==(w.epOrder||[]).length)AS.fail('連載各話のデータが不足しています。');
- comparable(w,e);delete w.dev;return {w,e:w.kind==='serial'?e:null};
+ const w=unwire(r.parent);if(w.id!==id||!Number.isSafeInteger(w.rev||0))AS.fail('同期作品のID・版が不正です。');
+ comparable(w);delete w.dev;return w;
 }
 function localSnapshot(){const before=backupState(),st=JSON.parse(before);Object.defineProperty(st,'__before',{value:before,enumerable:false});return st}
 async function publish(st,s){
  checkSession(s);clearTimeout(localTimer);localTimer=null;if(st.__before!==backupState())AS.fail('端末データが変更されました。再確認します。','retry');await persistSnapshot(JSON.stringify(st));if(st.__before!==backupState()){await ensureLocal();AS.fail('端末データが変更されました。再確認します。','retry')}vaultPublish(st);editPending=backupState()!==savedState;checkSession(s);paintStatus()
 }
 async function acknowledgeWork(id,r,s){
- checkSession(s);await vaultFlush();checkSession(s);const st=localSnapshot(),local=st.works[id];if(!local)return;
- const full=workVal(id,r),same=AS.equal(comparable(local,st.episodes[id]),comparable(full.w,full.e)),m=st.meta.works[id]||{};
- m.base=full.w.rev||0;m.syncFP=r.fp;m.dirty=!same;delete m.syncPending;local.rev=m.base;st.meta.works[id]=m;
- if(same)delete st.dirtyEps[id];await publish(st,s);
+ checkSession(s);await vaultFlush();checkSession(s);const st=localSnapshot(),local=st.works[id];if(!supportedWork(local))return;
+ const full=workVal(id,r),same=AS.equal(comparable(local),comparable(full)),m=st.meta.works[id]||{};
+ m.base=full.rev||0;m.syncFP=r.fp;m.dirty=!same;delete m.syncPending;local.rev=m.base;st.meta.works[id]=m;
+ await publish(st,s);
 }
 async function stageConflict(st,id,r){
- const local=st.works[id],eps=st.episodes[id],fp=await AS.hash([comparable(local,eps),r?.fp||'absent']);
+ const local=st.works[id],fp=await AS.hash([comparable(local),r?.fp||'absent']);
  let cid=await BAK.alias('Kousei','work','sync-conflict:'+id,fp),copy={...BAK.clone(local),id:cid,title:(local.title||'無題の作品')+'（競合版）'};delete copy.rev;delete copy.dev;
- if(st.works[cid]){if(AS.equal(comparable(st.works[cid],st.episodes[cid]),comparable(copy,eps)))return null;cid='w-'+uid();copy.id=cid}
+ if(st.works[cid]){if(supportedWork(st.works[cid])&&AS.equal(comparable(st.works[cid]),comparable(copy)))return null;cid='w-'+uid();copy.id=cid}
  st.works[cid]=copy;st.meta.works[cid]={base:0,dirty:true};
- if(copy.kind==='serial'){st.episodes[cid]=BAK.clone(eps||{});st.dirtyEps[cid]=Object.fromEntries(Object.keys(eps||{}).map(k=>[k,true]))}
  return cid;
 }
 async function applyWork(id,r,s){
  checkSession(s);await vaultFlush();checkSession(s);
  const st=localSnapshot(),local=st.works[id],m=st.meta.works[id]||{base:0,dirty:false};
- if(st.meta.deleted[id])return;
+ if(st.meta.deleted[id]||(local&&!supportedWork(local)))return;
  if(r){
   const full=workVal(id,r);
-  if(local&&(AS.confirmed(r,m)||AS.equal(comparable(local,st.episodes[id]),comparable(full.w,full.e)))){await acknowledgeWork(id,r,s);return}
+  if(local&&(AS.confirmed(r,m)||AS.equal(comparable(local),comparable(full)))){await acknowledgeWork(id,r,s);return}
   if(m.syncFP===r.fp)return;
-  let copy=null;if(local){await histSave(snapOf(id),'remote');checkSession(s);if(m.dirty)copy=await stageConflict(st,id,r);histWarnCut(charCount(workText(local,st.episodes[id])),charCount(workText(full.w,full.e)),full.w.title)}
-  st.works[id]=full.w;if(full.e)st.episodes[id]=full.e;else delete st.episodes[id];delete st.dirtyEps[id];st.meta.works[id]={base:full.w.rev||0,dirty:false,syncFP:r.fp};
+  let copy=null;if(local){await histSave(snapOf(id),'remote');checkSession(s);if(m.dirty)copy=await stageConflict(st,id,r);histWarnCut(charCount(workText(local)),charCount(workText(full)),full.title)}
+  st.works[id]=full;st.meta.works[id]={base:full.rev||0,dirty:false,syncFP:r.fp};
   await publish(st,s);if(copy){queue('w:'+copy,()=>pushWork(copy),1000);toast('競合版を保存しました。元の作品も残します。')}
   if(migrateWork(S.works[id]))saveWorkQuiet(S.works[id],true);if(S.view==='work'&&S.workId===id)histReset();renderKeep();return;
  }
  if(!local||(!m.base&&!m.syncFP))return;
  await V.stageDelete(histRow(snapOf(id),'deleted'),snapOf(id),true);checkSession(s);
- const copy=m.dirty?await stageConflict(st,id,r):null;delete st.works[id];delete st.episodes[id];delete st.dirtyEps[id];delete st.meta.works[id];await publish(st,s);cancelJob('w:'+id);
+ const copy=m.dirty?await stageConflict(st,id,r):null;delete st.works[id];delete st.meta.works[id];await publish(st,s);cancelJob('w:'+id);
  if(copy)queue('w:'+copy,()=>pushWork(copy),1000);
  if(S.view==='work'&&S.workId===id){S.view='list';histReset()}render();toast('別の端末で削除された作品をゴミ箱に移しました');
 }
 async function pushWork(id){
- if(!Store.ready||offline())return;const s=cloudSession();AS.valid(s);const before=await AS.read(s,id,'eps');let target=null;
+ if(!Store.ready||offline()||!supportedWork(S.works[id]))return;const s=cloudSession();AS.valid(s);const before=await AS.read(s,id,null);let target=null;
  await V.lock(async()=>{
-  await vaultFlush();AS.valid(s);const st=localSnapshot(),w=st.works[id],m=st.meta.works[id];if(!w||!m?.dirty)return;
-  if(before){const full=workVal(id,before);if(AS.confirmed(before,m)||AS.equal(comparable(w,st.episodes[id]),comparable(full.w,full.e))){await acknowledgeWork(id,before,s);return}}
+  await vaultFlush();AS.valid(s);const st=localSnapshot(),w=st.works[id],m=st.meta.works[id];if(!supportedWork(w)||!m?.dirty)return;
+  if(before){const full=workVal(id,before);if(AS.confirmed(before,m)||AS.equal(comparable(w),comparable(full))){await acknowledgeWork(id,before,s);return}}
   if(!AS.baseMatches(before,m)){await applyWork(id,before,s);return}
-  const e=st.episodes[id]||{};comparable(w,e);const children={};
-  if(w.kind==='serial')for(const eid of w.epOrder){const ep=e[eid],old=before?.children[eid];children[eid]=old&&AS.equal(unwire(old),ep)?old:wire(ep)}
-  const body={...w,rev:nextRev(Math.max(m.base||0,before?unwire(before.parent).rev||0:0)),dev:DEV};target=await AS.target(wire(body),children);
+  comparable(w);
+  const body={...w,rev:nextRev(Math.max(m.base||0,before?unwire(before.parent).rev||0:0)),dev:DEV};target=await AS.target(wire(body));
   m.syncPending={op:target.parent.syncOp,fp:target.fp};await publish(st,s);
  },{allowSync:true});
  if(!target)return;
- if(!await AS.commit(s,id,'eps',before,target))AS.fail('別端末で作品が変更されました。再確認します。','conflict');
- const after=await AS.read(s,id,'eps');AS.valid(s);if(after?.fp!==target.fp)AS.fail('作品の同期結果を再確認します。','retry');
+ if(!await AS.commit(s,id,null,before,target))AS.fail('別端末で作品が変更されました。再確認します。','conflict');
+ const after=await AS.read(s,id,null);AS.valid(s);if(after?.fp!==target.fp)AS.fail('作品の同期結果を再確認します。','retry');
  await V.lock(()=>acknowledgeWork(id,after,s),{allowSync:true});
 }
-function templateVal(r){const v=unwire(r.parent);if(!BAK.obj(v.data)||!Number.isSafeInteger(v.rev||0))AS.fail('ひな形の同期データが不正です。');BAK.nestedIds(v.data);return v}
-async function applyTemplates(r,s){
- checkSession(s);await vaultFlush();checkSession(s);if(!r)return;
- const v=templateVal(r),st=localSnapshot(),m=st.meta.tpl,same=AS.equal(v.data,st.templates);
- if(same||AS.confirmed(r,m)){m.base=v.rev||0;m.syncFP=r.fp;m.dirty=!same;m.fresh=false;delete m.syncPending;delete m.conflict;await publish(st,s);return}
- if(m.syncFP===r.fp)return;
- if(m.dirty&&!m.fresh){m.conflict={remote:v.data,fp:r.fp,rev:v.rev||0};await publish(st,s);toast('ひな形に競合があります。設定から確認してください。');return}
- st.templates=BAK.clone(v.data);st.meta.tpl={base:v.rev||0,dirty:false,fresh:false,syncFP:r.fp};await publish(st,s);S.templates=st.templates;
- if(migrateTemplates())saveTemplatesSoon(true);renderKeep();
-}
-async function pushTemplates(){
- if(!Store.ready||offline())return;const s=cloudSession(),before=await AS.read(s,'templates',null);let target=null;
- await V.lock(async()=>{
-  await vaultFlush();AS.valid(s);const st=localSnapshot(),m=st.meta.tpl;if(!m.dirty||m.conflict)return;
-  if(before){const v=templateVal(before);if(AS.confirmed(before,m)||AS.equal(v.data,st.templates)){await applyTemplates(before,s);return}}
-  if(!AS.baseMatches(before,m)){if(before)await applyTemplates(before,s);else AS.fail('ひな形の同期先を確認できません。');return}
-  target=await AS.target(wire({data:st.templates,rev:nextRev(m.base),dev:DEV}));m.syncPending={op:target.parent.syncOp,fp:target.fp};await publish(st,s);
- },{allowSync:true});
- if(!target)return;
- if(!await AS.commit(s,'templates',null,before,target))AS.fail('ひな形が変更されました。再確認します。','conflict');
- const after=await AS.read(s,'templates',null);AS.valid(s);if(after?.fp!==target.fp)AS.fail('ひな形の同期結果を再確認します。','retry');
- await V.lock(()=>applyTemplates(after,s),{allowSync:true});
-}
-async function resolveTemplates(useLocal){
- try{await V.lock(async()=>{
-  await vaultFlush();const st=localSnapshot(),c=st.meta.tpl.conflict;if(!c)return;
-  for(const t of [st.templates,c.remote])if(!st.backupTemplateArchives.some(x=>AS.equal(x,t)))st.backupTemplateArchives.push(BAK.clone(t));
-  if(!useLocal)st.templates=BAK.clone(c.remote);
-  st.meta.tpl={base:c.rev,syncFP:c.fp,dirty:useLocal,fresh:false};await publish(st,null);S.templates=st.templates;render();syncDirty();toast('ひな形を確定しました。両方の版は退避版に保存しました。');
- })}catch(e){V.err(e)}
-}
-
 async function deleteWorkEverywhere(wid,remote=false){
  return V.lock(async()=>{
-  const w=S.works[wid];if(!w)return;
+  const w=S.works[wid];if(!supportedWork(w))return;
   await vaultFlush();const snap=snapOf(wid),m=M.works[wid]||{},entry=await V.stageDelete(histRow(snap,remote?'deleted':'removed'),snap,remote||!!m.base||!!M.uid);
-  const state=JSON.parse(backupState()),e=state.episodes[wid]||{};
-  if(remote&&m.dirty===true){const nid='w-'+uid(),mine={...clone(w),id:nid,title:(w.title||'無題')+'（'+DEVICE()+'で書いた版）'};delete mine.rev;state.works[nid]=mine;state.meta.works[nid]={base:0,dirty:true};if(w.kind==='serial'){state.episodes[nid]=clone(e);state.dirtyEps[nid]=Object.fromEntries(Object.keys(e).map(k=>[k,true]))}}
-  if(!remote&&(m.base>0||m.syncPending)){state.meta.deleted[wid]={rev:m.base,syncFP:m.syncFP,syncPending:m.syncPending,legacyBody:!m.dirty?await AS.hash(comparable(w,e)):null}}
+  const state=JSON.parse(backupState());
+  if(remote&&m.dirty===true){const nid='w-'+uid(),mine={...clone(w),id:nid,title:(w.title||'無題')+'（'+DEVICE()+'で書いた版）'};delete mine.rev;state.works[nid]=mine;state.meta.works[nid]={base:0,dirty:true};}
+  if(!remote&&(m.base>0||m.syncPending)){state.meta.deleted[wid]={rev:m.base,syncFP:m.syncFP,syncPending:m.syncPending,legacyBody:!m.dirty?await AS.hash(comparable(w)):null}}
   else delete state.meta.deleted[wid];
-  delete state.works[wid];delete state.episodes[wid];delete state.dirtyEps[wid];delete state.meta.works[wid];
+  delete state.works[wid];delete state.meta.works[wid];
   await persistSnapshot(JSON.stringify(state));vaultPublish(state);delete editSeq[wid];cancelJob('w:'+wid);
   if(S.view==='work'&&S.workId===wid){S.view='list';histReset()}render();
   if(!remote)V.undoToast(entry);else toast('別の端末で削除された作品をゴミ箱に移しました');
@@ -2899,18 +2806,18 @@ async function deleteWorkEverywhere(wid,remote=false){
  })
 }
 async function pushDelete(id){
- if(!Store.ready||offline())return;const s=cloudSession();AS.valid(s);const before=await AS.read(s,id,'eps');
+ if(!Store.ready||offline())return;const s=cloudSession();AS.valid(s);const before=await AS.read(s,id,null);
  let permitted=false,token=null;
  await V.lock(async()=>{
   await vaultFlush();AS.valid(s);const st=localSnapshot();token=st.meta.deleted[id];if(!token)return;
   if(!before){delete st.meta.deleted[id];await publish(st,s);return}
   const full=workVal(id,before);
-  permitted=AS.confirmed(before,token)||token.syncFP===before.fp||(!token.syncFP&&token.rev===full.w.rev&&token.legacyBody===await AS.hash(comparable(full.w,full.e)));
-  if(!permitted){st.works[id]=full.w;st.meta.works[id]={base:full.w.rev||0,dirty:false,syncFP:before.fp};if(full.e)st.episodes[id]=full.e;delete st.meta.deleted[id];await publish(st,s);render();toast('別の端末の更新があるため、削除を見送りました。ゴミ箱には元の版が残っています。')}
+  permitted=AS.confirmed(before,token)||token.syncFP===before.fp||(!token.syncFP&&token.rev===full.rev&&token.legacyBody===await AS.hash(comparable(full)));
+  if(!permitted){st.works[id]=full;st.meta.works[id]={base:full.rev||0,dirty:false,syncFP:before.fp};delete st.meta.deleted[id];await publish(st,s);render();toast('別の端末の更新があるため、削除を見送りました。ゴミ箱には元の版が残っています。')}
  },{allowSync:true});
  if(!permitted)return;
- if(!await AS.remove(s,id,'eps',before))AS.fail('別端末で作品が変更されました。再確認します。','conflict');
- const after=await AS.read(s,id,'eps');AS.valid(s);if(after)AS.fail('削除結果を再確認します。','retry');
+ if(!await AS.remove(s,id,null,before))AS.fail('別端末で作品が変更されました。再確認します。','conflict');
+ const after=await AS.read(s,id,null);AS.valid(s);if(after)AS.fail('削除結果を再確認します。','retry');
  await V.lock(async()=>{await vaultFlush();AS.valid(s);const st=localSnapshot();if(st.meta.deleted[id]&&AS.equal(st.meta.deleted[id],token)){delete st.meta.deleted[id];await publish(st,s)}},{allowSync:true});
 }
 
@@ -2923,8 +2830,9 @@ function renderKeep(){
   window.scrollTo(0, y);
 }
 async function syncRemote(id,s=cloudSession()){
+ if(!id.startsWith('w-')||(S.works[id]&&!supportedWork(S.works[id])))return;
  while(V.busy||BAK.runLocked.busy||inflight||remoteWorking)await sleep(100);AS.valid(s);remoteWorking=true;
- try{const r=await AS.read(s,id,id==='templates'?null:'eps');AS.valid(s);await V.lock(()=>id==='templates'?applyTemplates(r,s):applyWork(id,r,s));delete syncErrors['remote:'+id]}
+ try{const r=await AS.read(s,id,null);AS.valid(s);await V.lock(()=>applyWork(id,r,s));delete syncErrors['remote:'+id]}
  catch(e){if(s.valid()){syncErrors['remote:'+id]=e;retrySoon()}throw e}finally{remoteWorking=false}
 }
 var remoteTail=Promise.resolve();
@@ -2934,20 +2842,19 @@ function subscribe(){
   if(snap.fromCache||snap.pending)return;
   remoteTail=remoteTail.catch(()=>{}).then(async()=>{
    if(!s.valid())return;const first=!Store.ready;
-   for(const ch of (first?snap.docs.map(doc=>({type:'added',doc})):snap.docChanges())){if(!s.valid())return;const id=ch.doc.id;if(id==='templates'||id.startsWith('w-'))await syncRemote(id,s)}
-   if(first){const ids=new Set(snap.docs.map(d=>d.id));for(const id of Object.keys(S.works)){if(!ids.has(id)&&wm(id).base)await syncRemote(id,s)}AS.valid(s);Store.ready=true;await vaultFlush();syncDirty();renderKeep();paintStatus()}
+   for(const ch of (first?snap.docs.map(doc=>({type:'added',doc})):snap.docChanges())){if(!s.valid())return;const id=ch.doc.id;if(id.startsWith('w-')&&ch.doc.data()?.kind!=='serial')await syncRemote(id,s)}
+   if(first){const ids=new Set(snap.docs.map(d=>d.id));for(const id of Object.keys(S.works)){if(supportedWork(S.works[id])&&!ids.has(id)&&wm(id).base)await syncRemote(id,s)}AS.valid(s);Store.ready=true;await vaultFlush();syncDirty();renderKeep();paintStatus()}
   }).catch(e=>{if(s.valid()){lastError=e;paintStatus();retrySoon()}});
  },err=>{if(s.valid()){lastError=err||{code:'unavailable'};paintStatus();retrySoon()}});
 }
 
 function anyDirty(){
-  return Object.keys(M.works).some(function(k){ return M.works[k].dirty && S.works[k]; }) || !!M.tpl.dirty || Object.keys(M.deleted).length > 0;
+  return Object.keys(M.works).some(function(k){ return M.works[k].dirty && supportedWork(S.works[k]); }) || Object.keys(M.deleted).length > 0;
 }
 function syncDirty(){
   if(Store.mode !== 'db' || !Store.ready) return;
   Object.keys(M.deleted).forEach(function(wid){ queue('del:' + wid, function(){ return pushDelete(wid); }, 0); });
-  Object.keys(M.works).forEach(function(wid){ if(M.works[wid].dirty && S.works[wid]) queue('w:' + wid, function(){ return pushWork(wid); }, 0); });
-  if(M.tpl.dirty&&!M.tpl.conflict) queue('templates', pushTemplates, 0);
+  Object.keys(M.works).forEach(function(wid){ if(M.works[wid].dirty && supportedWork(S.works[wid])) queue('w:' + wid, function(){ return pushWork(wid); }, 0); });
 }
 /* 通信が戻ったら、開いている作品の最新の版を確かめてから、0.5秒後に送る（脚本エディタと同じ） */
 window.addEventListener('online', function(){ lastError = null; paintStatus(); checkLatest().then(function(){ setTimeout(syncDirty, 500); }); });
@@ -2964,7 +2871,7 @@ function setWait(on){
 function timeoutP(p, ms){ return Promise.race([p, new Promise(function(_, rej){ setTimeout(function(){ rej({code:'timeout'}); }, ms); })]); }
 async function checkLatest(){
  if(Store.mode!=='db'||!Store.ready||checking||isOffline())return;
- checking=true;setWait(true);const s=cloudSession();try{if(S.view==='work'&&S.workId)await syncRemote(S.workId,s);else await syncRemote('templates',s)}
+ checking=true;setWait(true);const s=cloudSession();try{if(S.view==='work'&&S.workId)await syncRemote(S.workId,s)}
  catch(e){if(s.valid()){lastError=e;paintStatus()}}finally{checking=false;setWait(false)}
 }
 
@@ -2988,7 +2895,6 @@ function statusInfo(){
   if(Store.mode !== 'db') return {text:Store.signedOut && Store.signedOut() ? '端末に保存済み・未ログイン' : '端末に保存済み（同期なし）', err:false, st:'off'};
   if(isOffline()) return {text:waiting ? '端末に保存済み・同期待ち（オフライン）' : '端末に保存済み（オフライン）', err:false, st:'off'};
   if(!Store.ready) return lastError ? {text:'同期に失敗（再試行します）', err:true, st:'err'} : {text:'最新の版を確認中…', err:false, st:'busy'};
-  if(M.tpl.conflict)return {text:'ひな形の競合を確認してください',err:true,st:'err'};
   if(lastError||Object.keys(syncErrors).length) return {text:'同期に失敗（再試行します）', err:true, st:'err'};
   if(inflight > 0) return {text:'同期中…', err:false, st:'busy'};
   if(waiting) return {text:'端末に保存済み・同期待ち', err:false, st:'busy'};
@@ -3105,7 +3011,7 @@ function histModalHTML(m){
 async function histRestore(k){
   var x = (S.modal && S.modal.all || []).find(function(y){ return y.k === k; });
   var sn = null; try{ sn = JSON.parse(x.body); }catch(e){}
-  if(!x || !sn || !sn.w){ toast('この版を読み込めませんでした'); return; }
+  if(!x || !sn || !supportedWork(sn.w)){ toast('この版を読み込めませんでした'); return; }
   var when = histWhen(x.at);
   closeModal();
   if(S.works[x.doc]){
@@ -3115,7 +3021,7 @@ async function histRestore(k){
     migrateWork(w);
     checkpoint();
     S.works[x.doc] = w;
-    if(w.kind === 'serial'){ S.episodes[x.doc] = sn.e || {}; Object.keys(S.episodes[x.doc]).forEach(function(eid){ markEp(w, eid); }); migScenes21(w); }
+    
     saveWorkSoon(w); histMark(x.doc);
     S.view = 'work'; S.workId = x.doc; render(); window.scrollTo(0, 0);
     toast(when + 'の版に戻しました。戻す前の状態も「以前の版」に残しています', 5000);
@@ -3124,7 +3030,7 @@ async function histRestore(k){
     var nw = sn.w, nid = 'w-' + uid(); nw.id = nid; delete nw.rev; nw.updatedAt = Date.now();
     migrateWork(nw);
     S.works[nid] = nw;
-    if(nw.kind === 'serial'){ S.episodes[nid] = sn.e || {}; Object.keys(S.episodes[nid]).forEach(function(eid){ markEp(nw, eid); }); migScenes21(nw); }
+    
     saveWorkSoon(nw); histMark(nid);
     S.view = 'work'; S.workId = nid; S.tab = 'basic'; histReset(); render(); window.scrollTo(0, 0);
     toast('削除された作品を、' + when + 'の版で作り直しました', 5000);
@@ -3133,7 +3039,7 @@ async function histRestore(k){
 
 /* ---------- undo / redo (per work, this page load only) ---------- */
 var H = {undo:[], redo:[]}, lastTextBind = null, lastTextTime = 0;
-function snapWork(){ var w = curWork(); return JSON.stringify({w:w, e:w.kind === 'serial' ? (S.episodes[w.id] || {}) : null}); }
+function snapWork(){ var w = curWork(); return JSON.stringify({w:w, e:null}); }
 function paintHist(){ var u = document.getElementById('btn-undo'), r = document.getElementById('btn-redo'); if(u) u.disabled = !H.undo.length; if(r) r.disabled = !H.redo.length; }
 function histReset(){ H.undo = []; H.redo = []; lastTextBind = null; paintHist(); }
 function checkpoint(){
@@ -3149,12 +3055,6 @@ function textCheckpoint(bind){
 function restoreWork(str){
   var o = JSON.parse(str), w = o.w;
   S.works[w.id] = w;
-  if(w.kind === 'serial'){
-    var before = S.episodes[w.id] || {}, after = o.e || {};
-    Object.keys(before).forEach(function(eid){ if(!after[eid]) markEp(w, eid); });
-    Object.keys(after).forEach(function(eid){ if(!before[eid] || JSON.stringify(before[eid]) !== JSON.stringify(after[eid])) markEp(w, eid); });
-    S.episodes[w.id] = after;
-  }
   saveWorkSoon(w);
 }
 function undo(){ if(!H.undo.length) return; H.redo.push(snapWork()); restoreWork(H.undo.pop()); lastTextBind = null; render(); }
@@ -3166,16 +3066,11 @@ window.addEventListener('pagehide', function(){ if(localTimer) persistLocalNow()
 /* ---------- binding ---------- */
 function sceneCtx(){
   var w = curWork();
-  if(w.kind === 'serial'){
-    var ep = S.episodes[w.id][S.epId];
-    return {owner:ep, list:ep.scenes, length:ep.length, save:function(){ saveEpSoon(w, ep); }};
-  }
   return {owner:w, list:w.scenes, length:w.length, save:function(){ saveWorkSoon(w); }};
 }
 function resolve(bind){
   var parts = bind.split('|'), head = parts[0], path = parts.slice(1), w = curWork(), root = null, save = null;
   if(head === 'W'){ root = w; save = function(){ saveWorkSoon(w); }; }
-  else if(head === 'E'){ var ep = S.episodes[w.id][S.epId]; root = ep; save = function(){ saveEpSoon(w, ep); }; }
   else if(head.indexOf('P:') === 0){ var pid = head.slice(2); root = w.people.find(function(p){ return p.id === pid; }); save = function(){ saveWorkSoon(w); }; }
   else if(head.indexOf('R:') === 0){ var rid = head.slice(2); root = (w.refs || []).find(function(x){ return x.id === rid; }); save = function(){ saveWorkSoon(w); }; }
   else if(head.indexOf('S:') === 0){ var c = sceneCtx(), sid = head.slice(2); root = c.list.find(function(s){ return s.id === sid; }); save = c.save; }
@@ -3237,9 +3132,7 @@ function flowRows(fields, cell, lead, trail, groupLead){
   return rows.map(function(r){ return '<div class="frow">' + r.join('') + '</div>'; }).join('');
 }
 function workHeader(w){
-  var tabs = w.kind === 'serial'
-    ? [['basic','基本'],['people','人物'],['refs','資料'],['series','シリーズ構成'],['episodes','各話']]
-    : [['basic','基本'],['people','人物'],['plot','筋書き'],['boxes','箱書き']];
+  var tabs = [['basic','基本'],['people','人物'],['plot','筋書き'],['boxes','箱書き']];
   var st = statusInfo();
   return '<header class="topbar"><div class="wrap gut"><div class="topbar-in has-tabs">' +
     '<button type="button" class="back" data-act="go-list">' + ICON.back + '作品一覧</button>' +
@@ -3258,15 +3151,8 @@ function workHeader(w){
 
 /* 箱書きを表示している間だけ、タブの行の右にシーンの件数と合計を出す */
 function boxInfo(w){
-  var ctx;
-  /* 資料：カードの枚数をタブの行の右端に出す（箱書きのシーン件数と同じ位置） */
-  if(S.tab === 'refs') return '';
-  if(S.tab === 'boxes' && w.kind !== 'serial') ctx = sceneCtx();
-  else if(S.tab === 'episodes' && S.epSub === 'boxes'){
-    var eps = epsOf(w); if(!eps.some(function(e){ return e.id === S.epId; })) S.epId = eps.length ? eps[0].id : null;
-    if(!S.epId) return '';
-    ctx = sceneCtx();
-  } else return '';
+  if(S.tab !== 'boxes')return '';
+  var ctx=sceneCtx();
   var scs = scOnly(ctx.list);
   return '<div class="tab-tools tt-boxes"><span class="tab-info">' + scs.length + '場面</span>' +
     (scs.length ? '<button type="button" class="icon-btn copy-all" data-act="copy-boxes" aria-label="全シーンをコピー" title="全シーンをコピー">' + ICON.dup + '</button>' : '') + '</div>';
@@ -3277,7 +3163,7 @@ function renderList(){
   /* 1.59：Tebikae と同じ部品にする。見出しの下に、1つの作品を1行で並べる（作品名・種類と長さ・掲載先・更新日・複製・削除）。
      複製と削除のアイコンは、日付の位置がずれないよう、どの端末でも常に出す。連続脚本の作品は一覧に出さない */
   if(!KINDS[S.listFilter] && S.listFilter !== 'all') S.listFilter = 'all';
-  var shown = Object.keys(S.works).map(function(k){ return S.works[k]; }).filter(function(w){ return w.kind !== 'serial'; });
+  var shown = Object.keys(S.works).map(function(k){ return S.works[k]; }).filter(supportedWork);
   var works = shown.filter(function(w){ return S.listFilter === 'all' || w.kind === S.listFilter; })
     .sort(function(a,b){ return (b.updatedAt||0) - (a.updatedAt||0); });
   var total = shown.length;
@@ -3323,11 +3209,10 @@ function settingsHTML(){
     '<label class="prow" for="import-file">バックアップから読み込む</label><input id="import-file" class="sr" type="file" accept=".zip,.json,application/zip,application/json">' +
     '<button type="button" class="prow" data-act="export-images">画像データを書き出す</button>' +
     '<label class="prow" for="import-images">画像データを読み込む</label><input id="import-images" class="sr" type="file" accept=".zip,application/zip">' +
-    '<button type="button" class="prow" data-act="template-archive">ひな形の退避版を保存</button>' +
     '<button type="button" class="prow" data-act="open-trash">ゴミ箱' + ICON.chev + '</button></div>' +
     (S.dl ? '' : '<p class="small">この表示ではファイルを保存できないため、バックアップの保存は使えません。</p>') +
     '</div>' +
-    settingsSync() + (M.tpl.conflict?'<div class="pgroup"><h3>ひな形の競合</h3><p class="small">優先する版を選択してください。両方の版はひな形の退避版に残ります。</p><button type="button" class="prow" data-act="sync-tpl-local">端末の版を使う</button><button type="button" class="prow" data-act="sync-tpl-remote">クラウドの版を使う</button></div>':'') +
+    settingsSync() +
     '<p class="small aux">PDFの書体：Noto Sans JP（SIL Open Font License 1.1）</p>' +
     '<p class="small aux">Version ' + VERSION + '</p>';
 }
@@ -3428,9 +3313,6 @@ function kField(label, ctl, id, cls, extra){
 /* 1.70：メモの見出しの下が欄1つだけのときは、欄の上の項目名を出さない（読み上げには残す） */
 function isMemoOnly(g){ return !!(g.h && g.h.label === 'メモ' && g.fields.length === 1); }
 function renderBasic(w){
-  var lenText = w.kind === 'serial'
-    ? '全' + (w.epOrder||[]).length + '話（基本の1話' + w.baseLength + U(w) + '）'
-    : w.length + U(w);
   var cell = function(f, cls){
     return kField(f.label, fieldInput('W|basic|' + f.id, getPath(w, ['basic', f.id]), f, 'b-' + f.id, '書く'), 'b-' + f.id, cls);
   };
@@ -3445,9 +3327,7 @@ function renderBasic(w){
   /* ログラインのあるまとまり（作品の核）は、見出しを付けずにタイトルのすぐ下へ */
   var isCore = function(g){ return g.fields.some(function(f){ return f.label === 'ログライン'; }); };
   var core = groups.filter(isCore), rest = groups.filter(function(g){ return !isCore(g); });
-  var len = w.kind === 'serial'
-    ? '<div class="kf"><span class="kl">長さ</span><div class="kv">' + esc(lenText) + '</div></div>'
-    : kField(lenWord(w), '<div class="kb-len"><input id="b-len" class="in kb-num" type="text" inputmode="numeric" data-change="w-len" value="' + w.length + '">' + unitSel('b-unit', w.unit, ' data-change="w-unit"', w.kind) + '</div>', 'b-len', 'kb-lenf');
+  var len = kField(lenWord(w), '<div class="kb-len"><input id="b-len" class="in kb-num" type="text" inputmode="numeric" data-change="w-len" value="' + w.length + '">' + unitSel('b-unit', w.unit, ' data-change="w-unit"', w.kind) + '</div>', 'b-len', 'kb-lenf');
   var meta = '<div class="kb-meta">' + kField('掲載先・応募先', inputFor('W|venue', w.venue || '', 'line', 'b-venue', ' placeholder="書く"'), 'b-venue', 'kb-venue') +
     sch.slice(0, headEnd).map(function(f){ return cell(f); }).join('') + len + '</div>';
   var coreHTML = core.map(function(g){
@@ -4043,49 +3923,6 @@ function moveRef(id, dir){
 }
 
 /* ---------- series ---------- */
-function renderSeries(w){
-  var eps = epsOf(w);
-  var side = '<aside class="side narrow" aria-label="各話の長さ"><div class="side-h">各話の長さ</div><p class="side-note">基本の長さ：' + w.baseLength + U(w) + '</p>' +
-    eps.map(function(ep, i){
-      return '<div class="ep-len' + (ep.length !== w.baseLength ? ' changed' : '') + '"><label for="len-' + ep.id + '">第' + (i+1) + '話</label>' +
-        '<input id="len-' + ep.id + '" class="in" type="text" inputmode="numeric" value="' + ep.length + '" data-change="ep-len" data-id="' + ep.id + '"><span>' + U(w) + '</span></div>';
-    }).join('') +
-    '<p class="side-note" style="margin-top:8px">色のついた話は、基本の長さから変更しています。</p>' +
-    '<button type="button" class="btn" data-act="ep-count">話数・長さを変更</button></aside>';
-  var s = w.series;
-  function chips(k){ var ids = (s[k] && s[k].eps) || []; var list = ids.filter(function(id){ return epNo(w,id) > 0; }).sort(function(a,b){ return epNo(w,a)-epNo(w,b); });
-    return '<div class="chips">' + (list.length ? list.map(function(id){ return '<span class="chip">第' + epNo(w,id) + '話</span>'; }).join('') : '<span class="none">まだ割り当てていません</span>') + '</div>'; }
-  function act(k, label, extra){
-    return '<section class="col pcol" aria-label="シリーズの' + label + '"><div class="pcol-hd b' + k.slice(1) + '"><b>' + label + '</b></div><div class="pcol-bd">' + chips(k) +
-      '<button type="button" class="btn" data-act="assign" data-v="' + k + '">' + ICON.plus + '話を割り当て</button>' +
-      '<textarea id="sr-' + k + '-text" class="ta grow" rows="8" aria-label="シリーズの' + label + 'の内容" data-bind="W|series|' + k + '|text">' + esc(getPath(s, [k,'text'])) + '</textarea>' + (extra||'') + '</div></section>';
-  }
-  function point(k, label){ return '<div class="point"><label for="sr-' + k + '">' + ICON.dia + label + '</label><textarea id="sr-' + k + '" class="ta" rows="2" data-bind="W|series|' + k + '">' + esc(s[k]) + '</textarea></div>'; }
-  var main = '<div class="series-grid pgrid">' + act('a1','第一幕', point('pp1','PP1')) + act('a2','第二幕', point('mp','MP') + point('pp2','PP2')) + act('a3','第三幕') + '</div>';
-  return '<main class="page gut"><div class="wrap"><div class="split">' + side + '<div class="side-main">' + main + '</div></div></div></main>';
-}
-
-/* ---------- episodes ---------- */
-function renderEpisodes(w){
-  var eps = epsOf(w);
-  if(!eps.some(function(e){ return e.id === S.epId; })) S.epId = eps.length ? eps[0].id : null;
-  var side = '<aside class="side narrow" aria-label="話の一覧">' + eps.map(function(ep, i){
-    return '<button type="button" class="side-item" data-act="pick-ep" data-id="' + ep.id + '"' + (ep.id === S.epId ? ' aria-current="true"' : '') + '>第' + (i+1) + '話<span class="cnt">' + ep.length + U(w) + '</span></button>';
-  }).join('') + '</aside>';
-  var ep = S.episodes[w.id][S.epId];
-  var main;
-  if(!ep){ main = '<div class="empty"><p>話がありません。「シリーズ構成」で話数を設定してください。</p></div>'; }
-  else {
-    var act = actOfEp(w, ep.id);
-    main = '<div class="ep-head"><h2>第' + epNo(w, ep.id) + '話</h2><span>' + ep.length + U(w) + (act ? '・シリーズの' + act : '') + '</span>' +
-      '<div class="seg" role="group" aria-label="第' + epNo(w, ep.id) + '話の表示" style="margin-left:auto">' +
-      '<button type="button" data-act="ep-sub" data-v="plot" aria-pressed="' + (S.epSub === 'plot') + '">筋書き</button>' +
-      '<button type="button" data-act="ep-sub" data-v="boxes" aria-pressed="' + (S.epSub === 'boxes') + '">箱書き</button></div></div>' +
-      (S.epSub === 'plot' ? plotBlock('E', ep, ep.length, true) : boxesBlock(w, sceneCtx()));
-  }
-  return '<main class="page gut"><div class="wrap"><div class="split">' + side + '<div class="side-main">' + main + '</div></div></div></main>';
-}
-
 /* ---------- modals ---------- */
 /* ダイアログの題名の行（1.53）：「閉じる」は枠のない文字で、題名の右に置く（Tebikae の設定メニューと同じ） */
 /* 1.58：「閉じる」の文字をやめ、Tebikae と同じく右上の × で閉じる */
@@ -4095,36 +3932,13 @@ function modalHTML(m){
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
-    var len = m.kind === 'serial'
-      ? '<div class="boxed"><div class="inline"><div class="field"><label class="fl" for="nw-eps">話数</label><div class="num"><input id="nw-eps" class="in" type="text" inputmode="numeric" value="' + esc(m.eps) + '"><span>話</span></div></div>' +
-        '<div class="field"><label class="fl" for="nw-base">基本の1話の長さ</label><div class="num"><input id="nw-base" class="in" type="text" inputmode="numeric" value="' + esc(m.base) + '">' + unitSel('nw-unit', m.unit, '', m.kind) + '</div></div></div>' +
-        '<p class="sub-l">各話の長さは、作品を作ったあとで1話ずつ変更できます。</p></div>'
-      : '<div class="field"><label class="fl" for="nw-len">長さ</label><div class="num"><input id="nw-len" class="in wide-num" type="text" inputmode="numeric" value="' + esc(m.len) + '">' + unitSel('nw-unit', m.unit, '', m.kind) + '</div></div>';
+    var len = '<div class="field"><label class="fl" for="nw-len">長さ</label><div class="num"><input id="nw-len" class="in wide-num" type="text" inputmode="numeric" value="' + esc(m.len) + '">' + unitSel('nw-unit', m.unit, '', m.kind) + '</div></div>';
     var venue = '<div class="field"><label class="fl" for="nw-venue">掲載先・応募先</label><input id="nw-venue" class="in" type="text" placeholder="空欄のままでもかまいません" value="' + esc(m.venue || '') + '"></div>';
     return '<h2 id="m-title">新しい作品を作る</h2>' +
       '<div class="field"><label class="fl" for="nw-title">作品名</label><input id="nw-title" class="in" type="text" placeholder="作品名を入力" value="' + esc(m.title) + '"></div>' +
       '<fieldset style="margin:0;padding:0;border:none" class="field"><legend class="fl" style="margin-bottom:8px">作品の種類</legend><div class="plist kind-list">' + kindBtns + '</div></fieldset>' +
       len + venue + (m.err ? '<p class="err-text">' + esc(m.err) + '</p>' : '') +
       '<div class="modal-actions"><button type="button" class="btn" data-act="close-modal">キャンセル</button><button type="button" class="btn primary" data-act="nw-create">作成</button></div>';
-  }
-  if(m.type === 'epcount'){
-    var w2 = curWork();
-    return '<h2 id="m-title">話数・基本の長さを変更</h2>' +
-      '<div class="inline"><div class="field"><label class="fl" for="ec-count">話数</label><div class="num"><input id="ec-count" class="in" type="text" inputmode="numeric" value="' + esc(m.count) + '"><span>話</span></div></div>' +
-      '<div class="field"><label class="fl" for="ec-base">基本の1話の長さ</label><div class="num"><input id="ec-base" class="in" type="text" inputmode="numeric" value="' + esc(m.base) + '">' + unitSel('ec-unit', m.unit) + '</div></div></div>' +
-      '<p class="sub-l">話数を減らすと、最後の話から削除されます。基本の長さを変えると、基本の長さのままの話だけが新しい長さになります。</p>' +
-      (m.warn ? '<p class="err-text">' + esc(m.warn) + '</p>' : '') + (m.err ? '<p class="err-text">' + esc(m.err) + '</p>' : '') +
-      '<div class="modal-actions"><button type="button" class="btn" data-act="close-modal">キャンセル</button><button type="button" class="btn ' + (m.warn ? 'danger' : 'primary') + '" data-act="ec-save">' + (m.warn ? '削除して変更' : '変更') + '</button></div>';
-  }
-  if(m.type === 'assign'){
-    var w3 = curWork(), label = ACTS.filter(function(a){ return a[0] === m.act; })[0][1];
-    return '<h2 id="m-title">' + label + 'に話を割り当て</h2>' +
-      '<p>チェックした話を' + label + 'に割り当てます。ほかの幕に割り当て済みの話は、' + label + 'へ移ります。</p>' +
-      '<div class="checks">' + epsOf(w3).map(function(ep, i){
-        var cur = actOfEp(w3, ep.id);
-        return '<label class="check"><input type="checkbox" value="' + ep.id + '"' + (m.sel[ep.id] ? ' checked' : '') + ' data-change="as-check"><span>第' + (i+1) + '話</span>' + (cur && cur !== label ? '<small>' + cur + 'に割り当て済み</small>' : '') + '</label>';
-      }).join('') + '</div>' +
-      '<div class="modal-actions"><button type="button" class="btn" data-act="close-modal">キャンセル</button><button type="button" class="btn primary" data-act="as-save">割り当てる</button></div>';
   }
   if(m.type === 'search'){
     return mhead('作品内を検索') +
@@ -4185,17 +3999,14 @@ function render(){
   if(S.view === 'list') html = renderList();
   else if(S.view === 'work'){
     var w = curWork();
-    if(!w){ S.view = 'list'; return render(); }
+    if(!supportedWork(w)){ S.view = 'list'; return render(); }
     /* 1.63：資料のタブは外した（書いてあった資料のデータは消さずに残す） */
-    if(S.tab === 'refs' && w.kind !== 'serial') S.tab = 'basic';
+    if(!['basic','people','plot','boxes'].includes(S.tab)) S.tab = 'basic';
     html = workHeader(w);
     if(S.tab === 'basic') html += renderBasic(w);
     else if(S.tab === 'people') html += renderPeople(w);
-    else if(S.tab === 'refs') html += renderRefs(w);
     else if(S.tab === 'plot') html += '<main class="page gut"><div class="wrap kd-w">' + plotBlock('W', w, w.length, false) + '</div></main>';
     else if(S.tab === 'boxes') html += '<main class="page gut"><div class="wrap kd-w">' + boxesBlock(w, sceneCtx()) + '</div></main>';
-    else if(S.tab === 'series') html += renderSeries(w);
-    else if(S.tab === 'episodes') html += renderEpisodes(w);
     /* 件数とコピーのボタン（1.52）：画面の中身のいちばん上にも置き、帯のタブの行に入りきらない幅では、こちらだけを出す */
     var ti = boxInfo(w);
     if(ti) html = html.replace(/(<main class="page gut"><div class="wrap[^"]*">)/, '$1<div class="tab-tools-page' + (ti.indexOf('tt-boxes') >= 0 ? ' tt-boxes' : '') + '">' + ti + '</div>');
@@ -4209,7 +4020,7 @@ function render(){
   paintPhotos(app);
   if(S.modal && S.modal.type === 'settings') refreshSettings();
   if(syncWait) applyWaitRO();
-  try{ localStorage.setItem(LOCAL_KEY + '-ui', JSON.stringify({tplKind:S.tplKind, listFilter:S.listFilter})); }catch(e){}
+  try{ localStorage.setItem(LOCAL_KEY + '-ui', JSON.stringify({listFilter:S.listFilter})); }catch(e){}
 }
 function autosize(el){
   el.style.height = '';
@@ -4238,9 +4049,10 @@ function focusSoon(sel){ setTimeout(function(){ var el = document.querySelector(
 function readModal(ids){ var o = {}; ids.forEach(function(id){ var el = document.getElementById(id); if(el) o[id] = el.value; }); return o; }
 
 function createWork(){
-  var m = S.modal, v = readModal(['nw-title','nw-len','nw-eps','nw-base','nw-unit','nw-venue']);
-  m.title = v['nw-title'] || ''; if(v['nw-len'] != null) m.len = v['nw-len']; if(v['nw-eps'] != null) m.eps = v['nw-eps']; if(v['nw-base'] != null) m.base = v['nw-base']; if(v['nw-unit'] != null) m.unit = v['nw-unit']; if(v['nw-venue'] != null) m.venue = v['nw-venue'];
+  var m = S.modal, v = readModal(['nw-title','nw-len','nw-unit','nw-venue']);
+  m.title = v['nw-title'] || ''; if(v['nw-len'] != null) m.len = v['nw-len']; if(v['nw-unit'] != null) m.unit = v['nw-unit']; if(v['nw-venue'] != null) m.venue = v['nw-venue'];
   /* 記入欄は、アプリに組み込んだひな形から作る（ひな形の編集は1.45で外した） */
+  if(!KIND_ORDER.includes(m.kind))return;
   var tpl = defaultTemplate();
   var w = {v:1, id:'w-' + uid(), title:m.title.trim() || '無題の作品', kind:m.kind, createdAt:Date.now(), updatedAt:Date.now(),
     schema:tpl, basic:{}, people:[]};
@@ -4248,28 +4060,15 @@ function createWork(){
   if(!isBlank(m.venue)) w.venue = String(m.venue).trim();
   /* ひな形は最新の形なので、古い形を直す処理は不要（済みの印を付けておく） */
   ['mig2','mig3','mig4','mig6','mig7','mig8','mig9','mig10','mig11','mig12','mig13','mig14','mig15','mig16','mig17','mig18','mig19','mig20','mig21','mig22','mig23','mig24','mig25','mig26','mig28','mig29','mig30','mig31','mig32'].forEach(function(k){ w[k] = true; });
-  if(m.kind === 'serial'){
-    var n = toInt(m.eps, 1, 100), base = toInt(m.base, 1, 600);
-    if(!n || !base){ m.err = '話数と基本の1話の長さを数字で入力してください。'; renderModal(false); return; }
-    w.baseLength = base; w.epOrder = [];
-    w.series = {a1:{text:'',eps:[]}, a2:{text:'',eps:[]}, a3:{text:'',eps:[]}, pp1:'', mp:'', pp2:''};
-    S.episodes[w.id] = {};
-    for(var i=0;i<n;i++){ var ep = newEp(base); S.episodes[w.id][ep.id] = ep; w.epOrder.push(ep.id); }
-    S.works[w.id] = w;
-    epsOf(w).forEach(function(ep){ saveEpSoon(w, ep); });
-    S.tab = 'basic';
-  } else {
     var L = toInt(m.len, 1, lenMax(w));
     if(!L){ m.err = '長さを数字で入力してください。'; renderModal(false); return; }
     w.length = L; w.plot = emptyPlot(false); w.scenes = [];
     S.works[w.id] = w;
     S.tab = 'basic';
-  }
   saveWorkSoon(w);
-  S.workId = w.id; S.view = 'work'; S.personId = null; S.boxFilter = 'all'; S.epId = null; S.epSub = 'plot'; histReset();
+  S.workId = w.id; S.view = 'work'; S.personId = null; S.boxFilter = 'all'; histReset();
   closeModal(); render(); window.scrollTo(0,0); focusSoon('#b-title');
 }
-function newEp(len){ return {id:'e-' + uid(), length:len, plot:emptyPlot(true), scenes:[]}; }
 
 /* 1.67：見出しの「＋ シーンを追加」は、その段の一番上（幕の見出しのすぐ下）に足す。空の行から作るときは段の最後に足す */
 function addScene(seg, o){
@@ -4347,18 +4146,17 @@ function vaultPublish(st){S.templates=st.templates;S.works=st.works;S.episodes=s
 async function vaultFlush(){clearTimeout(localTimer);localTimer=null;if(!await ensureLocal())throw Error('端末に保存できません。')}
 function vaultBody(b,id,ids,map){
  if(!BAK.obj(b)||!BAK.obj(b.w))BAK.fail('作品履歴の形式が不正です。');
- const raw=BAK.clone(b.w);raw.id=id;if(raw.kind==='serial')raw.episodes=Object.values(b.e||{});
- const w=backupImages(backupWork(raw),ids,map),eps=w.episodes||[];delete w.episodes;
- return {w,e:w.kind==='serial'?Object.fromEntries(eps.map(ep=>[ep.id,ep])):null}
+ const raw=BAK.clone(b.w);raw.id=id;if(!supportedWork(raw))BAK.fail('連続脚本の読み込み・復元は現在の版では利用できません。元のファイルは保管してください。');
+ if(b.e&&Object.keys(b.e).length)BAK.fail('旧形式の各話データは現在の版では復元できません。');
+ const w=backupImages(backupWork(raw),ids,map);
+ return {w,e:null}
 }
 async function vaultRestore(body,id,replace=false){
- await vaultFlush();const b=vaultBody(body,id),st=JSON.parse(backupState()),old=S.episodes[id],oldDirty=dirtyEps[id];
- if(b.e)S.episodes[id]=b.e;else delete S.episodes[id];
- try{migrateWork(b.w);vaultBody(b,id)}finally{if(old)S.episodes[id]=old;else delete S.episodes[id];if(oldDirty)dirtyEps[id]=oldDirty;else delete dirtyEps[id]}
+ await vaultFlush();const b=vaultBody(body,id),st=JSON.parse(backupState());
+ if(st.works[id]&&!supportedWork(st.works[id]))BAK.fail('旧形式の作品は上書きできません。');
+ migrateWork(b.w);vaultBody(b,id);
  b.w.updatedAt=Date.now();st.works[id]=b.w;
  st.meta.works[id]={...(replace?st.meta.works[id]||{}:{}),base:replace?(st.meta.works[id]?.base||0):0,dirty:true};
- if(b.e){st.episodes[id]=b.e;st.dirtyEps[id]=Object.fromEntries([...new Set([...Object.keys(st.dirtyEps[id]||{}),...Object.keys(old||{}),...Object.keys(b.e)])].map(k=>[k,true]))}
- else{delete st.episodes[id];if(old)st.dirtyEps[id]=Object.fromEntries(Object.keys(old).map(k=>[k,true]));else delete st.dirtyEps[id]}
  await persistSnapshot(JSON.stringify(st));vaultPublish(st);editSeq[id]=(editSeq[id]||0)+1;S.view='work';S.workId=id;S.tab='basic';histReset();render();return id
 }
 async function vaultVersion(h,legacy=false){
@@ -4420,32 +4218,28 @@ async function importBackup(file){
       const input=await BAK.read(file,'Kousei',['kyakuhon-kousou'],VERSION),data=input.data,w=input.warnings;
       if(!IDB.db||!await IMGDB.open())BAK.fail('端末保存領域を開けません。');
       await vaultFlush();const before=backupState(),owner=Store.user&&Store.user.uid,works=BAK.unique(data.works,'作品').map(backupWork),ids=[];
+      if(works.some(x=>!supportedWork(x)))BAK.fail('連続脚本を含む旧バックアップは現在の版では読み込めません。元のファイルは保管してください。');
       const incomingTrash=V.incomingTrash(data);for(const t of incomingTrash)vaultBody(t.body,t.doc,ids);
       works.forEach(x=>backupImages(x,ids));for(const h of input.history)backupImages(backupHistoryBody(h).w,ids);
       const ap=await BAK.assetPlan('Kousei',ids,input.assets,k=>IMGDB.get(k),w);
       works.forEach(x=>backupImages(x,null,ap.map));
       const existing=backupWorks().concat(Object.keys(M.deleted).filter(id=>!S.works[id]).map(id=>({id,deleted:true})));
       const p=await BAK.plan('Kousei','work',works,existing,backupWorkCompare,x=>{x.title=(x.title||'')+'（バックアップ）'});
-      // The global template is a singleton, not a named editable collection.
-      // Keep conflicting templates as separate local snapshots, included next export.
+      // Deprecated editable templates are preserved only as opaque backup snapshots.
       const archives=BAK.clone(backupTemplateArchives);
       const candidates=[...(data.templates?[data.templates]:[]),...BAK.arr(data.templateArchives||[],'ひな形の退避版')];
       let nTemplate=0;
       for(const t of candidates){if(!BAK.obj(t))BAK.fail('ひな形が不正です。');BAK.nestedIds(t);if(BAK.canonical(t)!==BAK.canonical(S.templates)&&!archives.some(a=>BAK.canonical(a)===BAK.canonical(t))){archives.push(BAK.clone(t));nTemplate++}}
-      if(nTemplate)w.push('異なるひな形 '+nTemplate+'件は独立した退避版として端末に保存します。現在のひな形は変更しません。');
+      if(nTemplate)w.push('異なるひな形 '+nTemplate+'件は独立した退避版として端末に保存します。現行の固定ひな形は変更しません。');
       const hp=await V.importPlan(incomingTrash,input.history,p.mapping,(b,id)=>vaultBody(b,id,null,ap.map),(h,target)=>{h.body=JSON.stringify(vaultBody(backupHistoryBody(h),target,null,ap.map));return h},w);
       if(!confirm(BAK.preview(p,w,['画像追加：'+ap.add.size+'件','追加履歴：'+hp.history.length+'件','追加ゴミ箱：'+hp.trash.length+'件','ひな形の退避版：'+nTemplate+'件'])))return;
       if(backupState()!==before||(Store.user&&Store.user.uid)!==owner)BAK.fail('読み込み準備中にデータが変わりました。');
       const persisted=await IDB.get('state'),snap=JSON.parse(before);snap.backupTemplateArchives=archives;
       const created=[];
       for(const raw of p.add){
-        const x=BAK.clone(raw),eps=x.episodes||[];delete x.episodes;
-        const e=Object.fromEntries(eps.map(v=>[v.id,BAK.strip(v,['rev','dev'])]));
-        // Existing migration routines use the new work's scoped episode map.
-        if(x.kind==='serial')S.episodes[x.id]=e;
-        try{migrateWork(x)}finally{delete S.episodes[x.id];delete dirtyEps[x.id]}
+        const x=BAK.clone(raw);delete x.episodes;
+        migrateWork(x);backupWork(x);
         snap.works[x.id]=x;snap.meta.works[x.id]={base:0,dirty:true};
-        if(x.kind==='serial'){snap.episodes[x.id]=e;snap.dirtyEps[x.id]=Object.fromEntries(Object.keys(e).map(k=>[k,true]))}
         created.push(x);
       }
       let undoHistory=async()=>{},assetsWritten=false;
@@ -4455,17 +4249,11 @@ async function importBackup(file){
         if(backupState()!==before||(Store.user&&Store.user.uid)!==owner)BAK.fail('読み込み準備中にデータが変わりました。');
         if(savedState!==persisted)BAK.fail('別のタブでデータが変わりました。');await persistSnapshot(JSON.stringify(snap));
       }catch(e){await undoHistory().catch(()=>{});if(assetsWritten)await BAK.write(IMGDB.db,['imgs'],t=>{for(const k of ap.add.keys())t.objectStore('imgs').delete(k)}).catch(()=>{});throw e}
-      for(const x of created){S.works[x.id]=x;M.works[x.id]=snap.meta.works[x.id];if(x.kind==='serial'){S.episodes[x.id]=snap.episodes[x.id];dirtyEps[x.id]=snap.dirtyEps[x.id]}}
+      for(const x of created){S.works[x.id]=x;M.works[x.id]=snap.meta.works[x.id]}
       backupTemplateArchives=archives;persistLocalNow();syncDirty();render();toast('作品'+p.add.length+'件、履歴'+hp.history.length+'件、画像'+ap.add.size+'件を追加しました（重複'+p.skip.length+'件）');
     })
   }catch(e){toast('読み込めません：'+e.message)}
 }
-function exportTemplateArchives(){
-  if(!backupTemplateArchives.length){toast('ひな形の退避版はありません');return}
-  saveFile('Kousei-template-archives.json',JSON.stringify(backupTemplateArchives,null,2),'application/json')
-}
-
-
 document.addEventListener('change', function(e){
   var el = e.target;
   if(el.id === 'import-images' && el.files && el.files[0]){ var f=el.files[0];el.value='';loadImageTransfer(f);return; }
@@ -4495,17 +4283,9 @@ document.addEventListener('change', function(e){
     if(wl === w.length) return;
     checkpoint(); w.length = wl; saveWorkSoon(w);
     var mt = document.querySelector('.topbar .meta'); if(mt) mt.textContent = '（' + workMeta(w) + '）';
-  } else if(a === 'ep-len'){
-    var ep = S.episodes[w.id][el.dataset.id], n = toInt(el.value, 1, 600);
-    if(!n){ el.value = ep.length; return; }
-    if(n !== ep.length) checkpoint();
-    ep.length = n; saveEpSoon(w, ep);
-    el.value = n; el.closest('.ep-len').classList.toggle('changed', n !== w.baseLength);
   } else if(a === 'scene-min'){
     var cm = sceneCtx(), scm = cm.list.find(function(x){ return x.id === el.dataset.id; }); if(!scm) return;
     var nm = toLen1(el.value, w); scm.min = nm == null ? '' : fmt1(nm); el.value = scm.min; cm.save(); renderKeep();
-  } else if(a === 'as-check'){
-    S.modal.sel[el.value] = el.checked;
   } else if(a === 'pdf-check'){
     S.modal.sel[el.value] = el.checked;
   }
@@ -4523,7 +4303,8 @@ document.addEventListener('click', function(e){
     case 'pdf-toggle': if(S.modal && !S.modal.busy){ S.modal.sel[v] = !S.modal.sel[v]; renderModal(false); } break;
     case 'set-theme': setTheme(v); refreshSettings(); break;
     case 'open-work':
-      S.workId = id; S.view = 'work'; S.tab = 'basic'; S.personId = null; S.boxFilter = 'all'; S.epId = null; S.epSub = 'plot';
+      if(!supportedWork(S.works[id]))break;
+      S.workId = id; S.view = 'work'; S.tab = 'basic'; S.personId = null; S.boxFilter = 'all';
       histReset(); render(); window.scrollTo(0,0);
       histSave(snapOf(id), 'open'); histMark(id); break;
     case 'open-trash': closeModal();V.showTrash().catch(V.err);break;
@@ -4533,26 +4314,26 @@ document.addEventListener('click', function(e){
     case 'hist-dead': S.modal.back = S.modal.doc && S.works[S.modal.doc] ? S.modal.doc : S.modal.back; S.modal.doc = v; S.modal.sel = null; renderModal(false); break;
     case 'hist-back': S.modal.doc = S.modal.back; S.modal.back = null; S.modal.sel = null; renderModal(false); break;
     case 'delete-work':
-      var dw = S.works[id];
+      var dw = S.works[id];if(!supportedWork(dw))break;
       askConfirm('作品を削除', '「' + (dw.title || '無題の作品') + '」を削除します。この端末のゴミ箱に30日間保存されます。', '削除', true, function(){
         closeModal();deleteWorkEverywhere(id).catch(V.err);
       });
       break;
     case 'dup-work':
-      var src = S.works[id]; if(!src) break;
+      var src = S.works[id]; if(!supportedWork(src)) break;
       flushAll();
       var nw = clone(src), nid = 'w-' + uid();
       nw.id = nid; nw.title = (src.title || '無題の作品') + '（複製）'; nw.createdAt = Date.now(); delete nw.rev; delete nw.dev;
       S.works[nid] = nw;
-      if(src.kind === 'serial'){ S.episodes[nid] = clone(S.episodes[id] || {}); Object.keys(S.episodes[nid]).forEach(function(eid){ markEp(nw, eid); }); }
       saveWorkSoon(nw); render(); toast('「' + nw.title + '」を作りました'); break;
     case 'open-search': openModal({type:'search', q:S.lastQ || ''}); break;
     case 'search-go': goSearchHit(+el.dataset.i); break;
     case 'new-work':
-      openModal({type:'new', kind:'single', title:'', len:'', eps:10, base:60}); break;
+      openModal({type:'new', kind:'single', title:'', len:''}); break;
     case 'nw-kind':
-      var vals = readModal(['nw-title','nw-len','nw-eps','nw-base','nw-unit','nw-venue']), m = S.modal;
-      m.title = vals['nw-title'] || ''; if(vals['nw-eps'] != null) m.eps = vals['nw-eps']; if(vals['nw-base'] != null) m.base = vals['nw-base']; if(vals['nw-unit'] != null) m.unit = vals['nw-unit']; if(vals['nw-venue'] != null) m.venue = vals['nw-venue'];
+      if(!KIND_ORDER.includes(v))break;
+      var vals = readModal(['nw-title','nw-len','nw-unit','nw-venue']), m = S.modal;
+      m.title = vals['nw-title'] || ''; if(vals['nw-unit'] != null) m.unit = vals['nw-unit']; if(vals['nw-venue'] != null) m.venue = vals['nw-venue'];
       m.kind = v; m.err = '';
       if(unitList(v).indexOf(m.unit) < 0) m.unit = unitList(v)[0];
       m.len = KINDS[v].def == null ? '' : KINDS[v].def;
@@ -4561,16 +4342,13 @@ document.addEventListener('click', function(e){
     case 'close-modal': closeModal(); break;
     case 'confirm-ok': var fn = S.modal.onOk; if(fn) fn(); break;
     case 'open-settings': S.modal = {type:'settings'}; renderModal(false); var sm = document.querySelector('#modal-root .modal'); if(sm) sm.focus({preventScroll:true}); break;
-    case 'template-archive': exportTemplateArchives(); break;
-    case 'sync-tpl-local': resolveTemplates(true);break;
-    case 'sync-tpl-remote': resolveTemplates(false);break;
     case 'export': exportBackup(); break;
     case 'export-images': saveImageTransfer(); break;
     case 'sign-out': signOutNow(); break;
     case 'reset-pass': resetPass(); break;
     case 'sign-in': signInNow(); break;
 
-    case 'tab': flushAll(); S.tab = v; render(); window.scrollTo(0,0); break;
+    case 'tab': if(!['basic','people','plot','boxes'].includes(v))break; flushAll(); S.tab = v; render(); window.scrollTo(0,0); break;
 
     case 'pick-person': flushAll(); S.personId = id; S.pDetail = true; render(); window.scrollTo(0, 0); break;
     case 'img-add': imgPick(id, 'new'); break;
@@ -4665,20 +4443,6 @@ document.addEventListener('click', function(e){
       toast('シーンを削除しました。「元に戻す」で戻せます');
       break;
 
-    case 'pick-ep': flushAll(); S.epId = id; render(); window.scrollTo(0,0); break;
-    case 'ep-sub': S.epSub = v; render(); break;
-    case 'ep-count': openModal({type:'epcount', count:(w.epOrder||[]).length, base:w.baseLength, unit:w.unit || 'min'}); break;
-    case 'ec-save': saveEpCount(w); break;
-    case 'assign':
-      var sel = {}; ((w.series[v] && w.series[v].eps) || []).forEach(function(x){ sel[x] = true; });
-      openModal({type:'assign', act:v, sel:sel}); break;
-    case 'as-save':
-      checkpoint();
-      var act = S.modal.act, chosen = Object.keys(S.modal.sel).filter(function(k){ return S.modal.sel[k]; });
-      ACTS.forEach(function(x){ var k = x[0]; w.series[k] = w.series[k] || {text:'',eps:[]}; w.series[k].eps = (w.series[k].eps || []).filter(function(eid){ return k === act ? false : chosen.indexOf(eid) < 0; }); });
-      w.series[act].eps = chosen.sort(function(x,y){ return epNo(w,x) - epNo(w,y); });
-      saveWorkSoon(w); closeModal(); render(); break;
-
     case 'copy-people': copyText('人物の一覧', peopleText(w)); break;
     case 'card-menu': case 'ref-menu':
       if(cardMenu && cardMenu.id === id) closeCardMenu(); else openCardMenu(el);
@@ -4693,7 +4457,7 @@ document.addEventListener('click', function(e){
       copyText(grpName(v) + 'のシーン', smartFull(boxesText(w, cg))); break;
     case 'pdf':
       flushAll();
-      var selp = w.kind === 'serial' ? {basic:true, people:true, refs:true, series:true, eps:true} : {basic:true, people:true, plot:true, boxes:true};
+      var selp = {basic:true, people:true, plot:true, boxes:true};
       openModal({type:'pdf', sel:selp, busy:false, err:''}); break;
     case 'pdf-make': makePdf(); break;
   }
@@ -4992,26 +4756,8 @@ function searchEntries(w){
     pfFor(w, p).forEach(function(f){ if(!f.link || !linkField(w.schema.basic, f.link)) add('人物・' + nm + '・' + f.label, getPath(p, ['values', f.id]), {tab:'people', person:p.id, focus:'#pv-' + f.id}); });
     if(p.arc) (w.schema.arc || []).forEach(function(f){ add('人物・' + nm + '・アーク・' + f.label, getPath(p, ['arc', f.id]), {tab:'people', person:p.id, focus:'#a-' + p.id + '-' + f.id}); });
   });
-  if(w.kind === 'serial') (w.refs || []).forEach(function(c){
-    var cn = c.title || '無題のカード';
-    var rg = {tab:'refs', ref:c.id, cat:refCatOf(w, c)};
-    add('資料・' + cn + '・題名', c.title, Object.assign({focus:'#rt-' + c.id}, rg));
-    add('資料・' + cn, c.text, Object.assign({focus:'#rb-' + c.id}, rg));
-    (function each(l){ (l || []).forEach(function(it){ add('資料・' + cn + '・アウトライン', it.t, Object.assign({focus:'#ol-' + it.id}, rg)); if(!it.c) each(it.ch); }); })(c.items);
-  });
-  if(w.kind !== 'serial'){
-    plots(w, '筋書き・', {tab:'plot'});
-    scenes(w.scenes || [], '箱書き・', {tab:'boxes'});
-  } else {
-    var s = w.series || {};
-    ACTS.forEach(function(a){ add('シリーズ構成・' + a[1], getPath(s, [a[0], 'text']), {tab:'series', focus:'#sr-' + a[0] + '-text'}); });
-    [['pp1','プロットポイント1'],['mp','ミッドポイント'],['pp2','プロットポイント2']].forEach(function(a){ add('シリーズ構成・' + a[1], s[a[0]], {tab:'series', focus:'#sr-' + a[0]}); });
-    epsOf(w).forEach(function(ep, i){
-      var pre = '第' + (i+1) + '話・';
-      plots(ep, pre + '筋書き・', {tab:'episodes', ep:ep.id, epSub:'plot'});
-      scenes(ep.scenes || [], pre + '箱書き・', {tab:'episodes', ep:ep.id, epSub:'boxes'});
-    });
-  }
+  plots(w, '筋書き・', {tab:'plot'});
+  scenes(w.scenes || [], '箱書き・', {tab:'boxes'});
   return out;
 }
 function normText(t){ try{ return String(t).normalize('NFKC').toLowerCase(); }catch(e){ return String(t).toLowerCase(); } }
@@ -5019,7 +4765,7 @@ function searchResultsHTML(q){
   S.searchHits = [];
   q = String(q || '').trim();
   var w = curWork();
-  if(!q) return '<p class="sub-l">' + (w && w.kind === 'serial' ? '基本・人物・資料・シリーズ構成・各話' : '基本・人物・筋書き・箱書き') + 'に書いた文字を検索します。</p>';
+  if(!q) return '<p class="sub-l">' + '基本・人物・筋書き・箱書き' + 'に書いた文字を検索します。</p>';
   if(!w) return '';
   var nq = normText(q), hits = [];
   searchEntries(w).forEach(function(e){ var at = normText(e.text).indexOf(nq); if(at >= 0) hits.push({e:e, at:at, len:q.length}); });
@@ -5038,8 +4784,7 @@ function goSearchHit(i){
   S.tab = g.tab;
   if(g.person){ S.personId = g.person; S.pDetail = true; }
   if(g.ref){ S.refId = g.ref; S.refCat = g.cat || ''; S.refDetail = true; }
-  if(g.ep){ S.epId = g.ep; S.epSub = g.epSub || 'plot'; }
-  if(g.tab === 'boxes' || g.epSub === 'boxes') S.boxFilter = 'all';
+  if(g.tab === 'boxes') S.boxFilter = 'all';
   render();
   setTimeout(function(){
     var t = document.querySelector(g.focus); if(!t) return;
@@ -5091,34 +4836,6 @@ function copyText(title, text){
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
     else fail();
   }catch(e){ fail(); }
-}
-
-function saveEpCount(w){
-  var m = S.modal, vals = readModal(['ec-count','ec-base','ec-unit']);
-  var n = toInt(vals['ec-count'], 1, 100), base = toInt(vals['ec-base'], 1, 600);
-  m.count = vals['ec-count']; m.base = vals['ec-base']; if(vals['ec-unit'] != null) m.unit = vals['ec-unit'];
-  if(!n || !base){ m.err = '話数と基本の1話の長さを数字で入力してください。'; m.warn = ''; renderModal(false); return; }
-  var cur = w.epOrder.length;
-  if(n < cur && !m.confirmed){
-    var removed = w.epOrder.slice(n), filled = removed.filter(function(eid){ var ep = S.episodes[w.id][eid]; return hasContent(ep.plot) || ep.scenes.length; });
-    m.warn = '第' + (n+1) + '話〜第' + cur + '話を削除します。' + (filled.length ? 'このうち' + filled.length + '話には書いた内容があり、内容も削除されます。' : '');
-    m.err = ''; m.confirmed = true; renderModal(false); return;
-  }
-  checkpoint();
-  if(m.unit === 'page') w.unit = 'page'; else delete w.unit;
-  var oldBase = w.baseLength;
-  if(base !== oldBase){ epsOf(w).forEach(function(ep){ if(ep.length === oldBase){ ep.length = base; saveEpSoon(w, ep); } }); w.baseLength = base; }
-  if(n > cur){ for(var i=cur;i<n;i++){ var ep = newEp(base); S.episodes[w.id][ep.id] = ep; w.epOrder.push(ep.id); saveEpSoon(w, ep); } }
-  if(n < cur){
-    var gone = w.epOrder.splice(n);
-    gone.forEach(function(eid){
-      delete S.episodes[w.id][eid];
-      ACTS.forEach(function(x){ var s = w.series[x[0]]; if(s && s.eps) s.eps = s.eps.filter(function(y){ return y !== eid; }); });
-      if(timers['e:' + eid]){ clearTimeout(timers['e:' + eid]); delete timers['e:' + eid]; delete jobs['e:' + eid]; }
-      markEp(w, eid);
-    });
-  }
-  saveWorkSoon(w); closeModal(); render();
 }
 
 /* ---------- PDF ---------- */
@@ -5311,7 +5028,7 @@ function pdfScenes(P, w, list){
 function pdfBasic(P, w){
   var sch = w.schema.basic || [], headEnd = 0;
   while(headEnd < sch.length && !isHead(sch[headEnd])) headEnd++;
-  var lenStr = w.kind === 'serial' ? '全' + (w.epOrder || []).length + '話（基本の1話' + w.baseLength + U(w) + '）' : w.length + U(w);
+  var lenStr = w.length + U(w);
   var cells = [['掲載先・応募先', w.venue]].concat(sch.slice(0, headEnd).map(function(f){ return [f.label, getPath(w, ['basic', f.id])]; }), [[lenWord(w), lenStr]]);
   var ratios = cells.map(function(c, i){ return i === 0 ? 3 : i === cells.length - 1 ? 1.4 : 2; });
   P.cells(cells, ratios);
@@ -5462,28 +5179,8 @@ async function makePdf(){
     else { P.cells([['種類・長さ', workMeta(w)]], [1]); }
     first = !m.sel.basic;
     if(m.sel.people){ pdfSection(P, '人物', '計' + w.people.length + '人', first); first = false; pdfPeopleList(P, w); pdfPeople(P, w, photos); }
-    if(w.kind !== 'serial'){
-      if(m.sel.plot){ pdfSection(P, '筋書き', '', first); first = false; pdfPlot(P, w, w.length, false); }
-      if(m.sel.boxes){ pdfSection(P, '箱書き', scOnly(w.scenes).length + '場面', first); first = false; pdfScenes(P, w, w.scenes); }
-    } else {
-      if(m.sel.series){
-        pdfSection(P, 'シリーズ構成', '', first); first = false;
-        P.text(epsOf(w).map(function(ep, i){ return '第' + (i+1) + '話 ' + ep.length + U(w); }).join('　'), {color:P.C.muted});
-        ACTS.forEach(function(x){
-          var ids = (w.series[x[0]].eps || []).slice().sort(function(a,b){ return epNo(w,a)-epNo(w,b); });
-          P.head(x[1], {sub:ids.map(function(id){ return '第' + epNo(w,id) + '話'; }).join('・')});
-          P.text(isBlank(w.series[x[0]].text) ? '—' : w.series[x[0]].text);
-          var pps = x[0] === 'a1' ? [['PP1','pp1']] : x[0] === 'a2' ? [['MP','mp'],['PP2','pp2']] : [];
-          pps.forEach(function(q){ P.ppStart(q[0]); P.text(isBlank(w.series[q[1]]) ? '—' : w.series[q[1]], {x:P.ML + 5, w:P.CW - 5}); P.ppEnd(); });
-        });
-      }
-      if(m.sel.eps){
-        epsOf(w).forEach(function(ep, i){
-          pdfSection(P, '第' + (i+1) + '話', ep.length + U(w), first); first = false;
-          pdfPlot(P, ep, ep.length, true); pdfScenes(P, w, ep.scenes);
-        });
-      }
-    }
+    if(m.sel.plot){ pdfSection(P, '筋書き', '', first); first = false; pdfPlot(P, w, w.length, false); }
+    if(m.sel.boxes){ pdfSection(P, '箱書き', scOnly(w.scenes).length + '場面', first); first = false; pdfScenes(P, w, w.scenes); }
     P.footer(w.title || '');
     var blob = doc.output('blob');
     var name = (w.title || 'Kousei').replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
@@ -5497,20 +5194,20 @@ async function makePdf(){
 
 /* ---------- boot ---------- */
 async function boot(){
-  try{ var ui = JSON.parse(localStorage.getItem(LOCAL_KEY + '-ui') || 'null'); if(ui){ if(KINDS[ui.tplKind]) S.tplKind = ui.tplKind; if(ui.listFilter && (ui.listFilter === 'all' || KINDS[ui.listFilter])) S.listFilter = ui.listFilter; } }catch(e){}
+  try{ var ui = JSON.parse(localStorage.getItem(LOCAL_KEY + '-ui') || 'null'); if(ui){ if(ui.listFilter && (ui.listFilter === 'all' || KINDS[ui.listFilter])) S.listFilter = ui.listFilter; } }catch(e){}
   var local = await loadLocal();
   if(local){
-    S.templates = local.templates || null; S.works = local.works || {}; S.episodes = local.episodes || {};
-    if(local.meta){ M = local.meta; M.works = M.works || {}; M.tpl = M.tpl || {base:0, dirty:false}; M.deleted = M.deleted || {}; }
+    S.templates = local.templates || {}; S.works = local.works || {}; S.episodes = local.episodes || {};
+    if(local.meta){ M = local.meta; M.works = M.works || {}; M.deleted = M.deleted || {}; }
     dirtyEps = local.dirtyEps || {}; backupTemplateArchives = local.backupTemplateArchives || [];
   }
-  var fresh = !S.templates;
-  var tch = migrateTemplates();
-  if(fresh) M.tpl.fresh = true; else if(tch) saveTemplatesSoon(true);
+  // Archive any unresolved legacy template conflict; never access it in Firebase.
+  const legacyConflict=M.tpl?.conflict?.remote;
+  if(BAK.obj(legacyConflict)&&!backupTemplateArchives.some(t=>BAK.canonical(t)===BAK.canonical(legacyConflict)))backupTemplateArchives.push(BAK.clone(legacyConflict));
+  delete M.tpl;
   Object.keys(S.works).forEach(function(id){
     var w = S.works[id];
-    if(w.kind === 'serial' && !S.episodes[id]) S.episodes[id] = {};
-    if(migrateWork(w)) saveWorkQuiet(w, true);
+    if(supportedWork(w)&&migrateWork(w)) saveWorkQuiet(w, true);
   });
   render();
   persistLocalNow();
