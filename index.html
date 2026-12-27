@@ -1445,9 +1445,9 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 .common-settings .sform .lst input,.common-settings .sync-list .in,.common-settings .lgbox input,.common-settings #syFields input{font-size:14px}
 .common-settings .lglinks,.common-settings .linkish{margin-top:4px}
 .common-settings .lglinks button,.common-settings button.linkish{font-size:12px!important}
-.sheet.panel.common-settings,:root .modal.settings.common-settings{gap:16px}
+.sheet.panel.common-settings,:root .modal.settings.common-settings{width:min(420px,100%);max-width:420px;box-sizing:border-box;gap:16px}
 .sheet.common-settings>*,.sheet.common-settings .cm-group>*,.panel.common-settings>*,.dlg.common-settings>*,.sheet.panel:has(>.common-help-table)>*{flex-shrink:0}
-#docsPanel .panel.common-settings,#scrim .dlg.common-settings{--cm-row-height:32px;--cm-row-pad:8px;width:min(360px,100%);gap:16px;max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px));overflow-y:auto;box-sizing:border-box}
+#docsPanel .panel.common-settings,#scrim .dlg.common-settings{--cm-row-height:32px;--cm-row-pad:8px;width:min(420px,100%);max-width:420px;gap:16px;max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px));overflow-y:auto;box-sizing:border-box}
 #docsPanel .panel.common-settings .pgroup,#scrim .dlg.common-settings .pgroup{gap:0}
 .common-help-table{width:100%;border-collapse:collapse;table-layout:fixed;font:400 14px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--fg,var(--ink,CanvasText))}
 .common-help-table th,.common-help-table td{padding:9px 0;vertical-align:top;text-align:left;border-bottom:1px solid var(--hair,var(--rule-soft,var(--edge,#8884)));overflow-wrap:anywhere}
@@ -1961,7 +1961,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.4';
+var VERSION = '1.97.5';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -4550,7 +4550,7 @@ document.addEventListener('click', function(e){
       m.len = KINDS[v].def == null ? '' : KINDS[v].def;
       renderModal(false); break;
     case 'nw-create': createWork(); break;
-    case 'close-modal': closeModal(); break;
+    case 'close-modal': if(S.modal?.type==='help') openModal({type:'settings'}); else closeModal(); break;
     case 'confirm-ok': var fn = S.modal.onOk; if(fn) fn(); break;
     case 'open-settings': S.modal = {type:'settings'}; renderModal(false); var sm = document.querySelector('#modal-root .modal'); if(sm) sm.focus({preventScroll:true}); break;
     case 'open-help': openModal({type:'help'}); break;
