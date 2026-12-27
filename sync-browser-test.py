@@ -213,13 +213,22 @@ with sync_playwright() as p:
     assert page.get_by_role('heading',name='バックアップ',exact=True).is_visible()
     assert page.get_by_role('heading',name='画像データ',exact=True).is_visible()
     assert page.get_by_role('heading',name='データ管理',exact=True).is_visible()
+    panel=page.locator('.common-settings')
+    assert round(panel.bounding_box()['width'])==420,panel.bounding_box()
+    size=page.viewport_size
+    page.set_viewport_size({'width':375,'height':800})
+    bounds=panel.bounding_box()
+    assert bounds and bounds['x']>=0 and bounds['x']+bounds['width']<=375 and 300<bounds['width']<420,bounds
+    page.set_viewport_size(size)
     box=page.locator('.common-settings .cm-box').first
     assert box.evaluate("e=>getComputedStyle(e).borderLeftWidth")=='0px'
     assert box.evaluate("e=>getComputedStyle(e).borderRightWidth")=='0px'
     page.get_by_role('button',name='ヘルプ',exact=True).click()
     assert page.locator('.common-help-table').is_visible()
     assert '設定からZIP形式' in page.locator('.common-help-table').inner_text()
-    ev('T.closeSettings()');ev('T.openSettings()')
+    page.get_by_role('button',name='閉じる',exact=True).click()
+    assert page.get_by_role('heading',name='設定',exact=True).is_visible()
+    assert not page.locator('.common-help-table').is_visible()
     assert page.locator('#sync-last').is_visible() and re.match(r'\d{4}/\d{2}/\d{2} \d{2}:\d{2}',page.locator('#sync-last').inner_text())
     assert not page.locator('#sync-pending').is_visible() and not page.locator('#sync-receive').is_visible()
     assert ev('T.detailFixture(1,false)')=={'pending':True,'receive':False}
