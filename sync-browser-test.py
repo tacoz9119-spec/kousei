@@ -57,6 +57,7 @@ function cloudWork(id,body){
  return {id,title:id,kind:'single',schema:defaultTemplate(),basic:{x:body},people:[],length:20,plot:{x:body},scenes:[],...Object.fromEntries([2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32].map(n=>['mig'+n,true]))};
 }
 window.T={
+ detailFixture:(n,err)=>{const p=pendingSyncCount,e=lastError;try{pendingSyncCount=()=>n;lastError=err?Error("fixture"):null;paintStatus();return Object.fromEntries(["pending","receive"].map(k=>[k,getComputedStyle(document.getElementById("sync-"+k).parentElement).display!=="none"]))}finally{pendingSyncCount=p;lastError=e;paintStatus()}},
  ready:()=>IDB.db&&Store.authKnown&&S.templates,
  start:fixtureStart,
  historyOwner:()=>V.owner(),mirror:()=>legacyOwner(),dropMirror:()=>localStorage.removeItem(OWNER_MIRROR),setMirror:id=>localStorage.setItem(OWNER_MIRROR,id),
@@ -210,7 +211,10 @@ with sync_playwright() as p:
     stamp=ev('T.status().last');assert stamp>0 and ev('T.reloadStamp()')==stamp
     ev('T.openSettings()')
     assert page.locator('#sync-last').is_visible() and re.match(r'\d{4}/\d{2}/\d{2} \d{2}:\d{2}',page.locator('#sync-last').inner_text())
-    assert page.locator('#sync-pending').inner_text().startswith('0件') and page.locator('#sync-receive').inner_text()=='0件'
+    assert not page.locator('#sync-pending').is_visible() and not page.locator('#sync-receive').is_visible()
+    assert ev('T.detailFixture(1,false)')=={'pending':True,'receive':False}
+    assert ev('T.detailFixture(0,true)')=={'pending':False,'receive':True}
+    assert ev('T.detailFixture(0,false)')=={'pending':False,'receive':False}
     scope_text=page.locator('#modal-root').inner_text()
     assert '同期対象：作品・画像の参照情報' in scope_text and '端末のみ：画像ファイル・履歴・ゴミ箱' in scope_text
     n=ev('T.listenCount()');posts=sum(x['method']=='POST' for x in ev('T.calls()'))

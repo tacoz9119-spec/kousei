@@ -259,7 +259,9 @@ button{cursor:pointer}
 .check input{width:20px;height:20px;accent-color:var(--accent)}
 .check small{color:var(--muted);font-size:13px}
 .err-text{color:var(--danger);font-size:14px}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--fg);color:var(--bg);padding:12px 20px;border-radius:5px;font-size:14px;box-shadow:0 8px 24px var(--shadow);max-width:calc(100vw - 32px)}
+.toast,.history-v2-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));right:auto;transform:translateX(-50%);z-index:10001;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;margin:0;padding:8px 12px;border:0;border-radius:6px;background:#303030;color:#fff;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 4px 14px #0003;overflow-wrap:anywhere;text-align:left;pointer-events:none}
+.toast button,.history-v2-toast button{flex:none;min-height:32px;height:auto;padding:0 4px;border:0;border-radius:4px;background:transparent;color:#fff;font:600 14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;text-decoration:underline;cursor:pointer;pointer-events:auto}
+.toast button:focus-visible,.history-v2-toast button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .loading{padding:80px 16px;text-align:center;color:var(--muted)}
 
 /* sizing: compact controls matched to 脚本エディタ (buttons and tabs 34px / 13px, body 14px, inputs 15px) */
@@ -416,7 +418,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .check{min-height:36px}
 .check input{width:18px;height:18px}
 .err-text{font-size:13px}
-.toast{font-size:13px;padding:10px 16px}
+
 .frow{display:flex;flex-wrap:wrap;gap:16px 24px;margin-bottom:16px;align-items:flex-start}
 .frow:last-child{margin-bottom:0}
 .fw-title{flex:1 1 260px;min-width:0}
@@ -784,6 +786,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .over-pill{color:var(--danger)}
 :root .over-pill.short{color:var(--short)}
 .plist{display:flex;flex-direction:column;width:100%;box-sizing:border-box;border:1px solid var(--line2);border-radius:8px;background:var(--surface);overflow:hidden}
+[data-sync-conditional][hidden]{display:none!important}
 .prow{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:32px;box-sizing:border-box;margin:0;padding:6px 13px;border:0;background:transparent;color:var(--fg);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .prow + .prow::before,.prow + input + .prow::before,.sr + .prow::before{content:"";position:absolute;left:13px;right:0;top:0;border-top:1px solid var(--line)}
 .prow:hover{background:var(--sunken)}
@@ -850,7 +853,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 /* 文字：文字のリンク（12px。1.44） */
 :root .link-btn,:root .linkish{font-size:12px}
 /* 文字：項目名・補足・説明文（12px） */
-:root .sub-l,:root .backup p,:root .modal p,:root .empty p,:root .toast,:root .chips .none,
+:root .sub-l,:root .backup p,:root .modal p,:root .empty p,:root .chips .none,
 :root .fl,:root .meta,:root .status,:root .tab-info,:root .foot,:root .side-note,:root .cnt,:root .ch-sum,:root .tag,:root .wl-cols,
 :root .kind-grid small,:root .side-top span,:root .side .side-top span,:root .pcol-hd span,:root .psub span,:root .grp-h span,:root .grp-h h2 small,:root .check small,:root .ep-head span{font-size:12px}
 /* アイコン：文字のボタンのアイコンは文字と同じ14px。元に戻す・やり直すは見た目の大きさをほかのアイコンにそろえる。メニューの削除は16px */
@@ -1789,7 +1792,7 @@ function make(o){
   const dead=new Map();for(const r of all)if(!o.active(r.doc)&&!ts.some(t=>t.doc===r.doc)&&!o.pending(r.doc)&&!dead.has(r.doc))dead.set(r.doc,r);
   const old=[...dead.values()];if(old.length){const g=section(d,'旧方式の削除履歴','削除日時と最新状態は確認できません。別文書としてのみ作り直します。');if(old.some(r=>!r.owner&&owner()!=='local')&&!unknown)g.append(button('所有者未確認の旧履歴を確認',()=>{if(confirm('ご自身の旧履歴である場合のみ表示してください。'))return showTrash(true)}));for(const r of old.filter(x=>unknown||x.owner||owner()==='local'))g.append(button((r.title||'無題')+'　'+new Date(r.at).toLocaleDateString('ja-JP'),async()=>{if(confirm('旧履歴から別の文書を作り直しますか？')){await lock(()=>o.restoreVersion(r,true));close()}}))}
  }
- function undoToast(t){if(undoEl)undoEl.remove();const x=el('div');x.className='history-v2-toast';x.append(el('span','ゴミ箱に移しました。'),button('元に戻す',async()=>{await restore(t.key);x.remove()}));document.body.append(x);undoEl=x;setTimeout(()=>x.remove(),10000)}
+ function undoToast(t){if(undoEl)undoEl.remove();const x=el('div');x.className='history-v2-toast';x.setAttribute('role','status');x.append(el('span','ゴミ箱に移しました。'),button('元に戻す',async()=>{await restore(t.key);x.remove()}));document.body.append(x);undoEl=x;setTimeout(()=>x.remove(),5000)}
  async function backup(){const [h,t]=await Promise.all([rows(),trash()]);return {history:h.map(x=>B.strip(x,['owner'])),trash:t.map(x=>B.strip(x,['owner']))}}
  function checkedTrash(raw){if(!B.obj(raw)||!Number.isFinite(raw.deletedAt)||raw.deletedAt<=0||!B.obj(raw.body))B.fail('ゴミ箱データが不正です。');B.id(raw.key);B.id(raw.doc);return raw}
  function incomingTrash(data){if(data.historySchema!=null&&data.historySchema!==2)B.fail('未対応の履歴・ゴミ箱形式です。');const a=B.arr(data.trash||[],'ゴミ箱'),keys=new Set();for(const x of a){checkedTrash(x);if(keys.has(x.key))B.fail('ゴミ箱のIDが重複しています。');keys.add(x.key)}return a}
@@ -1907,11 +1910,10 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 .history-v2-dialog h2,.history-v2-dialog h3{margin:0;font-size:1.1em}
 .history-v2-dialog p{font-size:.93em;margin:8px 0;line-height:1.55}
 .history-v2-dialog section{padding:12px 0;border-top:1px solid #8885}
-.history-v2-dialog button,.history-v2-toast button{font:inherit;color:CanvasText;background:Canvas;border:1px solid #8888;border-radius:8px;padding:8px 12px;cursor:pointer}
+.history-v2-dialog button{font:inherit;color:CanvasText;background:Canvas;border:1px solid #8888;border-radius:8px;padding:8px 12px;cursor:pointer}
 .history-v2-dialog button:disabled{opacity:.5}
 .history-v2-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 .history-v2-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}
-.history-v2-toast{position:fixed;z-index:10001;bottom:18px;left:50%;transform:translateX(-50%);background:Canvas;color:CanvasText;border:1px solid #8888;border-radius:12px;display:flex;align-items:center;gap:10px;padding:10px;box-shadow:0 5px 25px #0003}
 
 </style>
 <script>
@@ -1919,7 +1921,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.1';
+var VERSION = '1.97.2';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3009,6 +3011,9 @@ function syncMarkHTML(i){
   return '<span id="syncMark" role="status" data-st="' + i.st + '" aria-label="' + esc(i.text) + '" title="' + esc(i.text) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/><path class="m m-done" d="M9.5 14.2l1.8 1.8 3.4-3.6"/><path class="m m-busy" d="M9.3 14.6h.01M12 14.6h.01M14.7 14.6h.01" stroke-width="2.4"/><path class="m m-off" d="M3.5 3.5l17 17"/><path class="m m-err" d="M12 11.3v2.6M12 16.4h.01" stroke-width="2.2"/></svg></span>';
 }
 function paintRescue(){document.getElementById('rescueNotice').hidden=!localError||!!ownerLocked()}
+function syncDetailVisible(id){
+ return !!currentSyncIdentity()&&(id==='sync-pending'?pendingSyncCount()>0:receiveErrors().length>0||!!lastError);
+}
 function paintStatus(){
   var i = statusInfo();
   paintRescue();
@@ -3016,7 +3021,7 @@ function paintStatus(){
   if(mk){ mk.setAttribute('data-st', i.st); mk.setAttribute('title', i.text); mk.setAttribute('aria-label', i.text); }
   var sn = document.getElementById('st-now'); if(sn){ sn.textContent = (sn.getAttribute('data-pre') || '') + i.text; sn.classList.toggle('err-text', i.err); }
   for(const [id,value] of [['sync-last',syncLastText],['sync-pending',syncPendingText],['sync-receive',syncReceiveText]]){
-   const el=document.getElementById(id);if(el)el.textContent=value();
+   const el=document.getElementById(id);if(el){el.textContent=value();if(id!=='sync-last')el.parentElement.hidden=!syncDetailVisible(id);}
   }
   const btn=document.getElementById('sync-now');if(btn)btn.disabled=manualSyncBusy||syncBusy;
 }
@@ -3372,8 +3377,8 @@ function syncPanel(){
     /* ログイン中（1.53）：Tebikae と同じく、「メールアドレス・今の状態」の行と、赤い「ログアウト」の行 */
     body = '<div class="plist"><div class="prow sync-row"><span class="sync-mail">' + esc(Store.user.email || '') + '</span>' + stNow(true) + '</div>' +
       (currentSyncIdentity()?'<div class="prow sync-row"><span>最終同期確認（この端末）</span><span class="aux" id="sync-last">'+esc(syncLastText())+'</span></div>' +
-      '<div class="prow sync-row"><span>送信未確認</span><span class="aux" id="sync-pending">'+esc(syncPendingText())+'</span></div>' +
-      '<div class="prow sync-row"><span>受信エラー</span><span class="aux" id="sync-receive">'+esc(syncReceiveText())+'</span></div>' +
+      '<div class="prow sync-row" data-sync-conditional'+(syncDetailVisible('sync-pending')?'':' hidden')+'><span>送信未確認</span><span class="aux" id="sync-pending">'+esc(syncPendingText())+'</span></div>' +
+      '<div class="prow sync-row" data-sync-conditional'+(syncDetailVisible('sync-receive')?'':' hidden')+'><span>受信エラー</span><span class="aux" id="sync-receive">'+esc(syncReceiveText())+'</span></div>' +
       '<button type="button" class="prow" id="sync-now" data-act="sync-now"'+(manualSyncBusy||syncBusy?' disabled':'')+'>今すぐ同期</button>':'') +
       '<button type="button" class="prow danger" data-act="sign-out"' + (syncBusy ? ' disabled' : '') + '>ログアウト</button></div>' +
       '<p class="small">同期対象：作品・画像の参照情報<br>端末のみ：画像ファイル・履歴・ゴミ箱</p>' + err;
@@ -4115,10 +4120,13 @@ document.addEventListener('keydown', function(e){
 });
 
 var toastTimer = null;
+function toastDelay(message,actionable=false){
+  return /できな|できません|失敗|エラー|競合|中止|見送り|不明|確認して|確認でき|注意|保護|緊急退避|ありません|してください|上限|不足|不正/.test(String(message))?6000:actionable?5000:2000;
+}
 function toast(msg, ms){
   var r = document.getElementById('toast-root');
   r.innerHTML = '<div class="toast">' + esc(msg) + '</div>';
-  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ r.innerHTML = ''; }, ms || 3200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ r.innerHTML = ''; }, ms || toastDelay(msg));
 }
 
 /* ---------- main render ---------- */
