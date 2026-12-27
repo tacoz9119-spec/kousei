@@ -40,7 +40,7 @@ if APP in ('hongaki','bunpitu'):
     hook="""
 Object.assign(T,{
  ready:()=>idb&&curId&&recs.size,
- seed:async(id)=>vaultRestore({id,title:'fixture',d:'initial',y:'',p:'',n:{synopsis:'memo'},m:{},cv:false},id),
+ seed:async(id,title='fixture')=>vaultRestore({id,title,d:'initial',y:'',p:'',n:{synopsis:'memo'},m:{},cv:false},id),
  edit:async(id)=>{await vaultFlush();const r={...recs.get(id),d:'LATEST',updatedAt:Date.now(),dirty:true};await idbPut(r);recs.set(id,r);loadRec(r);render()},
  row:(id,why)=>histRow(recs.get(id),why),get:id=>recs.get(id)&&backupDoc(recs.get(id)),active:id=>!!recs.get(id)&&!recs.get(id).deleted,
  remove:async id=>{if(curId!==id)await openDoc(id);return deleteCurrent()},
@@ -53,7 +53,7 @@ elif APP=='writer':
     hook="""
 Object.assign(T,{
  ready:()=>idb&&S&&openedId,
- seed:async(id)=>vaultRestore({id,title:'fixture',cat:S.cats[0].id,mode:'n',html:'<p><span class="cm" data-c="comment1">initial</span></p>',comments:{comment1:{t:'note'}},memos:[{id:'memo1',t:'memo'}]},id),
+ seed:async(id,title='fixture')=>vaultRestore({id,title,cat:S.cats[0].id,mode:'n',html:'<p><span class="cm" data-c="comment1">initial</span></p>',comments:{comment1:{t:'note'}},memos:[{id:'memo1',t:'memo'}]},id),
  edit:async(id)=>{await vaultFlush();const r={...S.docs.find(d=>d.id===id),html:'<p><span class="cm" data-c="comment1">LATEST</span></p>',updatedAt:now(),dirty:true};await putDoc(r);setRec(r);openedId=null;openDoc(r.id)},
  row:(id,why)=>histRow(S.docs.find(d=>d.id===id),why),get:id=>S.docs.some(d=>d.id===id)?vaultBody(S.docs.find(d=>d.id===id)):null,active:id=>S.docs.some(d=>d.id===id&&!d.deleted),
  remove:delDoc,export:saveBackup,import:raw=>restoreBackup(T.makeFile(raw)),
@@ -65,7 +65,7 @@ else:
     hook="""
 Object.assign(T,{
  ready:()=>IDB.db&&Store.authKnown&&S.templates,
- seed:async id=>{const w={id,title:'fixture',kind:'novel',schema:defaultTemplate(),basic:{x:'initial'},people:[],length:20,plot:{x:'plot fixture'},scenes:[]};for(const n of [2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32])w['mig'+n]=true;return vaultRestore({w,e:null},id)},
+ seed:async(id,title='fixture')=>{const w={id,title,kind:'novel',schema:defaultTemplate(),basic:{x:'initial'},people:[],length:20,plot:{x:'plot fixture'},scenes:[]};for(const n of [2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32])w['mig'+n]=true;return vaultRestore({w,e:null},id)},
  edit:async id=>{await vaultFlush();S.works[id].basic.x='LATEST';await vaultFlush()},
  row:(id,why)=>histRow(snapOf(id),why),get:id=>snapOf(id),active:id=>!!S.works[id],
  remove:id=>deleteWorkEverywhere(id),export:exportBackup,import:raw=>importBackup(T.makeFile(raw)),
@@ -154,5 +154,62 @@ with sync_playwright() as p:
         if typ=='ok':
             writes=json.loads(r['calls'][-1]['body'])['writes'];assert len(writes)==2 and all(w.get('currentDocument',{}).get('updateTime') for w in writes)
     assert not err+err2,err+err2
-    c.close();c2.close();browser.close()
+    c.close();c2.close()
+    # A real multi-item trash list at desktop and phone widths, with row-local actions.
+    c,page,errors,dialogs=fresh()
+    names=['一番目の原稿','二番目の原稿','三番目の原稿：'+('長い題名の確認' * 12)]
+    ids=['w-trash-a','w-trash-b','w-trash-c']
+    for ident,name in zip(ids,names):
+        js(page,'x=>T.seed(x[0],x[1])',[ident,name])
+        js(page,'id=>T.remove(id)',ident)
+    trashdata=lambda:js(page,'T.trash()')
+    assert {r['doc'] for r in trashdata()}==set(ids)
+    # Verify the fixture names belong to the intended IDs, not merely the number of rows.
+    assert {r['doc']:(r['body']['w']['title'] if APP=='kousei' else r['body']['title']) for r in trashdata()}==dict(zip(ids,names))
+    for width,height in [(1280,900),(390,844)]:
+        page.set_viewport_size({'width':width,'height':height})
+        js(page,'T.openTrash()')
+        dialog=page.locator('.history-v2-dialog')
+        dialog.wait_for(state='visible')
+        rows=dialog.locator('.trash-row')
+        assert rows.count()==3
+        assert dialog.get_by_role('heading',name='ゴミ箱',exact=True).evaluate("e=>e.spellcheck===false&&!e.isContentEditable")
+        geometries=[]
+        for row in rows.all():
+            info=row.locator('.trash-info');actions=row.locator('.history-v2-actions');h3=info.locator('h3')
+            assert h3.evaluate("e=>[getComputedStyle(e).borderBottomWidth,e.spellcheck]")==['0px',False]
+            assert row.evaluate("r=>r.scrollWidth<=r.clientWidth+1")
+            assert actions.get_by_role('button',name='復元',exact=True).get_attribute('aria-describedby')==h3.get_attribute('id')
+            assert actions.get_by_role('button',name='完全削除',exact=True).get_attribute('aria-describedby')==h3.get_attribute('id')
+            rb,ib,ab=row.bounding_box(),info.bounding_box(),actions.bounding_box()
+            assert ab['x']>=rb['x']-1 and ab['x']+ab['width']<=rb['x']+rb['width']+1
+            if width>560:
+                assert ab['x']>=ib['x']+ib['width']-1 and abs((ab['y']+ab['height']/2)-(ib['y']+ib['height']/2))<=2
+            else:
+                assert ab['y']>=ib['y']+ib['height']-1 and ab['y']+ab['height']<=rb['y']+rb['height']+1
+            geometries.append(rb)
+        assert all(y['y']>=x['y']+x['height']-1 for x,y in zip(geometries,geometries[1:]))
+        dialog.get_by_role('button',name='閉じる',exact=True).click()
+        dialog.wait_for(state='hidden')
+    page.set_viewport_size({'width':1280,'height':900})
+    js(page,'T.openTrash()');dialog.wait_for(state='visible')
+    def item(name):return dialog.locator('.trash-row').filter(has=page.get_by_role('heading',name=name,exact=True))
+    item(names[1]).get_by_role('button',name='復元',exact=True).click()
+    # Restore is asynchronous: wait until the dialog is actually closed.
+    dialog.wait_for(state='hidden')
+    remaining={r['doc'] for r in trashdata()}
+    assert remaining=={ids[0],ids[2]},remaining
+    assert js(page,'id=>T.active(id)',ids[1])
+    js(page,'T.openTrash()')
+    dialog.wait_for(state='visible')
+    item(names[2]).get_by_role('button',name='完全削除',exact=True).click()
+    # Purge redraws the dialog after the storage transaction completes.
+    page.wait_for_function("document.querySelectorAll('.history-v2-dialog .trash-row').length===1")
+    remaining={r['doc'] for r in trashdata()}
+    assert remaining=={ids[0]},remaining
+    assert any('「'+names[2]+'」を完全削除しますか？' in d for d in dialogs),dialogs
+    assert not errors,errors
+    print('PASS: multi-row trash geometry, mobile stacking, named confirmation and exact restore/purge target',flush=True)
+    c.close();browser.close()
+
     print(APP,'history & trash OK')
