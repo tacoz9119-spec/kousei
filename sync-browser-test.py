@@ -221,6 +221,7 @@ with sync_playwright() as p:
     menu.wait_for(state='visible')
     assert not page.locator('.common-settings:visible').count()
     assert round(menu.bounding_box()['width'])==276,menu.bounding_box()
+    assert abs(menu.bounding_box()['y']-(gear.bounding_box()['y']+gear.bounding_box()['height']+4))<=1
     assert menu.locator('.wsm-label').all_text_contents()==['配色', 'バックアップ', 'データ管理', '同期', 'ヘルプ']
     assert menu.locator('.wsm-version').inner_text()=='Version 1.97.9'
     assert menu.locator('.wsm-version').evaluate("e=>e===e.parentElement.lastElementChild&&!e.matches('button,[tabindex]')")
