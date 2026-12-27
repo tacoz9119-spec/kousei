@@ -221,8 +221,9 @@ with sync_playwright() as p:
     menu.wait_for(state='visible')
     assert not page.locator('.common-settings:visible').count()
     assert round(menu.bounding_box()['width'])==276,menu.bounding_box()
+    assert abs(menu.bounding_box()['y']-(gear.bounding_box()['y']+gear.bounding_box()['height']+4))<=1
     assert menu.locator('.wsm-label').all_text_contents()==['配色', 'バックアップ', 'データ管理', '同期', 'ヘルプ']
-    assert menu.locator('.wsm-version').inner_text()=='Version 1.97.9'
+    assert menu.locator('.wsm-version').inner_text()=='Version 1.97.10'
     assert menu.locator('.wsm-version').evaluate("e=>e===e.parentElement.lastElementChild&&!e.matches('button,[tabindex]')")
     # Pointer-opened settings never draws a focus rectangle; keyboard navigation still does.
     assert menu.locator('.wsm-item').first.evaluate("e=>getComputedStyle(e).outlineStyle")=='none'
@@ -262,7 +263,7 @@ with sync_playwright() as p:
     help_table=page.locator('.common-help-table')
     help_table.wait_for(state='visible')
     assert '設定からZIP形式' in help_table.inner_text()
-    assert 'Version 1.97.9' not in help_table.locator('..').inner_text()
+    assert 'Version 1.97.10' not in help_table.locator('..').inner_text()
     assert 'PDFの書体：' not in help_table.locator('..').inner_text() and not page.locator('.common-help-license:visible').count()
     help_style=help_table.evaluate("t=>{const p=t.parentElement,a=getComputedStyle(p),h=getComputedStyle(p.querySelector('h2')),first=getComputedStyle(t.querySelector('th')),last=getComputedStyle(t.querySelector('tr:last-child td'));return {width:Math.round(p.getBoundingClientRect().width),padding:a.padding,gap:a.gap,title:h.fontSize,weight:h.fontWeight,line:first.borderBottomWidth,color:first.borderBottomColor,last:last.borderBottomWidth,cellPadding:first.paddingTop}}")
     assert help_style=={'width':960,'padding':'20px','gap':'12px','title':'18px','weight':'400','line':'1px','color':help_style['color'],'last':'0px','cellPadding':'9px'} and help_style['color'] in ('rgb(230, 233, 233)','rgb(44, 51, 53)'),help_style
@@ -428,4 +429,21 @@ with sync_playwright() as p:
     else:raise AssertionError('contradictory owner accessed trash')
     assert not errors,errors
     print('PASS: persistent owner shared by history/trash, missing mirror, legacy migration, conflicting owner lock and preservation')
-    c.close();browser.close()
+    c.close()
+    # Verify real computed input text sizes in touch device emulation. iPhone Safari
+    # itself is not emulated exactly; the 16px anti-zoom rule is verified here.
+    for w,h,expected in [(390,844,'16px'),(1024,768,'14px')]:
+        c=browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,device_scale_factor=2,service_workers='block')
+        c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+        page=c.new_page()
+        page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+        load()
+        assert ev("()=>matchMedia('(pointer:coarse)').matches")
+        ev('T.start(null)');ev('T.seed()')
+        ev('T.prepareSettings()')
+        page.locator('button[data-act="open-work"][data-id="w-item"]').click()
+        assert page.locator('#b-venue').evaluate("e=>getComputedStyle(e).fontSize")==expected
+        assert page.locator('#b-len').evaluate("e=>getComputedStyle(e).fontSize")==expected
+        c.close()
+    print('PASS: phone and tablet touch input font sizes',flush=True)
+    browser.close()
