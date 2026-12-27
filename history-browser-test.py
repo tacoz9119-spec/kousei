@@ -158,7 +158,7 @@ with sync_playwright() as p:
     # A real multi-item trash list at desktop and phone widths, with row-local actions.
     c,page,errors,dialogs=fresh()
     names=['一番目の原稿','二番目の原稿','三番目の原稿：'+('長い題名の確認' * 12)]
-    ids=['trash-a','trash-b','trash-c']
+    ids=['w-trash-a','w-trash-b','w-trash-c']
     for ident,name in zip(ids,names):
         js(page,'x=>T.seed(x[0],x[1])',[ident,name])
         js(page,'id=>T.remove(id)',ident)
