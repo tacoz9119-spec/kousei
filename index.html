@@ -1459,10 +1459,6 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 </style>
 <style>
 /* Writing apps: minimal settings menu and toolbar rules */
-:root{--toolbar-divider:#DCE0E1}
-:root[data-theme="dark"]{--toolbar-divider:#2C3335}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--toolbar-divider:#2C3335}}
-.tsep,.tabs .tsepv,.tools .sep,.bar .sp{background:var(--toolbar-divider)}
 .tools button.menu-icon svg,button.tb.menu-icon svg,.bar .ib svg{width:16px;height:16px}
 .writing-settings-menu{position:fixed;z-index:65;display:flex;flex-direction:column;box-sizing:border-box;width:276px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;background:var(--paper,var(--surface,Canvas));color:var(--ink,var(--fg,CanvasText));border:1px solid var(--edge,var(--line,#CDD2D3));border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.08);padding:6px 0;font:400 14px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;writing-mode:horizontal-tb}
 .writing-settings-menu[hidden]{display:none!important}
