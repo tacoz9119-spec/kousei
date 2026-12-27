@@ -1457,12 +1457,141 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 @media(max-width:420px){.common-settings .cm-box>.cm-row,:root .common-settings .plist>.prow.cm-row{gap:6px}.common-settings .cm-value,.common-settings .cm-row .aux,.common-settings .cm-row .r{flex-shrink:1}}
 
 </style>
+<style>
+/* Writing apps: minimal settings menu and toolbar rules */
+.tools button.menu-icon svg,button.tb.menu-icon svg,.bar .ib svg{width:16px;height:16px}
+.writing-settings-menu{position:fixed;z-index:65;display:flex;flex-direction:column;box-sizing:border-box;width:276px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;background:var(--paper,var(--surface,Canvas));color:var(--ink,var(--fg,CanvasText));border:1px solid var(--edge,var(--line,#CDD2D3));border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.08);padding:6px 0;font:400 14px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;writing-mode:horizontal-tb}
+.writing-settings-menu[hidden]{display:none!important}
+#writingSettingsSubmenu{z-index:66;width:max-content;min-width:200px;max-width:calc(100vw - 16px)}
+.writing-settings-menu .wsm-item{display:flex;flex:0 0 auto;align-items:center;box-sizing:border-box;width:100%;min-height:32px;gap:0;padding:5px 14px 5px 8px;margin:0;background:transparent;color:inherit;border:0;border-radius:0;cursor:pointer;font:inherit;text-align:left;white-space:normal}
+.writing-settings-menu .wsm-item:hover:not(:disabled),.writing-settings-menu .wsm-item[aria-expanded=true]{background:var(--pill,var(--hov,var(--hover,rgba(128,128,128,.12))))}
+.writing-settings-menu .wsm-item:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.writing-settings-menu .wsm-item:disabled{opacity:.5;cursor:default}
+.wsm-check{flex:0 0 24px;text-align:center;font-size:13px}
+.wsm-label{flex:1;min-width:0;overflow-wrap:anywhere}
+.wsm-arrow{margin-left:20px;color:var(--muted,GrayText)}
+.wsm-separator{flex:0 0 1px;height:1px;background:var(--edge,var(--line,#CDD2D3));margin:6px 0}
+:is(#bSet,#bDocs,#bMore,[data-act="open-settings"])[aria-expanded=true]{background:var(--pill,var(--hov,var(--hover,rgba(128,128,128,.12))))}
+@media(pointer:coarse){.writing-settings-menu{width:300px}.writing-settings-menu .wsm-item{min-height:44px}}
+/* Reference pages retain their independent scroll area and wrap both columns. */
+.common-help-table{flex:0 0 auto;width:100%;max-width:100%;table-layout:fixed}
+#helpPanel .htbl th,#helpPanel .htbl td{padding:9px 0;white-space:normal;overflow-wrap:anywhere;word-break:normal;vertical-align:top}
+#helpPanel .htbl th{width:34%;padding-right:12px}
+#helpPanel .panel,.sheet.panel:has(>.common-help-table),.modal:has(>.common-help-table),.dlg.help{max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px));overflow-y:auto;box-sizing:border-box}
+.common-help-version{font-size:12px;line-height:1.6;color:var(--muted,GrayText);margin:0;padding-top:8px;flex:0 0 auto}
+#docsPanel .common-settings #settings-data,#docsPanel .common-settings #settings-help,#docsPanel .common-settings #settings-version,#docsPanel .common-settings #syncGroup>h3{display:none!important}
+.common-settings .cm-group>h3:only-child{display:none}
+</style>
+<script>
+/* Writing apps: common settings dropdown, independent from app data and sync logic. */
+function createWritingSettingsMenu(o){
+  const root=document.createElement('div'),sub=document.createElement('div');
+  root.id='writingSettingsMenu';sub.id='writingSettingsSubmenu';
+  root.className=sub.className='writing-settings-menu';
+  root.setAttribute('role','menu');root.setAttribute('aria-label','設定');
+  sub.setAttribute('role','menu');root.hidden=sub.hidden=true;
+  document.body.append(root,sub);
+  let active=null, parent=null, narrow=false;
+  const getAnchor=()=>o.anchor();
+  const locked=()=>o.locked();
+  function close(restore=false){
+    root.hidden=sub.hidden=true;active=parent=null;narrow=false;
+    const a=getAnchor();if(a){a.setAttribute('aria-expanded','false');if(restore&&!locked())a.focus({preventScroll:true})}
+  }
+  function bounds(){return {w:document.documentElement.clientWidth||innerWidth,h:window.innerHeight}}
+  function place(el,x,y){
+    const {w,h}=bounds(),r=el.getBoundingClientRect();
+    el.style.left=Math.max(8,Math.min(x,w-r.width-8))+'px';
+    el.style.top=Math.max(8,Math.min(y,h-r.height-8))+'px';
+  }
+  function placeRoot(){const a=getAnchor();if(!a||!a.isConnected)return close();const r=a.getBoundingClientRect();place(root,r.left,r.bottom+4)}
+  function focusFirst(el){el.querySelector('button:not(:disabled)')?.focus({preventScroll:true})}
+  function row(item,el){
+    if(item.sep){const d=document.createElement('div');d.className='wsm-separator';d.setAttribute('role','separator');el.append(d);return}
+    const b=document.createElement('button');b.type='button';b.className='wsm-item';b.dataset.key=item.key||item.label;
+    b.setAttribute('role',item.radio?'menuitemradio':'menuitem');
+    if(item.radio)b.setAttribute('aria-checked',String(!!item.checked));
+    if(item.children){b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded','false')}
+    b.disabled=!!item.disabled;
+    const mark=document.createElement('span');mark.className='wsm-check';mark.setAttribute('aria-hidden','true');mark.textContent=item.checked?'✓':'';
+    const label=document.createElement('span');label.className='wsm-label';label.textContent=item.label;
+    b.append(mark,label);
+    if(item.children){const a=document.createElement('span');a.className='wsm-arrow';a.setAttribute('aria-hidden','true');a.textContent='▸';b.append(a)}
+    b.addEventListener('click',()=>{
+      if(locked()){close();return}
+      if(item.children){openSub(item,b,true);return}
+      if(item.back){backSub();return}
+      close();item.action?.();
+    });
+    if(el===root)b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&matchMedia('(hover:hover)').matches&&bounds().w>=650&&!narrow){
+      if(item.children){if(active!==item.key)openSub(item,b,false)}
+      else if(active)backSub(false);
+    }});
+    el.append(b);
+  }
+  function items(){
+    const choice=[['auto','端末に合わせる'],['light','ライト'],['dark','ダーク']];
+    const theme=()=>choice.map(([v,label])=>({label,key:v,radio:true,checked:o.theme()===v,action:()=>o.setTheme(v)}));
+    const backup=()=>[{label:'バックアップを保存',action:o.backup},{label:'バックアップから読み込む',action:o.restore}];
+    const data=()=>[
+      ...(o.imageExport?[{label:'画像データを書き出す',action:o.imageExport},{label:'画像データを読み込む',action:o.imageImport},{sep:true}]:[]),
+      {label:'ゴミ箱',action:o.trash},{label:o.rescueLabel,action:o.rescue}];
+    return [...(o.category?[{key:'category',label:'カテゴリの編集',action:o.category},{sep:true}]:[]),
+      {key:'theme',label:'配色',children:theme},{sep:true},
+      {key:'backup',label:'バックアップ',children:backup},{key:'data',label:'データ管理',children:data},
+      {key:'sync',label:'同期',action:o.sync},{sep:true},{key:'help',label:'ヘルプ',action:o.help}];
+  }
+  function open(focusKey){
+    if(locked())return;
+    close();const a=getAnchor();if(!a)return;
+    root.replaceChildren();items().forEach(i=>row(i,root));root.hidden=false;
+    a.setAttribute('aria-haspopup','menu');a.setAttribute('aria-expanded','true');placeRoot();
+    const b=focusKey&&[...root.querySelectorAll('button')].find(x=>x.dataset.key===focusKey);
+    (b||root.querySelector('button'))?.focus({preventScroll:true});
+  }
+  function openSub(item,b,focus){
+    if(locked())return close();
+    if(parent)parent.setAttribute('aria-expanded','false');
+    active=item.key;parent=b;parent.setAttribute('aria-expanded','true');
+    sub.replaceChildren();sub.setAttribute('aria-label',item.label);item.children().forEach(i=>row(i,sub));sub.hidden=false;
+    const p=root.getBoundingClientRect(),r=b.getBoundingClientRect(),sw=sub.getBoundingClientRect().width,{w}=bounds();
+    narrow=p.right+sw+4>w-8&&p.left-sw+4<8;
+    if(narrow){root.hidden=true;sub.replaceChildren();row({label:'戻る',key:'back',back:true},sub);const sep=document.createElement('div');sep.className='wsm-separator';sub.append(sep);item.children().forEach(i=>row(i,sub));place(sub,p.left,p.top)}
+    else place(sub,p.right+sw+4<=w-8?p.right-2:p.left-sw+2,r.top-6);
+    if(focus||narrow)focusFirst(sub);
+  }
+  function backSub(focus=true){
+    const b=parent;sub.hidden=true;root.hidden=false;active=parent=null;narrow=false;
+    b?.setAttribute('aria-expanded','false');placeRoot();if(focus)b?.focus({preventScroll:true})
+  }
+  function isOpen(){return !root.hidden||!sub.hidden}
+  function toggle(){if(isOpen())close(true);else open()}
+  function back(key){if(!locked())open(key)}
+  document.addEventListener('pointerdown',e=>{if(isOpen()&&!root.contains(e.target)&&!sub.contains(e.target)&&!getAnchor()?.contains(e.target))close()},true);
+  document.addEventListener('keydown',e=>{
+    if(!isOpen())return;
+    if(locked()){close();return}
+    const inSub=!sub.hidden&&sub.contains(document.activeElement),el=inSub?sub:root;
+    if(e.key==='Escape'||e.key==='ArrowLeft'&&inSub){e.preventDefault();e.stopImmediatePropagation();if(inSub||active)backSub();else close(true);return}
+    if(e.key==='Tab'){close();return}
+    if(e.key==='ArrowRight'&&!inSub){const b=document.activeElement;if(root.contains(b)&&b.getAttribute('aria-haspopup')==='menu'){e.preventDefault();e.stopImmediatePropagation();b.click()}return}
+    if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+      const buttons=[...el.querySelectorAll('button:not(:disabled)')];if(!buttons.length)return;
+      e.preventDefault();e.stopImmediatePropagation();const i=buttons.indexOf(document.activeElement);
+      buttons[e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length].focus({preventScroll:true});
+    }
+  },true);
+  window.addEventListener('resize',()=>{if(isOpen())close()});
+  window.addEventListener('scroll',e=>{if(isOpen()&&!root.contains(e.target)&&!sub.contains(e.target))close()},true);
+  return {open,toggle,close,back};
+}
+</script>
 </head>
 <body>
 
 <header id="topbar" class="topbar"></header>
 <div id="app"><div class="loading">読み込んでいます…</div></div>
-<div id="modal-root"></div>
+<div id="modal-root"></div><input id="import-file" hidden type="file" accept=".zip,.json,application/zip,application/json"><input id="import-images" hidden type="file" accept=".zip,application/zip">
 <div id="rescueNotice" hidden><span role="alert">端末に保存できません。アプリを閉じる前に退避してください。</span><button id="rescueNow" data-act="rescue" type="button">緊急退避</button></div>
 <div id="toast-root" aria-live="polite"></div>
 
@@ -1961,7 +2090,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.5';
+var VERSION = '1.97.6';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3344,7 +3473,7 @@ function renderList(){
   var st = statusInfo();
   return '<header class="topbar"><div class="wrap list-w gut"><div class="topbar-in list-top">' +
     '<div class="brand">Kousei</div><span class="spacer"></span>' +
-    '<button type="button" class="icon-btn" data-act="open-settings" aria-label="設定" title="設定">' + ICON.gear + '</button>' + syncMarkHTML(st) +
+    '<button type="button" class="icon-btn" data-act="open-settings" aria-label="設定" title="設定" aria-haspopup="menu" aria-expanded="false">' + ICON.gear + '</button>' + syncMarkHTML(st) +
     '</div></div></header>' +
     '<main class="page gut"><div class="wrap list-w">' +
     '<div class="list-head"><h1 class="sr">作品一覧</h1><div class="seg" role="group" aria-label="作品の種類で絞り込む">' +
@@ -3355,27 +3484,15 @@ function renderList(){
 }
 /* ---------- 設定メニュー（1.45）：トップ画面のギヤのアイコンから開く。並びと書き方は Tebikae の設定メニューに合わせる ----------
    配色 → バックアップ → 同期 → 書体と Version（Hongaki と同じ2行）。配色と同期はウェブアプリ版だけ */
-function settingsHTML(){
-  if(ownerLocked())return mhead('設定')+settingsSync()+'<p class="small aux">Version '+VERSION+'</p>';
-  /* 1.58：Tebikae と同じく「すべてをバックアップ」とし、保存するファイルの名前を行の右端に出す（一覧の下の説明はなくす） */
-  var backup = '<button type="button" class="prow" data-act="export">バックアップを保存</button>';
-  return mhead('設定') +
-    settingsTheme() +
-    '<div class="pgroup cm-group"><h3>バックアップ</h3><div class="plist cm-box">' + backup +
-    '<label class="prow" for="import-file">バックアップから読み込む</label><input id="import-file" class="sr" type="file" accept=".zip,.json,application/zip,application/json">' +
-    '</div>' + (S.dl ? '' : '<p class="small">この環境ではバックアップを保存できません。</p>') + '</div>' +
-    '<div class="pgroup cm-group"><h3>画像データ</h3><div class="plist cm-box">' +
-    '<button type="button" class="prow" data-act="export-images">画像データを書き出す</button>' +
-    '<label class="prow" for="import-images">画像データを読み込む</label><input id="import-images" class="sr" type="file" accept=".zip,application/zip">' +
-    '</div></div><div class="pgroup cm-group"><h3>データ管理</h3><div class="plist cm-box">' +
-    '<button type="button" class="prow" data-act="open-trash">ゴミ箱' + ICON.chev + '</button>' +
-    '<button type="button" class="prow" data-act="rescue">編集中の作品を緊急退避</button></div>' +
-    '</div>' +
-    settingsSync() +
-    '<div class="plist cm-box"><button type="button" class="prow cm-row" data-act="open-help">ヘルプ'+ICON.chev+'</button></div>' +
-    '<p class="small aux">PDFの書体：Noto Sans JP（SIL Open Font License 1.1）</p>' +
-    '<p class="small aux">Version ' + VERSION + '</p>';
-}
+function settingsHTML(){return mhead('同期')+settingsSync();}
+const settingsMenu=createWritingSettingsMenu({
+  anchor:()=>document.querySelector('.list-top [data-act="open-settings"]')||document.querySelector('button[aria-label="設定"][data-act="open-settings"]'),
+  locked:ownerLocked,theme:getTheme,setTheme:setTheme,
+  backup:exportBackup,restore:()=>document.getElementById('import-file').click(),
+  imageExport:saveImageTransfer,imageImport:()=>document.getElementById('import-images').click(),
+  trash:()=>V.showTrash().catch(V.err),rescue:rescueLocal,rescueLabel:'編集中の作品を緊急退避',
+  sync:()=>openModal({type:'settings'}),help:()=>openModal({type:'help'})
+});
 /* 配色（1.45）。選んだものはこの端末だけに記憶する（同期しない） */
 var THEME_KEY = 'kousei-theme';
 function getTheme(){ try{ var t = localStorage.getItem(THEME_KEY); return (t === 'light' || t === 'dark') ? t : 'auto'; }catch(e){ return 'auto'; } }
@@ -3435,7 +3552,7 @@ function syncPanel(){
       '</div>' +
       '<button type="button" class="linkish" data-act="reset-pass">パスワードを忘れた場合</button>' + stNow();
   }
-  return '<div class="pgroup cm-group"><h3>同期</h3>' + body + '</div>';
+  return '<div class="pgroup cm-group">' + body + '</div>';
 }
 function stNow(inRow){ var i = statusInfo();
   if(inRow) return '<span class="aux' + (i.err ? ' err-text' : '') + '" id="st-now" data-pre="">' + esc(i.text) + '</span>';
@@ -4111,7 +4228,7 @@ function moveRef(id, dir){
 function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="icon-btn m-close" data-act="close-modal" aria-label="閉じる" title="閉じる"' + (busy ? ' disabled' : '') + '>' + ICON.close + '</button></div>'; }
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、つまみをドラッグして並び替え</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>設定から画像データを書き出し・読み込み。画像ファイルは自動同期しない</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、つまみをドラッグして並び替え</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>設定から画像データを書き出し・読み込み。画像ファイルは自動同期しない</td></tr></table><p class=\"common-help-version\">PDFの書体：Noto Sans JP（SIL Open Font License 1.1）<br>Version '+VERSION+'</p>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4467,6 +4584,7 @@ async function importBackup(file){
 }
 document.addEventListener('change', function(e){
   var el = e.target;
+  if((el.id==='import-images'||el.id==='import-file')&&ownerLocked()){el.value='';return;}
   if(el.id === 'import-images' && el.files && el.files[0]){ var f=el.files[0];el.value='';loadImageTransfer(f);return; }
   if(el.id === 'import-file' && el.files && el.files[0]){ importBackup(el.files[0]); el.value = ''; return; }
   var a = el.dataset && el.dataset.change; if(!a) return;
@@ -4550,9 +4668,9 @@ document.addEventListener('click', function(e){
       m.len = KINDS[v].def == null ? '' : KINDS[v].def;
       renderModal(false); break;
     case 'nw-create': createWork(); break;
-    case 'close-modal': if(S.modal?.type==='help') openModal({type:'settings'}); else closeModal(); break;
+    case 'close-modal': {const type=S.modal?.type;closeModal();if(type==='help'||type==='settings')settingsMenu.back(type==='help'?'help':'sync');break;}
     case 'confirm-ok': var fn = S.modal.onOk; if(fn) fn(); break;
-    case 'open-settings': S.modal = {type:'settings'}; renderModal(false); var sm = document.querySelector('#modal-root .modal'); if(sm) sm.focus({preventScroll:true}); break;
+    case 'open-settings': if(ownerLocked()||!el.matches('[aria-label="設定"]'))openModal({type:'settings'});else settingsMenu.toggle();break;
     case 'open-help': openModal({type:'help'}); break;
     case 'export': exportBackup(); break;
     case 'rescue': rescueLocal(); break;

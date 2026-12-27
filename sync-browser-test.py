@@ -97,7 +97,7 @@ window.T={
  legacyLocal:async()=>{await vaultFlush();S.templates={single:{basic:[{id:'old',label:'old template'}]}};M.tpl={dirty:true,conflict:{remote:{single:{basic:[{id:'old',label:'remote template'}]}}}};S.works['w-old']={id:'w-old',kind:'serial',title:'retained old work',schema:defaultTemplate(),epOrder:['ep-1'],people:[]};S.episodes['w-old']={'ep-1':{id:'ep-1',plot:{x:'old episode'},scenes:[]}};M.works['w-old']={dirty:true};await vaultFlush()},
  legacyCloud:()=>{fixture[root+'/templates']=fixtureWire(root+'/templates',{j:{stringValue:JSON.stringify({data:{legacy:true}})}});fixture[root+'/w-legacy']=fixtureWire(root+'/w-legacy',{j:{stringValue:JSON.stringify({id:'w-legacy',kind:'serial'})}});fixture[root+'/w-legacy/eps/old']=fixtureWire(root+'/w-legacy/eps/old',{j:{stringValue:'{}'}})},
  listener:async()=>{const docs=Object.entries(fixture).filter(([name])=>name.slice(root.length+1).indexOf('/')<0).map(([name,v])=>({id:name.slice(root.length+1),data:()=>JSON.parse(v.fields.j.stringValue)}));Store.db={collection:()=>({onSnapshot:cb=>{cb({docs,docChanges:()=>docs.map(doc=>({doc})),fromCache:false,pending:false});return ()=>{}}})};Store.ready=false;subscribe();await remoteTail},
- showSettings:()=>{S.view='list';render();return settingsHTML()},
+ showSettings:()=>{S.view='list';render();return settingsHTML()},prepareSettings:()=>{Store.configured=true;S.view='list';render()},
  remove:()=>deleteWorkEverywhere('w-item'),pushDelete:()=>pushDelete('w-item'),
  create:(kind)=>{S.view='list';openModal({type:'new',kind,title:'fixture '+kind,len:20,unit:kind==='novel'?'char':'min'});createWork();return {id:S.workId,kind:curWork().kind,tabs:[...document.querySelectorAll('.tabs .tab')].map(e=>e.dataset.v),fields:curWork().schema.basic.length}},
  restoreLegacy:()=>vaultRestore({w:{id:'w-old-test',kind:'serial',title:'old',schema:defaultTemplate(),people:[],epOrder:[]},e:{}},'w-old-test'),
@@ -209,26 +209,67 @@ with sync_playwright() as p:
     assert row('w-first')['basic']['x']=='first body' and ev('T.status().ready')
     # The visible details distinguish authoritative confirmation from pending or failed work.
     stamp=ev('T.status().last');assert stamp>0 and ev('T.reloadStamp()')==stamp
-    ev('T.openSettings()')
-    assert page.get_by_role('heading',name='バックアップ',exact=True).is_visible()
-    assert page.get_by_role('heading',name='画像データ',exact=True).is_visible()
-    assert page.get_by_role('heading',name='データ管理',exact=True).is_visible()
-    panel=page.locator('.common-settings')
-    assert round(panel.bounding_box()['width'])==420,panel.bounding_box()
+    # Actual toolbar and nested menu, using the production click path.
+    ev('T.prepareSettings()')
+    # Pane boundaries match Tebikae; the toolbar keeps its original color.
+    colors=ev("()=>{const r=document.documentElement,old=r.getAttribute('data-theme');try{return ['light','dark'].map(theme=>{r.setAttribute('data-theme',theme);const hair=getComputedStyle(r).getPropertyValue('--hair').trim();const pane=[].map((sel)=>{const e=document.querySelector(sel);const p=sel==='#cmts'?'::before':null;const c=getComputedStyle(e,p);return p?c.backgroundColor:c.borderRightColor});const toolbar=null;return {hair,pane,toolbar:toolbar?getComputedStyle(document.querySelector(toolbar)).backgroundColor:null}})}finally{if(old===null)r.removeAttribute('data-theme');else r.setAttribute('data-theme',old)}}")
+    assert colors==[{'hair': '#E6E9E9', 'pane': [], 'toolbar': None}, {'hair': '#2C3335', 'pane': [], 'toolbar': None}],colors
+    gear=page.get_by_role('button',name='設定',exact=True)
+    assert gear.locator('svg').evaluate("e=>getComputedStyle(e).width")=='16px'
+    gear.click()
+    menu=page.get_by_role('menu',name='設定',exact=True)
+    menu.wait_for(state='visible')
+    assert not page.locator('.common-settings:visible').count()
+    assert round(menu.bounding_box()['width'])==276,menu.bounding_box()
+    assert menu.locator('.wsm-label').all_text_contents()==['配色', 'バックアップ', 'データ管理', '同期', 'ヘルプ']
+    menu.get_by_role('menuitem',name='配色',exact=True).click()
+    sub=page.get_by_role('menu',name='配色',exact=True)
+    assert sub.get_by_role('menuitemradio',name='端末に合わせる',exact=True).is_visible()
+    assert sub.get_by_role('menuitemradio',name='端末に合わせる',exact=True).get_attribute('aria-checked')=='true'
+    page.keyboard.press('Escape')
+    assert not sub.is_visible() and menu.is_visible()
+    menu.get_by_role('menuitem',name='バックアップ',exact=True).click()
+    sub=page.get_by_role('menu',name='バックアップ',exact=True)
+    assert sub.get_by_role('menuitem',name='バックアップを保存',exact=True).is_visible()
+    assert sub.get_by_role('menuitem',name='バックアップから読み込む',exact=True).is_visible()
+    page.keyboard.press('Escape')
+    menu.get_by_role('menuitem',name='データ管理',exact=True).click()
+    sub=page.get_by_role('menu',name='データ管理',exact=True)
+    assert sub.get_by_role('menuitem',name='ゴミ箱',exact=True).is_visible()
+    assert sub.get_by_role('menuitem',name='編集中の作品を緊急退避',exact=True).is_visible()
+    assert sub.get_by_role('menuitem',name='画像データを書き出す',exact=True).is_visible()
+    assert sub.get_by_role('menuitem',name='画像データを読み込む',exact=True).is_visible()
+    page.keyboard.press('Escape')
+    menu.get_by_role('menuitem',name='ヘルプ',exact=True).click()
+    help_table=page.locator('.common-help-table')
+    help_table.wait_for(state='visible')
+    assert '設定からZIP形式' in help_table.inner_text()
+    assert page.locator('.common-help-version').is_visible()
+    assert not menu.is_visible()
     size=page.viewport_size
+    page.set_viewport_size({'width':375,'height':800})
+    assert help_table.evaluate("t=>t.scrollWidth<=t.clientWidth+1 && t.querySelector('th').getBoundingClientRect().width>75 && t.querySelector('td').getBoundingClientRect().width>140")
+    page.set_viewport_size(size)
+    page.get_by_role('button',name='閉じる',exact=True).click()
+    assert menu.is_visible() and not help_table.is_visible()
+    menu.get_by_role('menuitem',name='同期',exact=True).click()
+    panel=page.locator('.common-settings:visible')
+    panel.wait_for(state='visible')
+    assert page.get_by_role('heading',name='同期',exact=True).is_visible()
+    assert not menu.is_visible()
+    assert not page.get_by_role('heading',name='バックアップ',exact=True).is_visible()
+    assert round(panel.bounding_box()['width'])==420,panel.bounding_box()
     page.set_viewport_size({'width':375,'height':800})
     bounds=panel.bounding_box()
     assert bounds and bounds['x']>=0 and bounds['x']+bounds['width']<=375 and 300<bounds['width']<420,bounds
     page.set_viewport_size(size)
-    box=page.locator('.common-settings .cm-box').first
+    page.get_by_role('button',name='閉じる',exact=True).click()
+    assert menu.is_visible() and not panel.is_visible()
+    menu.get_by_role('menuitem',name='同期',exact=True).click()
+    panel.wait_for(state='visible')
+    box=panel.locator('.cm-box:visible').first
     assert box.evaluate("e=>getComputedStyle(e).borderLeftWidth")=='0px'
     assert box.evaluate("e=>getComputedStyle(e).borderRightWidth")=='0px'
-    page.get_by_role('button',name='ヘルプ',exact=True).click()
-    assert page.locator('.common-help-table').is_visible()
-    assert '設定からZIP形式' in page.locator('.common-help-table').inner_text()
-    page.get_by_role('button',name='閉じる',exact=True).click()
-    assert page.get_by_role('heading',name='設定',exact=True).is_visible()
-    assert not page.locator('.common-help-table').is_visible()
     assert page.locator('#sync-last').is_visible() and re.match(r'\d{4}/\d{2}/\d{2} \d{2}:\d{2}',page.locator('#sync-last').inner_text())
     assert not page.locator('#sync-pending').is_visible() and not page.locator('#sync-receive').is_visible()
     assert ev('T.detailFixture(1,false)')=={'pending':True,'receive':False}
@@ -293,7 +334,11 @@ with sync_playwright() as p:
     page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
     load();ev('T.start(null)');ev('T.seed()')
     assert not page.locator('#rescueNotice').is_visible()
-    assert '編集中の作品を緊急退避' in ev('T.showSettings()')
+    ev('T.showSettings()')
+    page.get_by_role('button',name='設定',exact=True).click()
+    page.get_by_role('menuitem',name='データ管理',exact=True).click()
+    assert page.get_by_role('menuitem',name='編集中の作品を緊急退避',exact=True).is_visible()
+    page.keyboard.press('Escape');page.keyboard.press('Escape')
     assert ev('T.failRescue()') is True
     calls_pre=ev('T.calls()');ev('T.manual()');assert ev('T.calls()')==calls_pre and ev('T.status().last')==0
     assert page.locator('#rescueNotice').is_visible()
