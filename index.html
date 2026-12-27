@@ -1417,6 +1417,40 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 #rescueNotice{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:max(12px,env(safe-area-inset-left,0px));z-index:45;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid var(--danger);border-radius:8px;color:var(--danger);background:var(--surface);font-size:13px}
 #rescueNotice button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--danger);border-radius:6px;padding:5px 10px;cursor:pointer}
 </style>
+<style id="common-management-style">
+.common-settings{--cm-line:var(--line,var(--edge,#8885));--cm-fg:var(--fg,var(--ink,CanvasText));--cm-muted:var(--muted,GrayText);--cm-surface:var(--surface,var(--paper,Canvas));--cm-danger:var(--danger,var(--accent,#b3261e))}
+.common-settings .cm-group{margin:0 0 20px}
+.common-settings .cm-group>h3{font:400 13px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--cm-muted);margin:0 0 6px;padding:0;text-align:left}
+.common-settings .cm-box{display:block;border:1px solid var(--cm-line);border-radius:8px;background:var(--cm-surface);overflow:hidden;margin:0;padding:0}
+.common-settings .cm-box>.cm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;width:100%;box-sizing:border-box;padding:9px 12px;margin:0;border:0;border-bottom:1px solid var(--cm-line);border-radius:0;background:transparent;color:var(--cm-fg);text-align:left;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+.common-settings .cm-box>.cm-row:last-child{border-bottom:0}
+.common-settings .cm-box>.cm-row[hidden],.common-settings [hidden]{display:none!important}
+.common-settings button.cm-row,.common-settings label.cm-row{cursor:pointer}
+.common-settings button.cm-row:hover,.common-settings label.cm-row:hover{background:color-mix(in srgb,var(--cm-fg) 5%,transparent)}
+.common-settings button.cm-row:disabled{opacity:.5;cursor:default}
+.common-settings .cm-row:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.common-settings .cm-value{color:var(--cm-muted);text-align:right;overflow-wrap:anywhere;min-width:0}
+.common-settings .cm-label{min-width:0;overflow-wrap:anywhere}
+.common-settings .cm-danger{color:var(--cm-danger)!important}
+.common-settings .cm-note{font:400 13px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--cm-muted);margin:8px 0 0;overflow-wrap:anywhere}
+.common-help-table{width:100%;border-collapse:collapse;table-layout:fixed;font:400 14px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--fg,var(--ink,CanvasText))}
+.common-help-table th,.common-help-table td{padding:9px 0;vertical-align:top;text-align:left;border-bottom:1px solid var(--line,var(--edge,#8885));overflow-wrap:anywhere}
+.common-help-table th{font-weight:400;color:var(--muted,GrayText);width:34%;padding-right:12px}
+.common-help-table tr:last-child>*{border-bottom:0}
+@media(max-width:480px){.common-settings .cm-box>.cm-row{min-height:48px;font-size:16px}.common-help-table{font-size:14px}}
+
+.common-settings .cm-box>.cm-row::before,.common-settings .cm-box>.cm-row::after{content:none!important}
+.common-settings .cm-box>.cm-row:has(+ input[type=file]){border-bottom:0}
+.common-settings .sform .lst,.common-settings .sync-list,.common-settings .lgbox,.common-settings #syFields{border:1px solid var(--cm-line);border-radius:8px;background:var(--cm-surface);overflow:hidden;box-sizing:border-box;width:100%}
+.common-settings .sform .lst input,.common-settings .sync-list .in,.common-settings .lgbox input,.common-settings #syFields input{height:44px!important;min-height:44px!important;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif!important}
+.common-settings .sform .lst>.fi,.common-settings .sync-list>.sf{min-height:44px!important}
+.common-settings .lglinks,.common-settings .linkish{margin-top:8px}
+.common-settings .lglinks button,.common-settings button.linkish{font-size:13px!important}
+.common-settings .cm-box>.cm-row .cm-label{flex:0 1 auto}
+.common-settings .cm-box>.cm-row .cm-value{flex:0 1 auto}
+#docsPanel .panel.common-settings,#scrim .dlg.common-settings{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box}
+@media(max-width:480px){.common-settings .sform .lst input,.common-settings .sync-list .in,.common-settings .lgbox input,.common-settings #syFields input{font-size:16px!important;min-height:48px!important}}
+</style>
 </head>
 <body>
 
@@ -1921,7 +1955,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.2';
+var VERSION = '1.97.3';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3321,15 +3355,18 @@ function settingsHTML(){
   var backup = '<button type="button" class="prow" data-act="export">バックアップを保存</button>';
   return mhead('設定') +
     settingsTheme() +
-    '<div class="pgroup"><h3>バックアップ</h3><div class="plist">' + backup +
+    '<div class="pgroup cm-group"><h3>バックアップ</h3><div class="plist cm-box">' + backup +
     '<label class="prow" for="import-file">バックアップから読み込む</label><input id="import-file" class="sr" type="file" accept=".zip,.json,application/zip,application/json">' +
+    '</div>' + (S.dl ? '' : '<p class="small">この環境ではバックアップを保存できません。</p>') + '</div>' +
+    '<div class="pgroup cm-group"><h3>画像データ</h3><div class="plist cm-box">' +
     '<button type="button" class="prow" data-act="export-images">画像データを書き出す</button>' +
     '<label class="prow" for="import-images">画像データを読み込む</label><input id="import-images" class="sr" type="file" accept=".zip,application/zip">' +
+    '</div></div><div class="pgroup cm-group"><h3>データ管理</h3><div class="plist cm-box">' +
     '<button type="button" class="prow" data-act="open-trash">ゴミ箱' + ICON.chev + '</button>' +
     '<button type="button" class="prow" data-act="rescue">編集中の作品を緊急退避</button></div>' +
-    (S.dl ? '' : '<p class="small">この環境ではバックアップを保存できません。</p>') +
     '</div>' +
     settingsSync() +
+    '<div class="plist cm-box"><button type="button" class="prow cm-row" data-act="open-help">ヘルプ'+ICON.chev+'</button></div>' +
     '<p class="small aux">PDFの書体：Noto Sans JP（SIL Open Font License 1.1）</p>' +
     '<p class="small aux">Version ' + VERSION + '</p>';
 }
@@ -3381,7 +3418,7 @@ function syncPanel(){
       '<div class="prow sync-row" data-sync-conditional'+(syncDetailVisible('sync-receive')?'':' hidden')+'><span>受信エラー</span><span class="aux" id="sync-receive">'+esc(syncReceiveText())+'</span></div>' +
       '<button type="button" class="prow" id="sync-now" data-act="sync-now"'+(manualSyncBusy||syncBusy?' disabled':'')+'>今すぐ同期</button>':'') +
       '<button type="button" class="prow danger" data-act="sign-out"' + (syncBusy ? ' disabled' : '') + '>ログアウト</button></div>' +
-      '<p class="small">同期対象：作品・画像の参照情報<br>端末のみ：画像ファイル・履歴・ゴミ箱</p>' + err;
+      '<p class="small cm-note">同期対象：作品・画像の参照情報<br>端末のみ：画像ファイル・履歴・ゴミ箱</p>' + err;
   } else {
     /* ログイン前（1.58）：Tebikae と同じく、メールアドレスとパスワードを一覧の2行にまとめ、パスワードの行の右端の → でログインする。
        「ログイン」の行はなくす。パスワードの欄で Enter を押してもログインする。今の状態は「パスワードを忘れた場合」の下 */
@@ -3392,7 +3429,7 @@ function syncPanel(){
       '</div>' +
       '<button type="button" class="linkish" data-act="reset-pass">パスワードを忘れた場合</button>' + stNow();
   }
-  return '<div class="pgroup"><h3>同期</h3>' + body + '</div>';
+  return '<div class="pgroup cm-group"><h3>同期</h3>' + body + '</div>';
 }
 function stNow(inRow){ var i = statusInfo();
   if(inRow) return '<span class="aux' + (i.err ? ' err-text' : '') + '" id="st-now" data-pre="">' + esc(i.text) + '</span>';
@@ -4068,6 +4105,7 @@ function moveRef(id, dir){
 function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="icon-btn m-close" data-act="close-modal" aria-label="閉じる" title="閉じる"' + (busy ? ' disabled' : '') + '>' + ICON.close + '</button></div>'; }
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、つまみをドラッグして並び替え</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>設定から画像データを書き出し・読み込み。画像ファイルは自動同期しない</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4106,7 +4144,8 @@ function modalHTML(m){
 function renderModal(focus){
   var root = document.getElementById('modal-root');
   if(!S.modal){ root.innerHTML = ''; return; }
-  root.innerHTML = '<div class="overlay" data-act="overlay"><div class="modal' + (S.modal.type === 'hist' ? ' hist-modal' : '') + (S.modal.type === 'settings' ? ' settings" tabindex="-1' : '') + '" role="dialog" aria-modal="true" aria-labelledby="m-title">' + (S.modal.type === 'hist' ? histModalHTML(S.modal) : modalHTML(S.modal)) + '</div></div>';
+  root.innerHTML = '<div class="overlay" data-act="overlay"><div class="modal' + (S.modal.type === 'hist' ? ' hist-modal' : '') + (S.modal.type === 'settings' ? ' settings common-settings" tabindex="-1' : '') + '" role="dialog" aria-modal="true" aria-labelledby="m-title">' + (S.modal.type === 'hist' ? histModalHTML(S.modal) : modalHTML(S.modal)) + '</div></div>';
+  if(S.modal.type==='settings'){root.querySelectorAll('.plist:not(.sync-list)').forEach(b=>{b.classList.add('cm-box');for(const r of b.children){if(!r.classList.contains('prow'))continue;r.classList.add('cm-row');if(r.classList.contains('danger'))r.classList.add('cm-danger');r.querySelector('.aux')?.classList.add('cm-value')}})}
   if(focus !== false){ var el = root.querySelector('input:not([type=checkbox]),textarea') || root.querySelector('button.primary,button'); if(el) el.focus(); }
 }
 function openModal(m){ S.modal = m; renderModal(); }
@@ -4508,6 +4547,7 @@ document.addEventListener('click', function(e){
     case 'close-modal': closeModal(); break;
     case 'confirm-ok': var fn = S.modal.onOk; if(fn) fn(); break;
     case 'open-settings': S.modal = {type:'settings'}; renderModal(false); var sm = document.querySelector('#modal-root .modal'); if(sm) sm.focus({preventScroll:true}); break;
+    case 'open-help': openModal({type:'help'}); break;
     case 'export': exportBackup(); break;
     case 'rescue': rescueLocal(); break;
     case 'export-images': saveImageTransfer(); break;

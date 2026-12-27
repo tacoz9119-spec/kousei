@@ -210,6 +210,13 @@ with sync_playwright() as p:
     # The visible details distinguish authoritative confirmation from pending or failed work.
     stamp=ev('T.status().last');assert stamp>0 and ev('T.reloadStamp()')==stamp
     ev('T.openSettings()')
+    assert page.get_by_role('heading',name='バックアップ',exact=True).is_visible()
+    assert page.get_by_role('heading',name='画像データ',exact=True).is_visible()
+    assert page.get_by_role('heading',name='データ管理',exact=True).is_visible()
+    page.get_by_role('button',name='ヘルプ',exact=True).click()
+    assert page.locator('.common-help-table').is_visible()
+    assert '設定からZIP形式' in page.locator('.common-help-table').inner_text()
+    ev('T.closeSettings()');ev('T.openSettings()')
     assert page.locator('#sync-last').is_visible() and re.match(r'\d{4}/\d{2}/\d{2} \d{2}:\d{2}',page.locator('#sync-last').inner_text())
     assert not page.locator('#sync-pending').is_visible() and not page.locator('#sync-receive').is_visible()
     assert ev('T.detailFixture(1,false)')=={'pending':True,'receive':False}
