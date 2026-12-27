@@ -2104,7 +2104,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.8';
+var VERSION = '1.97.9';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -4243,7 +4243,7 @@ function moveRef(id, dir){
 function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="icon-btn m-close" data-act="close-modal" aria-label="閉じる" title="閉じる"' + (busy ? ' disabled' : '') + '>' + ICON.close + '</button></div>'; }
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、つまみをドラッグして並び替え</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>設定から画像データを書き出し・読み込み。画像ファイルは自動同期しない</td></tr></table><p class=\"common-help-license\">PDFの書体：Noto Sans JP（SIL Open Font License 1.1）</p>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、つまみをドラッグして並び替え</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>設定から画像データを書き出し・読み込み。画像ファイルは自動同期しない</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
