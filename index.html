@@ -2240,7 +2240,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.11';
+var VERSION = '1.97.12';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -2840,7 +2840,7 @@ var Store = {
     this.authKnown=true;lastError=null;
     if(allowed){M.uid=u.uid;this.user=u;this.db=fsAdapter(this.fs);this.base='users/'+u.uid+'/planner';this.mode='db';this.ready=false;
       if(await ensureLocal()&&gen===this.generation&&this.user===u&&!ownerConflict()){repairOwnerMirror();subscribe()}else retrySoon();render();
-    }else{this.mode='local';this.ready=true;render();if(u)FB.signOut(this.auth).catch(()=>{})}
+    }else{this.mode='local';this.ready=true;render();/* Keep shared authentication; local owner checks still apply. */}
   },
 
   retry: async function(fn){
