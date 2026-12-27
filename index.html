@@ -1418,38 +1418,44 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 #rescueNotice button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--danger);border-radius:6px;padding:5px 10px;cursor:pointer}
 </style>
 <style id="common-management-style">
-.common-settings{--cm-line:var(--line,var(--edge,#8885));--cm-fg:var(--fg,var(--ink,CanvasText));--cm-muted:var(--muted,GrayText);--cm-surface:var(--surface,var(--paper,Canvas));--cm-danger:var(--danger,var(--accent,#b3261e))}
-.common-settings .cm-group{margin:0 0 20px}
-.common-settings .cm-group>h3{font:400 13px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--cm-muted);margin:0 0 6px;padding:0;text-align:left}
-.common-settings .cm-box{display:block;border:1px solid var(--cm-line);border-radius:8px;background:var(--cm-surface);overflow:hidden;margin:0;padding:0}
-.common-settings .cm-box>.cm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;width:100%;box-sizing:border-box;padding:9px 12px;margin:0;border:0;border-bottom:1px solid var(--cm-line);border-radius:0;background:transparent;color:var(--cm-fg);text-align:left;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
-.common-settings .cm-box>.cm-row:last-child{border-bottom:0}
+/* ミニマル：囲み枠をなくし、見出しの下の線と行間の薄い線で区切る。 */
+.common-settings{--cm-line:var(--hair,var(--rule-soft,var(--edge,#8884)));--cm-fg:var(--fg,var(--ink,CanvasText));--cm-muted:var(--muted,GrayText);--cm-danger:var(--danger,var(--accent,#b3261e));--cm-hover:var(--hov,var(--pill,var(--weak,rgba(128,128,128,.08))));--cm-select:var(--pill,var(--sel,rgba(128,128,128,.16)));--cm-row-height:34px;--cm-row-pad:10px}
+.common-settings .cm-group,:root .modal.settings.common-settings .pgroup{margin:0;gap:0}
+.common-settings .cm-group>h3,:root .modal.settings.common-settings .pgroup>h3,.sheet.panel.common-settings .pgroup>h3{font:600 13px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--cm-fg);margin:0;padding:0 0 5px;text-align:left;letter-spacing:0;border:0;border-bottom:1px solid var(--cm-fg)}
+.common-settings .cm-box,:root .common-settings .plist.cm-box{display:block;border:0;border-radius:0;background:transparent;overflow:visible;margin:0;padding:0;flex-shrink:0}
+.common-settings .cm-box>.cm-row,:root .common-settings .plist>.prow.cm-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--cm-row-height);width:100%;box-sizing:border-box;padding:5px var(--cm-row-pad);margin:0;border:0;border-bottom:1px solid var(--cm-line);border-radius:0;background:transparent;color:var(--cm-fg);text-align:left;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
 .common-settings .cm-box>.cm-row[hidden],.common-settings [hidden]{display:none!important}
 .common-settings button.cm-row,.common-settings label.cm-row{cursor:pointer}
-.common-settings button.cm-row:hover,.common-settings label.cm-row:hover{background:color-mix(in srgb,var(--cm-fg) 5%,transparent)}
+.common-settings button.cm-row:hover:not(:disabled),.common-settings label.cm-row:hover{background:var(--cm-hover);box-shadow:none}
 .common-settings button.cm-row:disabled{opacity:.5;cursor:default}
-.common-settings .cm-row:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
-.common-settings .cm-value{color:var(--cm-muted);text-align:right;overflow-wrap:anywhere;min-width:0}
-.common-settings .cm-label{min-width:0;overflow-wrap:anywhere}
+.common-settings .cm-row:focus-visible,.common-settings .cm-theme button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.common-settings .cm-value,.common-settings .cm-row .aux,.common-settings .cm-row .r{color:var(--cm-muted);text-align:right;overflow-wrap:anywhere;min-width:0;white-space:normal;font-size:12px;flex:0 1 auto}
+.common-settings .cm-label,.common-settings .sync-mail{min-width:0;overflow-wrap:anywhere;white-space:normal;flex:0 1 auto}
 .common-settings .cm-danger{color:var(--cm-danger)!important}
-.common-settings .cm-note{font:400 13px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--cm-muted);margin:8px 0 0;overflow-wrap:anywhere}
+.common-settings .cm-note{font:400 12px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--cm-muted);margin:6px 0 0;overflow-wrap:anywhere}
+.common-settings .cm-box>.cm-row::before,.common-settings .cm-box>.cm-row::after{content:none!important}
+.common-settings .cm-theme,.sheet.panel.common-settings .seg,:root .modal.settings.common-settings .seg.boxed{display:flex;align-items:center;flex-wrap:wrap;gap:4px;height:auto;min-height:34px;margin:0;padding:3px 0;border:0;border-bottom:1px solid var(--cm-line);border-radius:0;background:transparent;overflow:visible}
+.common-settings .cm-theme button,.sheet.panel.common-settings .seg button,:root .modal.settings.common-settings .seg.boxed button{flex:none;min-width:0;min-height:28px;height:28px;padding:0 10px;margin:0;border:0;border-radius:4px;background:transparent;color:var(--cm-fg);font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+.common-settings #themeSel button[aria-pressed="true"],.common-settings .cm-theme button[aria-pressed="true"],.sheet.panel.common-settings .seg button[aria-pressed="true"],:root .modal.settings.common-settings .seg.boxed button[aria-pressed="true"]{background:var(--cm-select);color:var(--cm-fg);font-weight:400}
+.common-settings #themeSel button:hover:not([aria-pressed="true"]),.common-settings .cm-theme button:hover:not([aria-pressed="true"]),.sheet.panel.common-settings .seg button:hover,:root .modal.settings.common-settings .seg.boxed button:hover{background:var(--cm-hover)}
+.common-settings .cm-help,.sheet.common-settings>.cm-box,:root .modal.settings.common-settings>.cm-box{border-top:1px solid var(--cm-fg)}
+.common-settings #settings-data>.cm-group+.cm-group{margin-top:16px}
+.common-settings .sform .lst,.common-settings .sync-list,.common-settings .lgbox,.common-settings #syFields{border:0;border-bottom:1px solid var(--cm-line);border-radius:0;background:transparent;overflow:visible;box-sizing:border-box;width:100%}
+.common-settings .sform .lst .li,.common-settings .sync-list .prow,.common-settings .lgrow,.common-settings #syFields .lgrow{border-color:var(--cm-line)}
+.common-settings .sform .lst input,.common-settings .sync-list .in,.common-settings .lgbox input,.common-settings #syFields input{font-size:14px}
+.common-settings .lglinks,.common-settings .linkish{margin-top:4px}
+.common-settings .lglinks button,.common-settings button.linkish{font-size:12px!important}
+.sheet.panel.common-settings,:root .modal.settings.common-settings{gap:16px}
+.sheet.common-settings>*,.sheet.common-settings .cm-group>*,.panel.common-settings>*,.dlg.common-settings>*,.sheet.panel:has(>.common-help-table)>*{flex-shrink:0}
+#docsPanel .panel.common-settings,#scrim .dlg.common-settings{--cm-row-height:32px;--cm-row-pad:8px;width:min(360px,100%);gap:16px;max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px));overflow-y:auto;box-sizing:border-box}
+#docsPanel .panel.common-settings .pgroup,#scrim .dlg.common-settings .pgroup{gap:0}
 .common-help-table{width:100%;border-collapse:collapse;table-layout:fixed;font:400 14px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--fg,var(--ink,CanvasText))}
-.common-help-table th,.common-help-table td{padding:9px 0;vertical-align:top;text-align:left;border-bottom:1px solid var(--line,var(--edge,#8885));overflow-wrap:anywhere}
+.common-help-table th,.common-help-table td{padding:9px 0;vertical-align:top;text-align:left;border-bottom:1px solid var(--hair,var(--rule-soft,var(--edge,#8884)));overflow-wrap:anywhere}
 .common-help-table th{font-weight:400;color:var(--muted,GrayText);width:34%;padding-right:12px}
 .common-help-table tr:last-child>*{border-bottom:0}
-@media(max-width:480px){.common-settings .cm-box>.cm-row{min-height:48px;font-size:16px}.common-help-table{font-size:14px}}
+@media(pointer:coarse){.common-settings,#docsPanel .panel.common-settings,#scrim .dlg.common-settings{--cm-row-height:44px}.common-settings .cm-theme button,.sheet.panel.common-settings .seg button,:root .modal.settings.common-settings .seg.boxed button{min-height:44px;height:auto}.common-settings .sform .lst input,.common-settings .sync-list .in,.common-settings .lgbox input,.common-settings #syFields input{font-size:16px;min-height:44px}}
+@media(max-width:420px){.common-settings .cm-box>.cm-row,:root .common-settings .plist>.prow.cm-row{gap:6px}.common-settings .cm-value,.common-settings .cm-row .aux,.common-settings .cm-row .r{flex-shrink:1}}
 
-.common-settings .cm-box>.cm-row::before,.common-settings .cm-box>.cm-row::after{content:none!important}
-.common-settings .cm-box>.cm-row:has(+ input[type=file]){border-bottom:0}
-.common-settings .sform .lst,.common-settings .sync-list,.common-settings .lgbox,.common-settings #syFields{border:1px solid var(--cm-line);border-radius:8px;background:var(--cm-surface);overflow:hidden;box-sizing:border-box;width:100%}
-.common-settings .sform .lst input,.common-settings .sync-list .in,.common-settings .lgbox input,.common-settings #syFields input{height:44px!important;min-height:44px!important;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif!important}
-.common-settings .sform .lst>.fi,.common-settings .sync-list>.sf{min-height:44px!important}
-.common-settings .lglinks,.common-settings .linkish{margin-top:8px}
-.common-settings .lglinks button,.common-settings button.linkish{font-size:13px!important}
-.common-settings .cm-box>.cm-row .cm-label{flex:0 1 auto}
-.common-settings .cm-box>.cm-row .cm-value{flex:0 1 auto}
-#docsPanel .panel.common-settings,#scrim .dlg.common-settings{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box}
-@media(max-width:480px){.common-settings .sform .lst input,.common-settings .sync-list .in,.common-settings .lgbox input,.common-settings #syFields input{font-size:16px!important;min-height:48px!important}}
 </style>
 </head>
 <body>
@@ -1955,7 +1961,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.3';
+var VERSION = '1.97.4';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3385,7 +3391,7 @@ if(darkMQ){ if(darkMQ.addEventListener) darkMQ.addEventListener('change', applyT
 applyTheme();
 function settingsTheme(){
   var t = getTheme();
-  return '<div class="pgroup"><h3>配色</h3><div class="seg boxed" role="group" aria-label="配色">' +
+  return '<div class="pgroup cm-group"><h3>配色</h3><div class="seg boxed" role="group" aria-label="配色">' +
     [['auto','端末に合わせる'],['light','ライト'],['dark','ダーク']].map(function(o){ return '<button type="button" data-act="set-theme" data-v="' + o[0] + '" aria-pressed="' + (t === o[0]) + '">' + o[1] + '</button>'; }).join('') +
     '</div></div>';
 }

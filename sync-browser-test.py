@@ -213,6 +213,9 @@ with sync_playwright() as p:
     assert page.get_by_role('heading',name='バックアップ',exact=True).is_visible()
     assert page.get_by_role('heading',name='画像データ',exact=True).is_visible()
     assert page.get_by_role('heading',name='データ管理',exact=True).is_visible()
+    box=page.locator('.common-settings .cm-box').first
+    assert box.evaluate("e=>getComputedStyle(e).borderLeftWidth")=='0px'
+    assert box.evaluate("e=>getComputedStyle(e).borderRightWidth")=='0px'
     page.get_by_role('button',name='ヘルプ',exact=True).click()
     assert page.locator('.common-help-table').is_visible()
     assert '設定からZIP形式' in page.locator('.common-help-table').inner_text()
