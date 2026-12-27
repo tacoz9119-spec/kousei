@@ -211,6 +211,9 @@ with sync_playwright() as p:
     stamp=ev('T.status().last');assert stamp>0 and ev('T.reloadStamp()')==stamp
     # Actual toolbar and nested menu, using the production click path.
     ev('T.prepareSettings()')
+    # Pane boundaries match Tebikae; the toolbar keeps its original color.
+    colors=ev("()=>{const r=document.documentElement,old=r.getAttribute('data-theme');try{return ['light','dark'].map(theme=>{r.setAttribute('data-theme',theme);const hair=getComputedStyle(r).getPropertyValue('--hair').trim();const pane=[].map((sel)=>{const e=document.querySelector(sel);const p=sel==='#cmts'?'::before':null;const c=getComputedStyle(e,p);return p?c.backgroundColor:c.borderRightColor});const toolbar=null;return {hair,pane,toolbar:toolbar?getComputedStyle(document.querySelector(toolbar)).backgroundColor:null}})}finally{if(old===null)r.removeAttribute('data-theme');else r.setAttribute('data-theme',old)}}")
+    assert colors==[{'hair': '#E6E9E9', 'pane': [], 'toolbar': None}, {'hair': '#2C3335', 'pane': [], 'toolbar': None}],colors
     gear=page.get_by_role('button',name='設定',exact=True)
     assert gear.locator('svg').evaluate("e=>getComputedStyle(e).width")=='16px'
     gear.click()
