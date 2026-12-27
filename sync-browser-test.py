@@ -429,4 +429,21 @@ with sync_playwright() as p:
     else:raise AssertionError('contradictory owner accessed trash')
     assert not errors,errors
     print('PASS: persistent owner shared by history/trash, missing mirror, legacy migration, conflicting owner lock and preservation')
-    c.close();browser.close()
+    c.close()
+    # Verify real computed input text sizes in touch device emulation. iPhone Safari
+    # itself is not emulated exactly; the 16px anti-zoom rule is verified here.
+    for w,h,expected in [(390,844,'16px'),(1024,768,'14px')]:
+        c=browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,device_scale_factor=2,service_workers='block')
+        c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+        page=c.new_page()
+        page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+        load()
+        assert ev("()=>matchMedia('(pointer:coarse)').matches")
+        ev('T.start(null)');ev('T.seed()')
+        ev('T.prepareSettings()')
+        page.locator('button[data-act="open-work"][data-id="w-item"]').click()
+        assert page.locator('#b-venue').evaluate("e=>getComputedStyle(e).fontSize")==expected
+        assert page.locator('#b-len').evaluate("e=>getComputedStyle(e).fontSize")==expected
+        c.close()
+    print('PASS: phone and tablet touch input font sizes',flush=True)
+    browser.close()
