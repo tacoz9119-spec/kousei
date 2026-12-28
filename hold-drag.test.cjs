@@ -25,31 +25,37 @@ test('tap opens normally; origin outside a movable row never starts a hold',()=>
  const f=fixture();f.mouse('pointerdown',f.item);f.tick(200);f.mouse('pointerup',f.item);assert.equal(f.root.fire('click',{target:f.item}).defaultPrevented,undefined);
  f.touch('touchstart',f.outside);f.tick(700);f.touch('touchend',f.outside);assert.deepEqual(f.actions,[]);
 });
-test('mouse: hold then drag; trailing click is suppressed, next click and keyboard click work',()=>{
- const f=fixture();f.mouse('pointerdown',f.item);f.tick(499);assert.equal(f.actions.length,0);f.tick(1);
+test('mouse: drag immediately without a hold; trailing click is suppressed, next click and keyboard click work',()=>{
+ const f=fixture();f.mouse('pointerdown',f.item);
+ assert(!f.mouse('pointermove',f.item,10,13).defaultPrevented);assert.equal(f.actions.length,0);
+ assert(f.mouse('pointermove',f.item,10,14).defaultPrevented);
  assert(f.mouse('pointermove',f.item,10,60).defaultPrevented);f.mouse('pointerup',f.item,10,60);
- assert.deepEqual(f.actions,[['lift',10,10],['move',10,60],['drop',true,true,false]]);
+ assert.deepEqual(f.actions,[['lift',10,10],['move',10,14],['move',10,60],['drop',true,true,false]]);
  assert(f.root.fire('click',{target:f.item}).defaultPrevented);
  f.mouse('pointerdown',f.item);f.mouse('pointerup',f.item);assert(!f.root.fire('click',{target:f.item}).defaultPrevented);
  assert(!f.root.fire('click',{target:f.item,detail:0}).defaultPrevented);
+});
+test('mouse: even after a stationary pause, no movement is an ordinary click',()=>{
+ const f=fixture();f.mouse('pointerdown',f.item);f.tick(1000);assert(!f.mouse('pointerup',f.item).defaultPrevented);assert(!f.root.fire('click',{target:f.item}).defaultPrevented);assert.deepEqual(f.actions,[]);
 });
 test('touch: scrolling or swiping before the hold is not intercepted',()=>{
  const f=fixture();f.touch('touchstart',f.item);f.tick(120);assert(!f.touch('touchmove',f.item,30,10).defaultPrevented);f.tick(700);f.touch('touchend',f.item,30,10);assert.deepEqual(f.actions,[]);
  f.touch('touchstart',f.item);f.doc.fire('scroll');f.tick(700);assert.deepEqual(f.actions,[]);
 });
-test('touch: after 500ms, vertical motion prevents native scrolling and drops exactly once',()=>{
+test('touch: 400ms hold allows 12px tolerance; movement prevents native scrolling and drops once',()=>{
  const f=fixture();assert.equal(f.root.listeners.touchmove[0].opt.passive,false);
- f.touch('touchstart',f.item);f.tick(500);assert(f.touch('touchmove',f.item,10,70).defaultPrevented);assert(f.touch('touchend',f.item,10,70).defaultPrevented);
+ f.touch('touchstart',f.item);f.tick(200);assert(!f.touch('touchmove',f.item,10,22).defaultPrevented);
+ f.tick(199);assert.equal(f.actions.length,0);f.tick(1);assert(f.touch('touchmove',f.item,10,70).defaultPrevented);assert(f.touch('touchend',f.item,10,70).defaultPrevented);
  assert.deepEqual(f.actions,[['lift',10,10],['move',10,70],['drop',true,true,true]]);
 });
 test('stationary hold distinguished from an intentional movement; touch context menu suppressed during hold only',()=>{
  const f=fixture();f.mouse('pointerdown',f.item,10,10,{button:2});assert(!f.root.fire('contextmenu',{target:f.item,pointerType:'mouse'}).defaultPrevented);
- f.touch('touchstart',f.item);assert(f.root.fire('contextmenu',{target:f.item,pointerType:'touch'}).defaultPrevented);f.tick(500);f.touch('touchend',f.item);
+ f.touch('touchstart',f.item);assert(f.root.fire('contextmenu',{target:f.item,pointerType:'touch'}).defaultPrevented);f.tick(400);f.touch('touchend',f.item);
  assert.deepEqual(f.actions,[['lift',10,10],['drop',true,false,true]]);
 });
 test('multi-touch, cancellation, Escape, blur, removed row and uncancelable native scroll never apply a drag',()=>{
  for(const mode of ['multi','cancel','escape','blur','removed','native']){
-  const f=fixture();f.touch('touchstart',f.item);f.tick(500);f.touch('touchmove',f.item,10,50);
+  const f=fixture();f.touch('touchstart',f.item);f.tick(400);f.touch('touchmove',f.item,10,50);
   if(mode==='multi')f.doc.fire('touchstart',{touches:[{},{}]});
   if(mode==='cancel')f.touch('touchcancel',f.item);
   if(mode==='escape')f.doc.fire('keydown',{key:'Escape'});
@@ -71,7 +77,7 @@ test('actual application adapter preserves click targets, drag lifecycle and reo
   Object.assign(root,{scrollTop:0,querySelectorAll:()=>[r,row(40)],getBoundingClientRect:()=>({top:0})});
   Object.assign(ctx,{rowsEl:root,mdrag:null,sw:null,WIDE:{matches:false},S:{sel:'inbox'},requestAnimationFrame:()=>1,memoAutoScroll:()=>{},memoDragStep:()=>calls.push('move'),endMemoDrag:a=>{calls.push(a);ctx.mdrag=null}});
   doc.body={classList:{add(){}}};
-  vm.runInContext(html.slice(a,b),ctx);f.mouse('pointerdown',main);f.tick(500);assert.equal(ctx.mdrag.id,'a');f.mouse('pointermove',main,10,70);f.mouse('pointerup',main,10,70);assert.deepEqual(calls,['move',true]);
+  vm.runInContext(html.slice(a,b),ctx);f.mouse('pointerdown',main);assert.equal(ctx.mdrag,null);f.mouse('pointermove',main,10,70);assert.equal(ctx.mdrag.id,'a');f.mouse('pointerup',main,10,70);assert.deepEqual(calls,['move',true]);
   assert(!html.includes('class="mgrip"'));assert(!html.includes("el('button','mgrip')"));assert(html.includes('function reorderMemo('));
  }else if(html.includes('function holdRow(target)')){
   const a=html.indexOf('function holdRow(target)'),b=html.indexOf("document.addEventListener('pointerdown', function(e){",a);
@@ -81,9 +87,9 @@ test('actual application adapter preserves click targets, drag lifecycle and reo
   vm.runInContext(html.slice(a,b),ctx);
   // Kousei attaches the helper to document rather than a stable list.
   doc.fire('pointerdown',{target:input,pointerType:'mouse',pointerId:1,button:0,clientX:10,clientY:10});f.tick(600);assert.deepEqual(calls,[]);
-  doc.fire('pointerdown',{target:person,pointerType:'mouse',pointerId:1,button:0,clientX:10,clientY:10});f.tick(500);f.mouse('pointermove',person,10,70);f.mouse('pointerup',person,10,70);
+  doc.fire('pointerdown',{target:person,pointerType:'mouse',pointerId:1,button:0,clientX:10,clientY:10});f.mouse('pointermove',person,10,70);f.mouse('pointerup',person,10,70);
   assert.deepEqual(calls,[['lift','person'],['move'],['drop',true]]);
-  const t={identifier:1,clientX:10,clientY:10};doc.fire('touchstart',{target:box,touches:[t],changedTouches:[t]});f.tick(500);doc.fire('touchend',{target:box,touches:[],changedTouches:[t]});
+  const t={identifier:1,clientX:10,clientY:10};doc.fire('touchstart',{target:box,touches:[t],changedTouches:[t]});f.tick(400);doc.fire('touchend',{target:box,touches:[],changedTouches:[t]});
   assert.deepEqual(calls.slice(-3),[['lift','scene'],['drop',false],['menu','scene','scene']]);
   assert(!html.includes('class="grip pgrip"'));assert(html.includes('class="grip rgrip"'));assert(html.includes('roleRank(mv) !== roleRank(tg)'));
  }else{
@@ -96,7 +102,7 @@ test('actual application adapter preserves click targets, drag lifecycle and reo
    const a=html.indexOf('{\n  /* つかんだときの各行の位置',end),b=html.indexOf('/* 左パネル',a);
    vm.runInContext(html.slice(a,b),ctx);
   }
-  f.mouse('pointerdown',target,10,20);f.tick(500);f.mouse('pointermove',target,10,110);f.mouse('pointerup',target,10,110);
+  f.mouse('pointerdown',target,10,20);f.mouse('pointermove',target,10,110);f.mouse('pointerup',target,10,110);
   assert.deepEqual(calls,[[0,3]]);
   assert(!html.includes('const GRIP=')&&!html.includes('class="grip" title="ドラッグして場面を並べ替える"'));
  }

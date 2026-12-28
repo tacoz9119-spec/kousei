@@ -2258,7 +2258,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.15';
+var VERSION = '1.97.16';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3926,7 +3926,7 @@ function renderPeopleList(w){
     /* 1.69：一覧には「人物の概要」の1行目だけを出す（空の行は飛ばす） */
     var sum = sumF ? (String(getPath(p, ['values', sumF.id]) || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean)[0] || '') : '';
     return '<div class="p-row kpl-row" data-pid="' + p.id + '" data-rank="' + roleRank(p) + '"' + (peers > 1 ? ' data-hold-person="1"' : '') + '>' +
-      '<button type="button" class="kp-item" data-act="pick-person" data-id="' + p.id + '"' + (peers > 1 ? ' aria-keyshortcuts="ArrowUp ArrowDown" title="長押しして並べ替え"' : '') + '>' +
+      '<button type="button" class="kp-item" data-act="pick-person" data-id="' + p.id + '"' + (peers > 1 ? ' aria-keyshortcuts="ArrowUp ArrowDown" title="ドラッグして並べ替え"' : '') + '>' +
       '<span class="kp-nm' + (p.name ? '' : ' nn') + '" data-pname="' + p.id + '">' + nm + '</span><span class="kp-rlb">' + roleLabel(p.role) + '</span>' +
       '<span class="kp-sm">' + esc(sum) + '</span></button></div>';
   }).join('');
@@ -4393,7 +4393,7 @@ function moveRef(id, dir){
 function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="icon-btn m-close" data-act="close-modal" aria-label="閉じる" title="閉じる"' + (busy ? ' disabled' : '') + '>' + ICON.close + '</button></div>'; }
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物を長押しして並べ替え</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行の余白を長押しして並べ替え。タッチ端末では動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>設定から画像データを書き出し・読み込み。画像ファイルは自動同期しない</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行の余白をドラッグ。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>設定から画像データを書き出し・読み込み。画像ファイルは自動同期しない</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4568,7 +4568,7 @@ function addCh(seg){
   checkpoint();
   ctx.owner.scenes = sortScenes([x].concat(ctx.list));
   ctx.save(); render(); focusSoon('#ct-' + x.id);
-  toast('区切りを' + (partOf(seg) ? partOf(seg).label : '幕') + 'の一番上に置きました。行の余白を長押しして位置を決めてください', 4000);
+  toast('区切りを' + (partOf(seg) ? partOf(seg).label : '幕') + 'の一番上に置きました。行の余白をドラッグして位置を決めてください（タッチでは長押し）', 4000);
 }
 function movePerson(id, dir){
   var w = curWork(); if(!w) return;
@@ -5185,12 +5185,12 @@ function endDrag(apply){
   if(JSON.stringify(next.map(function(x){ return [x.id, x.seg]; })) === before) return;
   checkpoint(); ctx.owner.scenes = next; ctx.save(); render(); focusSoon('.kx-r[data-id="' + d.id + '"]');
 }
-/* Hold to reorder: normal tap/scroll until a stationary 500 ms hold.
+/* Reorder: mouse drag after 4 px; touch tap/scroll until a 400 ms hold.
    Touch Events let the first move after the hold cancel native scrolling
    without disabling scrolling (touch-action:none) on the whole list. */
 function installHoldDrag(root, pick, lift, move, drop){
   let pending=null, suppressed=null;
-  const HOLD=500, SLOP=8;
+  const HOLD=400, TOUCH_SLOP=12, MOUSE_START=4, TOUCH_MOVE=8;
   function attached(p){return p.item.isConnected&&root.contains(p.item)}
   function finish(apply){
     const p=pending;if(!p)return;
@@ -5201,17 +5201,24 @@ function installHoldDrag(root, pick, lift, move, drop){
     if(pending||!item)return;
     suppressed=null;
     const p=pending={item,id,x,y,touch,active:false,moved:false,timer:0};
-    p.timer=setTimeout(()=>{
-      if(pending!==p||!attached(p)){if(pending===p)finish(false);return}
-      p.active=lift(item,x,y)!==false;
-      if(!p.active)finish(false);
-    },HOLD);
+    if(touch)p.timer=setTimeout(()=>activate(p),HOLD);
+  }
+  function activate(p){
+    if(pending!==p)return false;
+    if(!attached(p)){finish(false);return false}
+    p.active=lift(p.item,p.x,p.y)!==false;
+    if(!p.active)finish(false);
+    return p.active;
   }
   function motion(x,y,e){
     const p=pending;if(!p)return;
     if(!attached(p)){finish(false);return}
-    if(!p.active){if(Math.hypot(x-p.x,y-p.y)>SLOP)finish(false);return}
-    if(Math.hypot(x-p.x,y-p.y)>SLOP)p.moved=true;
+    const distance=Math.hypot(x-p.x,y-p.y);
+    if(!p.active){
+      if(p.touch){if(distance>TOUCH_SLOP)finish(false);return}
+      if(distance<MOUSE_START||!activate(p))return;
+    }
+    if(distance>=(p.touch?TOUCH_MOVE:MOUSE_START))p.moved=true;
     if(e.cancelable)e.preventDefault();
     else if(p.touch){finish(false);return}
     move(x,y);
@@ -5262,7 +5269,7 @@ function installHoldDrag(root, pick, lift, move, drop){
     suppressed=null;e.preventDefault();e.stopImmediatePropagation();
   },true);
 }
-/* 箱書きは入力欄を除く行全体、人物は一覧の項目を長押しする。 */
+/* 箱書きは入力欄を除く行全体、人物は一覧の項目をドラッグする。タッチでは長押し。 */
 function holdRow(target){
   if(drag||target.closest('input,textarea,select,[contenteditable="true"],label,a,.card-more'))return null;
   const person=target.closest('.kp-list .p-row[data-hold-person]');
