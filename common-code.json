@@ -2,27 +2,14 @@
   "schemaVersion": 1,
   "modules": [
     {
-      "component": "ImageTransferV1",
-      "version": "1.0.0",
-      "repository": "tacoz9119-spec/writing-app-common",
-      "commit": "bbac0acba5bf4e40f107b6d4afb2fdc407939b78",
-      "sourcePath": "modules/image-transfer-v1/1.0.0/image-transfer-v1.js",
-      "sha256": "47bbbb28cca388f321ff00f7d37508a7b9d6ddbe6878d914408929d9b42452e3",
-      "embeddedSha256": "be35dd3eb565ab13dd270fc310819796b4e677dab393f817a69c59a2eb94505a",
-      "testSha256": "76451e5c05f04197c4e5da85a2e327a0a9109799a217fcf97d9f421cb357a263",
-      "localPath": "image-transfer-v1.js",
-      "embeddedPath": "index.html",
-      "testPath": "image-transfer-v1.test.cjs"
-    },
-    {
       "component": "BackupV1",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "repository": "tacoz9119-spec/writing-app-common",
-      "commit": "0cd9ccb26db74679af1d3fcea63f50863ab5b9f4",
-      "sourcePath": "modules/backup-v1/1.0.0/backup-v1.js",
-      "sha256": "c0b36b85fc715094565383b7ca21e046b969d2ce57f048ea54bc9e179b7e724b",
-      "embeddedSha256": "b20cd251c70f7e1c67411ae4a6e94f1ac51f4fdee2b10aafb7ee976d35ee68b5",
-      "testSha256": "d21b8f16b15c3992ad5d615d8039fbca1d02d4ab77d85d902af0ce44fe508277",
+      "commit": "209ab634dd12df4c735bfea02b49540b51b133d9",
+      "sourcePath": "modules/backup-v1/1.1.0/backup-v1.js",
+      "sha256": "8b0297e2deb021e823d89bb9c1ba7a3e98f444aa9a6d718664001b2b84074503",
+      "embeddedSha256": "3584951441211f01dd7c87324eaf2ca8a341ea1f3a53a6f85ccfcad8d14afb94",
+      "testSha256": "1774255f30178250468015f370c3133c6738d833dbf58dfdd4b928799b0ed78a",
       "localPath": "backup-v1.js",
       "embeddedPath": "index.html",
       "testPath": "backup-v1.test.cjs"
