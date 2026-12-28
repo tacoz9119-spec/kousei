@@ -103,6 +103,13 @@ window.T={
  listener:async()=>{const docs=Object.entries(fixture).filter(([name])=>name.slice(root.length+1).indexOf('/')<0).map(([name,v])=>({id:name.slice(root.length+1),data:()=>JSON.parse(v.fields.j.stringValue)}));Store.db={collection:()=>({onSnapshot:cb=>{cb({docs,docChanges:()=>docs.map(doc=>({doc})),fromCache:false,pending:false});return ()=>{}}})};Store.ready=false;subscribe();await remoteTail},
  showSettings:()=>{S.view='list';render();return settingsHTML()},prepareSettings:()=>{Store.configured=true;S.view='list';render()},
  remove:()=>deleteWorkEverywhere('w-item'),pushDelete:()=>pushDelete('w-item'),
+ menuDividerFixture:()=>{
+  const inspect=(sel)=>{const g=document.querySelector(sel);return Array.from(g.children,e=>[getComputedStyle(e).borderTopWidth,getComputedStyle(e).borderBottomWidth,getComputedStyle(e,'::before').content])};
+  try{openModal({type:'new',kind:'novel',title:'fixture',len:20,unit:'char'});const kinds=inspect('.kind-list');closeModal();
+    openModal({type:'pdf',sel:{basic:true,people:true,plot:true,boxes:true},busy:false,err:''});const pdf=inspect('.pick-list'),heading=getComputedStyle(document.querySelector('.pgroup:has(>.pick-list)>h3')).borderBottomWidth;
+    return {kinds,pdf,heading};
+  }finally{closeModal()}
+ },
  create:(kind)=>{S.view='list';openModal({type:'new',kind,title:'fixture '+kind,len:20,unit:kind==='novel'?'char':'min'});createWork();return {id:S.workId,kind:curWork().kind,tabs:[...document.querySelectorAll('.tabs .tab')].map(e=>e.dataset.v),fields:curWork().schema.basic.length}},
  restoreLegacy:()=>vaultRestore({w:{id:'w-old-test',kind:'serial',title:'old',schema:defaultTemplate(),people:[],epOrder:[]},e:{}},'w-old-test'),
  failRescue:async()=>{
@@ -134,6 +141,10 @@ with sync_playwright() as p:
     def meta(id='w-item'):return ev('T.state()')['meta']['works'][id]
     load();ev('T.start(null)');ev('T.seed()');ev('T.push()')
     assert ev('T.body()')=='alpha' and not meta()['dirty'] and meta()['syncFP']
+    # Check production choice dialogs rather than matching CSS text.
+    lines=ev('T.menuDividerFixture()')
+    assert len(lines['kinds'])>=2 and len(lines['pdf'])==4 and lines['heading']=='0px',lines
+    assert all(r==['0px','0px','none'] for name in ('kinds','pdf') for r in lines[name]),lines
     ev("T.edit('beta')");ev('T.lose()')
     try:ev('T.push()')
     except Exception as e:assert 'response lost' in str(e),e
@@ -227,6 +238,8 @@ with sync_playwright() as p:
     assert round(menu.bounding_box()['width'])==276,menu.bounding_box()
     assert abs(menu.bounding_box()['y']-(gear.bounding_box()['y']+gear.bounding_box()['height']+4))<=1
     assert menu.locator('.wsm-label').all_text_contents()==['配色', 'バックアップ', 'データ管理', '同期', 'ヘルプ']
+    assert menu.locator('.wsm-separator:visible').count()>0
+    assert menu.locator('.wsm-separator:visible').evaluate_all("""es=>{const p=document.createElement('span');p.style.color='var(--wu-hair)';document.body.append(p);const color=getComputedStyle(p).color;p.remove();return es.every(e=>{const c=getComputedStyle(e);return c.height==='1px'&&c.backgroundColor===color})}""")
     assert menu.locator('.wsm-version').inner_text()==version_label
     assert menu.locator('.wsm-version').evaluate("e=>e===e.parentElement.lastElementChild&&!e.matches('button,[tabindex]')")
     # Pointer-opened settings never draws a focus rectangle; keyboard navigation still does.
