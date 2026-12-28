@@ -370,9 +370,6 @@ label.btn{box-sizing:border-box}
 /* 人物の一覧：左のつまみで並べ替え */
 .p-row{display:flex;align-items:center;gap:0;position:relative}
 .p-row .side-item{flex:1;min-width:0}
-.pgrip,.pgrip-sp{flex:none;width:22px;height:32px;margin:0 2px 0 -4px}
-.pgrip{touch-action:none}
-.pgrip svg{width:14px;height:14px}
 .card.chdiv{grid-column:1 / -1;flex-direction:row;align-items:center;gap:10px;background:transparent;border:none;border-bottom:2px solid var(--line2);border-radius:0;padding:6px 0 8px;min-height:0}
 .cards .card.chdiv{border-radius:0}
 .chdiv .grip{flex:none}
@@ -1011,7 +1008,6 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .kp-side .p-row{display:flex;align-items:center;gap:0;border-radius:5px}
 .kp-side .p-row:hover{background:var(--hov)}
 .kp-side .p-row:has(.kp-item[aria-current="true"]){background:var(--sel)}
-.kp-side .pgrip,.kp-side .pgrip-sp{width:24px;height:36px;flex:none}
 .kp-item{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px 0 2px;border:0;background:transparent;color:var(--fg);font-size:14px;text-align:left}
 .kp-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp-rl{flex:none;font-size:12px;color:var(--muted)}
@@ -1099,15 +1095,13 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .kx-add:hover{color:var(--fg)}
 .kx-short{display:none}
 .kx-rows{display:block;padding-top:4px}
-.kx-r{display:grid;grid-template-columns:12px 120px minmax(0,1fr);column-gap:12px;align-items:start;margin:0;padding:8px 12px;border:0;border-radius:5px;background:transparent;box-shadow:none}
+.kx-r{display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:12px;align-items:start;margin:0;padding:8px 12px;border:0;border-radius:5px;background:transparent;box-shadow:none}
 .kx-r:hover{background:var(--hov)}
 .kx-r:focus-within{background:var(--sel)}
-.kx-r .grip{width:12px;height:22px;margin:0;padding:0;color:var(--muted);opacity:.6;cursor:grab;display:flex;align-items:center;justify-content:center;border:0;background:transparent}
-.kx-r .grip svg{width:12px;height:12px}
 .kx-b{display:flex;flex-direction:column;gap:2px;min-width:0}
 :root .kx .ta.auto:not(.k0),:root .kx .in:not(.k0){display:block;width:100%;box-sizing:border-box;height:calc(1.6em + 2px);min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg);font-size:14px;line-height:1.6;resize:none;overflow:hidden}
 :root .kx .ta:focus,:root .kx .in:focus{outline:none;background:transparent;box-shadow:none}
-.kx-ch{grid-template-columns:12px minmax(0,1fr);margin-top:8px}
+.kx-ch{grid-template-columns:minmax(0,1fr);margin-top:8px}
 .kx-rows > .kx-ch:first-child{margin-top:0}
 .kx-chl{display:flex;align-items:baseline;gap:12px;min-width:0}
 .kx-chl .ch-no{flex:none;font-size:14px;font-weight:700;line-height:1.6}
@@ -1126,8 +1120,8 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .kpl > .kpl-p.c3:empty{display:none}
   .kx-long{display:none}.kx-short{display:inline}
   .kx-adds{gap:14px}
-  .kx-r{grid-template-columns:12px 64px minmax(0,1fr);column-gap:10px;padding:8px 8px}
-  .kx-ch{grid-template-columns:12px minmax(0,1fr)}
+  .kx-r{grid-template-columns:64px minmax(0,1fr);column-gap:10px;padding:8px 8px}
+  .kx-ch{grid-template-columns:minmax(0,1fr)}
   :root .kx .ta.auto:not(.k0),:root .kx .in:not(.k0){font-size:16px;line-height:1.4}
 }
 .kx-h span+span::before{content:none}
@@ -1258,10 +1252,10 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .kp-list{padding-top:6px}
 .kp-list .p-row{display:flex;align-items:stretch;border-radius:5px}
 .kp-list .p-row:hover{background:var(--hov)}
-.kp-list .pgrip,.kp-list .pgrip-sp{width:24px;min-height:40px;flex:none;margin:0}
-.kp-list .pgrip{display:flex;align-items:center;justify-content:center;margin:0;padding:0;border:0;background:transparent;color:var(--muted);opacity:.6;cursor:grab}
-.kp-list .pgrip svg{width:12px;height:12px}
-:root .kp-list .kp-item{flex:1;min-width:0;display:flex;align-items:baseline;gap:14px;min-height:40px;margin:0;padding:8px 12px 8px 0;box-sizing:border-box;border:0;background:transparent;color:var(--fg);font-size:14px;line-height:1.5;text-align:left}
+.kp-list [data-hold-person] .kp-item,.kx-r[data-id]{cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.kx-r[data-id] input,.kx-r[data-id] textarea{cursor:text;-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
+body.is-dragging .kx-r[data-id],body.is-dragging .kp-item{cursor:grabbing}
+:root .kp-list .kp-item{flex:1;min-width:0;display:flex;align-items:baseline;gap:14px;min-height:40px;margin:0;padding:8px 12px;box-sizing:border-box;border:0;background:transparent;color:var(--fg);font-size:14px;line-height:1.5;text-align:left}
 :root .kp-list .kp-nm{flex:none;width:10em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp-list .kp-nm.nn{color:var(--muted)}
 :root .kp-list .kp-rlb{flex:none;width:5em;font-size:12px;color:var(--muted)}
@@ -1344,17 +1338,16 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .kx .kx-g,:root .kx .kx-g + .kx-g{margin:0}
 :root .kx .kx-pp{margin-top:14px}
 .kx-act > .kx-h + .kx-g > .kx-rows{padding-top:6px}
-:root .kx .kx-r{grid-template-columns:12px 110px minmax(0,1fr);padding:7px 8px 7px 0}
+:root .kx .kx-r{grid-template-columns:110px minmax(0,1fr);padding:7px 8px 7px 24px}
 :root .kx .card.chdiv{padding:7px 8px 7px 0}
-:root .kx .kx-r.kx-ch{grid-template-columns:12px minmax(0,1fr)}
+:root .kx .kx-r.kx-ch{grid-template-columns:minmax(0,1fr)}
 .kx-pp{margin-top:14px;padding-left:14px;border-left:2px solid var(--point-mark)}
-:root .kx .kx-pp .kx-r{grid-template-columns:12px 94px minmax(0,1fr)}
+:root .kx .kx-pp .kx-r{grid-template-columns:94px minmax(0,1fr)}
 .kx-ph{display:flex;align-items:center;gap:4px;min-height:26px;font-size:12px;line-height:1.5;color:var(--point-fg)}
 .kx-pn{display:flex;align-items:center;gap:4px}
 .kx-pp > .kx-rows{padding-top:0}
 .kx-pp + .kx-g > .kx-rows{padding-top:10px}
 /* 空の行：つまみの代わりに同じ幅の空き。ドラッグ中も隠さない（隠すと下の行が詰まり、指の下の段がずれる） */
-.kx-ghs{width:12px}
 :root .kx .kx-gh .ta::placeholder{color:var(--muted);opacity:.55}
 body.is-dragging .kx .kx-rows:empty{min-height:30px}
 @media (max-width:640px){
@@ -1363,15 +1356,14 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
   :root .kp-list .kp-item{font-size:16px;min-height:44px;gap:10px}
   :root .kp-list .kp-nm{width:6.5em}
   :root .kp-list .kp-rlb{width:4.5em}
-  .kp-list .pgrip,.kp-list .pgrip-sp{min-height:44px}
   .kp-nb{font-size:16px}
   .kp-rel{gap:6px 16px}
   .kp-relv{font-size:16px}
   .kp-rel-k{font-size:14px}
   :root .kpv .ta,:root .kpv .ta.auto:not(.k0){font-size:16px}
-  :root .kx .kx-r{grid-template-columns:12px 64px minmax(0,1fr);column-gap:10px;padding:8px 6px 8px 0}
-  :root .kx .kx-pp .kx-r{grid-template-columns:12px 48px minmax(0,1fr)}
-  :root .kx .kx-r.kx-ch{grid-template-columns:12px minmax(0,1fr)}
+  :root .kx .kx-r{grid-template-columns:64px minmax(0,1fr);column-gap:10px;padding:8px 6px 8px 22px}
+  :root .kx .kx-pp .kx-r{grid-template-columns:48px minmax(0,1fr)}
+  :root .kx .kx-r.kx-ch{grid-template-columns:minmax(0,1fr)}
   :root .kb .kb-num{width:3.5em}
 }
 /* iPhone で入力欄を16pxにそろえる決まり（拡大を防ぐ）より、大きく見せる欄を優先する */
@@ -2266,7 +2258,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.14';
+var VERSION = '1.97.15';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3931,12 +3923,10 @@ function renderPeopleList(w){
   var rows = w.people.map(function(p){
     var nm = esc(p.name || '名前未設定');
     var peers = w.people.filter(function(x){ return roleRank(x) === roleRank(p); }).length;
-    var grip = peers > 1 ? '<button type="button" class="grip pgrip" data-pid="' + p.id + '" aria-label="' + nm + 'を移動（ドラッグ、または上下の矢印キー）" title="ドラッグして並べ替え">' + ICON.grip + '</button>'
-      : '<span class="pgrip-sp" aria-hidden="true"></span>';
     /* 1.69：一覧には「人物の概要」の1行目だけを出す（空の行は飛ばす） */
     var sum = sumF ? (String(getPath(p, ['values', sumF.id]) || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean)[0] || '') : '';
-    return '<div class="p-row kpl-row" data-pid="' + p.id + '" data-rank="' + roleRank(p) + '">' + grip +
-      '<button type="button" class="kp-item" data-act="pick-person" data-id="' + p.id + '">' +
+    return '<div class="p-row kpl-row" data-pid="' + p.id + '" data-rank="' + roleRank(p) + '"' + (peers > 1 ? ' data-hold-person="1"' : '') + '>' +
+      '<button type="button" class="kp-item" data-act="pick-person" data-id="' + p.id + '"' + (peers > 1 ? ' aria-keyshortcuts="ArrowUp ArrowDown" title="長押しして並べ替え"' : '') + '>' +
       '<span class="kp-nm' + (p.name ? '' : ' nn') + '" data-pname="' + p.id + '">' + nm + '</span><span class="kp-rlb">' + roleLabel(p.role) + '</span>' +
       '<span class="kp-sm">' + esc(sum) + '</span></button></div>';
   }).join('');
@@ -4118,8 +4108,7 @@ function boxesBlock(w, ctx){
 }
 function chHTML(x, i, w){
   var name = x.nonum ? '' : '第' + kanjiNum(i.no) + '章', lab = chLabel(x, i);
-  return '<div class="card chdiv kx-r kx-ch" id="card-' + x.id + '" data-id="' + x.id + '" data-kind="ch" role="group" aria-label="章の区切り（' + esc(lab) + '）">' +
-    '<button type="button" class="grip" data-id="' + x.id + '" aria-label="' + esc(lab) + 'の区切りを移動（ドラッグ、または上下の矢印キー）。長押しでメニュー" title="ドラッグして移動">' + ICON.grip + '</button>' +
+  return '<div class="card chdiv kx-r kx-ch" id="card-' + x.id + '" data-id="' + x.id + '" data-kind="ch" role="group" tabindex="0" aria-keyshortcuts="ArrowUp ArrowDown" aria-label="章の区切り（' + esc(lab) + '）">' +
     '<div class="kx-chl">' + (name ? '<b class="ch-no">' + name + '</b>' : '') +
     '<label class="sr" for="ct-' + x.id + '">' + esc(name || '区切り') + 'の題名</label><input id="ct-' + x.id + '" class="in ch-title" type="text" placeholder="' + (x.nonum ? '題名（プロローグなど）' : '題名') + '" value="' + esc(x.title || '') + '" data-bind="S:' + x.id + '|title">' +
     '<span class="kx-m">' + i.count + '場面</span></div></div>';
@@ -4134,7 +4123,7 @@ function ghostHTML(k, schema){
     return '<div class="kx-f ' + cls + '"><label class="sr" for="' + id + '">' + esc(nm) + 'の新しいシーンの' + esc(f.label) + '</label>' +
       '<textarea id="' + id + '" class="ta auto" rows="1" data-gh="' + k + '" data-f="' + f.id + '" placeholder="' + esc(i ? f.label + 'を書く' : f.label) + '"></textarea></div>';
   };
-  return '<div class="kx-r kx-gh" data-seg="' + k + '"><span class="kx-ghs" aria-hidden="true"></span>' +
+  return '<div class="kx-r kx-gh" data-seg="' + k + '">' +
     (schema[0] ? cell(schema[0], 'kx-s', 0) : '') + '<div class="kx-b">' + schema.slice(1).map(function(f){ return cell(f, 'kx-c', 1); }).join('') + '</div></div>';
 }
 function ghostCommit(t){
@@ -4158,8 +4147,7 @@ function cardHTML(sc, n, schema, w){
     return '<div class="kx-f ' + cls + '"><label class="sr" for="' + id + '">シーン' + n + 'の' + esc(f.label) + '</label>' +
       '<textarea id="' + id + '" class="ta auto" rows="1" data-bind="S:' + sc.id + '|values|' + f.id + '" placeholder="' + esc(f.label) + '">' + esc(getPath(sc, ['values', f.id])) + '</textarea></div>';
   };
-  return '<div class="card kx-r" id="card-' + sc.id + '" data-id="' + sc.id + '" data-kind="scene" role="group" aria-label="シーン' + n + '">' +
-    '<button type="button" class="grip" data-id="' + sc.id + '" aria-label="シーン' + n + 'を移動（ドラッグ、または上下の矢印キー）。長押しでメニュー" title="ドラッグして移動">' + ICON.grip + '</button>' +
+  return '<div class="card kx-r" id="card-' + sc.id + '" data-id="' + sc.id + '" data-kind="scene" role="group" tabindex="0" aria-keyshortcuts="ArrowUp ArrowDown" aria-label="シーン' + n + '">' +
     (schema[0] ? cell(schema[0], 'kx-s') : '') + '<div class="kx-b">' + schema.slice(1).map(function(f){ return cell(f, 'kx-c'); }).join('') + '</div></div>';
 }
 
@@ -4405,7 +4393,7 @@ function moveRef(id, dir){
 function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="icon-btn m-close" data-act="close-modal" aria-label="閉じる" title="閉じる"' + (busy ? ' disabled' : '') + '>' + ICON.close + '</button></div>'; }
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、つまみをドラッグして並び替え</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>設定から画像データを書き出し・読み込み。画像ファイルは自動同期しない</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物を長押しして並べ替え</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行の余白を長押しして並べ替え。タッチ端末では動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>設定から画像データを書き出し・読み込み。画像ファイルは自動同期しない</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4580,14 +4568,14 @@ function addCh(seg){
   checkpoint();
   ctx.owner.scenes = sortScenes([x].concat(ctx.list));
   ctx.save(); render(); focusSoon('#ct-' + x.id);
-  toast('区切りを' + (partOf(seg) ? partOf(seg).label : '幕') + 'の一番上に置きました。つまみをドラッグして位置を決めてください', 4000);
+  toast('区切りを' + (partOf(seg) ? partOf(seg).label : '幕') + 'の一番上に置きました。行の余白を長押しして位置を決めてください', 4000);
 }
 function movePerson(id, dir){
   var w = curWork(); if(!w) return;
   var pl = sortPeople(w.people), pi = pl.findIndex(function(x){ return x.id === id; }), pj = pi + dir;
   if(pi < 0 || pj < 0 || pj >= pl.length || roleRank(pl[pi]) !== roleRank(pl[pj])) return;
   checkpoint(); var tmp = pl[pi]; pl[pi] = pl[pj]; pl[pj] = tmp; w.people = pl; saveWorkSoon(w); render();
-  focusSoon('.pgrip[data-pid="' + id + '"]');
+  focusSoon('.p-row[data-pid="' + id + '"] .kp-item');
 }
 function moveScene(id, dir){
   var ctx = sceneCtx(), list = ctx.list.slice(), i = list.findIndex(function(s){ return s.id === id; }), j = i + dir;
@@ -4597,7 +4585,7 @@ function moveScene(id, dir){
   checkpoint();
   var t = list[i]; list[i] = list[j]; list[j] = t;
   ctx.owner.scenes = list; ctx.save(); render();
-  focusSoon('.grip[data-id="' + id + '"]');
+  focusSoon('.kx-r[data-id="' + id + '"]');
 }
 
 /* 共通バックアップ v1：作品・各話・端末画像を含む追加読み込み */
@@ -5015,7 +5003,7 @@ document.addEventListener('keydown', function(e){
 window.addEventListener('scroll', function(){ closeCardMenu(); }, {passive:true});
 window.addEventListener('resize', function(){ closeCardMenu(); });
 
-/* 1.61：箱書きの行と段の見出しのメニュー。Mac では右クリック、iPhone・iPad ではつまみの長押しで出す */
+/* 箱書きの行メニュー：右クリック、タッチでは行の余白を長押しして動かさず離す。 */
 /* 行のメニューの「〜のシーンをコピー」：幕の見出し（act1〜3）なら幕のすべての段、プロットポイントならその段だけ */
 function grpSegs(id){ return PART_BY[id] ? partSegs(PART_BY[id]) : /^act\d$/.test(id) ? segsOfAct(+id.slice(3)) : [id]; }
 function grpName(id){ return PART_BY[id] ? PART_BY[id].label : /^act\d$/.test(id) ? ACT3[+id.slice(3) - 1].label : segName(SEG_BY[id]); }
@@ -5121,7 +5109,7 @@ function dragLoop(){
   var edge = 70, v = 0;
   if(drag.y < edge) v = -Math.ceil((edge - drag.y) / 5);
   else if(drag.y > window.innerHeight - edge) v = Math.ceil((drag.y - (window.innerHeight - edge)) / 5);
-  if(v){ window.scrollBy(0, v); findDrop(); }
+  if(v&&(drag.kind==='ref'||drag.holdMovement)){ window.scrollBy(0, v); findDrop(); }
   drag.raf = requestAnimationFrame(dragLoop);
 }
 function startDrag(){
@@ -5178,7 +5166,7 @@ function endDrag(apply){
     var beforeP = pl.map(function(x){ return x.id; }).join(), restP = pl.filter(function(x){ return x !== mv; });
     restP.splice(restP.indexOf(tg) + (d.pos === 'after' ? 1 : 0), 0, mv);
     if(restP.map(function(x){ return x.id; }).join() === beforeP) return;
-    checkpoint(); w.people = restP; saveWorkSoon(w); render(); focusSoon('.pgrip[data-pid="' + d.id + '"]');
+    checkpoint(); w.people = restP; saveWorkSoon(w); render(); focusSoon('.p-row[data-pid="' + d.id + '"] .kp-item');
     return;
   }
   var ctx = sceneCtx(), before = JSON.stringify(ctx.list.map(function(x){ return [x.id, x.seg]; }));
@@ -5195,53 +5183,135 @@ function endDrag(apply){
   }
   var next = sortScenes(rest);
   if(JSON.stringify(next.map(function(x){ return [x.id, x.seg]; })) === before) return;
-  checkpoint(); ctx.owner.scenes = next; ctx.save(); render(); focusSoon('.grip[data-id="' + d.id + '"]');
+  checkpoint(); ctx.owner.scenes = next; ctx.save(); render(); focusSoon('.kx-r[data-id="' + d.id + '"]');
 }
-document.addEventListener('pointerdown', function(e){
-  var h = e.target.closest && e.target.closest('.grip'); if(!h || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  e.preventDefault();
-  var base = {pid:e.pointerId, x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY, started:false};
-  if(h.dataset.rid){
-    var card = h.closest('.ref-card');
-    drag = Object.assign(base, {kind:'ref', id:h.dataset.rid, card:card, label:(card.querySelector('.kr-rb') ? card.querySelector('.kr-rb').textContent : '資料')});
-  } else if(h.dataset.pid){
-    var row = h.closest('.p-row');
-    drag = Object.assign(base, {kind:'person', id:h.dataset.pid, rank:row.dataset.rank, card:row});
-  } else {
-    var sc = document.getElementById('card-' + h.dataset.id); if(!sc) return;
-    drag = Object.assign(base, {kind:'scene', id:h.dataset.id, card:sc});
-    /* 指で長押し（動かさずに0.5秒）したら、ドラッグをやめて行のメニューを出す */
-    if(e.pointerType !== 'mouse' && sc.classList.contains('kx-r')){
-      drag.lp = setTimeout(function(){
-        if(!drag || drag.started || drag.card !== sc) return;
-        var hr = h.getBoundingClientRect(); drag = null;
-        openRowMenu(sc.dataset.kind, sc.dataset.id, hr.right, hr.bottom);
-      }, 500);
+/* Hold to reorder: normal tap/scroll until a stationary 500 ms hold.
+   Touch Events let the first move after the hold cancel native scrolling
+   without disabling scrolling (touch-action:none) on the whole list. */
+function installHoldDrag(root, pick, lift, move, drop){
+  let pending=null, suppressed=null;
+  const HOLD=500, SLOP=8;
+  function attached(p){return p.item.isConnected&&root.contains(p.item)}
+  function finish(apply){
+    const p=pending;if(!p)return;
+    pending=null;clearTimeout(p.timer);
+    if(p.active){suppressed=p.item;drop(apply&&attached(p),p);}
+  }
+  function begin(item,id,x,y,touch){
+    if(pending||!item)return;
+    suppressed=null;
+    const p=pending={item,id,x,y,touch,active:false,moved:false,timer:0};
+    p.timer=setTimeout(()=>{
+      if(pending!==p||!attached(p)){if(pending===p)finish(false);return}
+      p.active=lift(item,x,y)!==false;
+      if(!p.active)finish(false);
+    },HOLD);
+  }
+  function motion(x,y,e){
+    const p=pending;if(!p)return;
+    if(!attached(p)){finish(false);return}
+    if(!p.active){if(Math.hypot(x-p.x,y-p.y)>SLOP)finish(false);return}
+    if(Math.hypot(x-p.x,y-p.y)>SLOP)p.moved=true;
+    if(e.cancelable)e.preventDefault();
+    else if(p.touch){finish(false);return}
+    move(x,y);
+  }
+  function release(e,apply){
+    if(pending?.active&&e.cancelable)e.preventDefault();
+    finish(apply);
+  }
+  root.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch')return;
+    if(e.button!==0||e.isPrimary===false){finish(false);return}
+    if(!pending)suppressed=null;
+    begin(pick(e.target),e.pointerId,e.clientX,e.clientY,false);
+  },true);
+  document.addEventListener('pointermove',e=>{if(pending&&!pending.touch&&e.pointerId===pending.id)motion(e.clientX,e.clientY,e)},true);
+  document.addEventListener('pointerup',e=>{if(pending&&!pending.touch&&e.pointerId===pending.id)release(e,true)},true);
+  document.addEventListener('pointercancel',e=>{if(pending&&!pending.touch&&e.pointerId===pending.id)release(e,false)},true);
+  root.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){finish(false);return}
+    if(!pending)suppressed=null;
+    const t=e.changedTouches[0];if(t)begin(pick(e.target),t.identifier,t.clientX,t.clientY,true);
+  },{capture:true,passive:true});
+  root.addEventListener('touchmove',e=>{
+    if(!pending?.touch)return;
+    if(e.touches.length!==1){finish(false);return}
+    const t=Array.from(e.changedTouches).find(t=>t.identifier===pending.id);
+    if(t)motion(t.clientX,t.clientY,e);
+  },{capture:true,passive:false});
+  root.addEventListener('touchend',e=>{
+    if(pending?.touch&&Array.from(e.changedTouches).some(t=>t.identifier===pending.id))release(e,true);
+  },{capture:true,passive:false});
+  root.addEventListener('touchcancel',e=>{if(pending?.touch)release(e,false)},{capture:true,passive:false});
+  // A scroll before the hold, secondary touch, lost window or Esc cancels.
+  document.addEventListener('scroll',()=>{if(pending&&!pending.active)finish(false)},{capture:true,passive:true});
+  document.addEventListener('touchstart',e=>{if(pending&&e.touches.length!==1)finish(false)},{capture:true,passive:true});
+  window.addEventListener('blur',()=>finish(false));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)finish(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pending){e.preventDefault();e.stopPropagation();finish(false)}},true);
+  root.addEventListener('contextmenu',e=>{
+    if((pending?.touch&&pending.item.contains(e.target))||(suppressed&&suppressed.contains(e.target)&&e.pointerType==='touch')){
+      e.preventDefault();e.stopImmediatePropagation();
     }
-  }
-  try{ h.setPointerCapture(e.pointerId); }catch(_){}
+  },true);
+  root.addEventListener('click',e=>{
+    if(!suppressed||e.detail===0)return;
+    // A fresh pointer/touch down clears this, so only the click following
+    // the completed (or canceled) drag is suppressed, not the next tap.
+    suppressed=null;e.preventDefault();e.stopImmediatePropagation();
+  },true);
+}
+/* 箱書きは入力欄を除く行全体、人物は一覧の項目を長押しする。 */
+function holdRow(target){
+  if(drag||target.closest('input,textarea,select,[contenteditable="true"],label,a,.card-more'))return null;
+  const person=target.closest('.kp-list .p-row[data-hold-person]');
+  if(person)return person;
+  if(target.closest('button'))return null;
+  return target.closest('.kx-r[data-id]');
+}
+installHoldDrag(document,holdRow,(card,x,y)=>{
+  if(drag)return false;
+  const kind=card.matches('.p-row')?'person':'scene';
+  drag={kind,id:kind==='person'?card.dataset.pid:card.dataset.id,rank:card.dataset.rank,card,x,y,sx:x,sy:y,started:false};
+  startDrag();
+},(x,y)=>{
+  if(!drag||drag.kind==='ref')return;
+  drag.x=x;drag.y=y;drag.holdMovement=true;
+  drag.card.style.top=(y-drag.offY)+'px';findDrop();
+},(apply,p)=>{
+  if(!drag||drag.kind==='ref')return;
+  const d=drag, menu=apply&&p.touch&&!p.moved&&d.kind==='scene';
+  endDrag(apply&&p.moved&&!menu);
+  if(menu)openRowMenu(d.card.dataset.kind,d.id,p.x,p.y);
 });
-document.addEventListener('pointermove', function(e){
-  if(!drag || e.pointerId !== drag.pid) return;
-  drag.x = e.clientX; drag.y = e.clientY;
-  if(!drag.started){
-    if(Math.abs(drag.x - drag.sx) + Math.abs(drag.y - drag.sy) < 6) return;
-    clearTimeout(drag.lp); startDrag();
-  }
+document.addEventListener('pointerdown', function(e){
+  var h=e.target.closest && e.target.closest('.grip.rgrip'); if(!h||drag||(e.pointerType==='mouse'&&e.button!==0))return;
   e.preventDefault();
-  if(drag.ghost){ drag.ghost.style.left = drag.x + 'px'; drag.ghost.style.top = drag.y + 'px'; }
-  if(drag.kind !== 'ref') drag.card.style.top = (drag.y - drag.offY) + 'px';
+  var card=h.closest('.ref-card');
+  drag={pid:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,started:false,kind:'ref',id:h.dataset.rid,card:card,label:card.querySelector('.kr-rb')?.textContent||'資料'};
+  try{h.setPointerCapture(e.pointerId)}catch(_){}
+});
+document.addEventListener('pointermove',function(e){
+  if(!drag||drag.kind!=='ref'||e.pointerId!==drag.pid)return;
+  drag.x=e.clientX;drag.y=e.clientY;
+  if(!drag.started){if(Math.abs(drag.x-drag.sx)+Math.abs(drag.y-drag.sy)<6)return;startDrag()}
+  e.preventDefault();
+  if(drag.ghost){drag.ghost.style.left=drag.x+'px';drag.ghost.style.top=drag.y+'px'}
   findDrop();
 });
-document.addEventListener('pointerup', function(e){ if(drag && e.pointerId === drag.pid){ clearTimeout(drag.lp); endDrag(true); } });
-document.addEventListener('pointercancel', function(e){ if(drag && e.pointerId === drag.pid){ clearTimeout(drag.lp); endDrag(false); } });
-document.addEventListener('keydown', function(e){
-  var h = e.target.closest && e.target.closest('.grip'); if(!h) return;
-  var mvFn = h.dataset.rid ? function(dir){ moveRef(h.dataset.rid, dir); } : h.dataset.pid ? function(dir){ movePerson(h.dataset.pid, dir); } : function(dir){ moveScene(h.dataset.id, dir); };
-  if(e.key === 'ArrowUp' || e.key === 'ArrowLeft'){ e.preventDefault(); mvFn(-1); }
-  else if(e.key === 'ArrowDown' || e.key === 'ArrowRight'){ e.preventDefault(); mvFn(1); }
+document.addEventListener('pointerup',e=>{if(drag?.kind==='ref'&&e.pointerId===drag.pid)endDrag(true)});
+document.addEventListener('pointercancel',e=>{if(drag?.kind==='ref'&&e.pointerId===drag.pid)endDrag(false)});
+document.addEventListener('keydown',function(e){
+  const r=e.target.closest&&e.target.closest('.p-row[data-hold-person] .kp-item,.kx-r[data-id],.grip.rgrip');
+  if(!r||!['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.key))return;
+  if(r.matches('.kx-r')&&e.target!==r)return; // never intercept text editing
+  const dir=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1;
+  e.preventDefault();
+  if(r.matches('.rgrip'))moveRef(r.dataset.rid,dir);
+  else if(r.matches('.kp-item'))movePerson(r.dataset.id,dir);
+  else moveScene(r.dataset.id,dir);
 });
-
 /* ---------- search within the work ---------- */
 var PLOT_NAMES = {a1:'第一幕・セットアップ', a1b:'第一幕・きっかけ', a1c:'第一幕・葛藤・逡巡', pp1:'プロットポイント1', a2a:'第二幕・前半・主要展開', mp:'ミッドポイント', a2b:'第二幕・後半・葛藤の深化', a2c:'第二幕・後半・内省・再認識', pp2:'プロットポイント2', a3:'第三幕・クライマックス', a3b:'第三幕・ファイナルイメージ', hook:'次の話への引き'};
 function searchEntries(w){
