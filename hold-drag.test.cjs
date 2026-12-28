@@ -82,11 +82,26 @@ test('actual application adapter preserves click targets, drag lifecycle and reo
  }else if(html.includes('function holdRow(target)')){
   const a=html.indexOf('function holdRow(target)'),b=html.indexOf("document.addEventListener('pointerdown', function(e){",a);
   const p=row(0),r=row(0);p.dataset={pid:'person',rank:'2'};r.dataset={id:'scene',kind:'scene'};p.matches=s=>s==='.p-row';r.matches=()=>false;
-  const person={closest:s=>s.includes('.p-row[data-hold-person]')?p:null},box={closest:s=>s==='.kx-r[data-id]'?r:null},input={closest:s=>s.startsWith('input,')?input:r};
+  const person={closest:s=>s.includes('.p-row[data-hold-person]')?p:null},box={closest:s=>s==='.kx-r[data-id]'?r:null};
+  const input={isConnected:true,closest:s=>s==='input,textarea'?input:s==='.kx-r[data-id]'?r:null,matches:s=>s==='input,textarea'||s==='input[type="text"],textarea',blur(){doc.activeElement=null;calls.push(['blur'])}};
+  doc.activeElement=input;r.contains=t=>t===input||t===box;
   Object.assign(ctx,{drag:null,startDrag:()=>{ctx.drag.offY=0;calls.push(['lift',ctx.drag.kind])},findDrop:()=>calls.push(['move']),endDrag:a=>{calls.push(['drop',a]);ctx.drag=null},openRowMenu:(kind,id)=>calls.push(['menu',kind,id])});
   vm.runInContext(html.slice(a,b),ctx);
   // Kousei attaches the helper to document rather than a stable list.
-  doc.fire('pointerdown',{target:input,pointerType:'mouse',pointerId:1,button:0,clientX:10,clientY:10});f.tick(600);assert.deepEqual(calls,[]);
+  const down=target=>doc.fire('pointerdown',{target,pointerType:'mouse',pointerId:1,button:0,clientX:10,clientY:10});
+  // The focused field continues selecting text, with no drag or blur.
+  down(input);assert(!f.mouse('pointermove',input,10,70).defaultPrevented);f.mouse('pointerup',input,10,70);assert(!doc.fire('dragstart',{target:input}).defaultPrevented);assert.deepEqual(calls,[]);
+  // An ordinary click on an unfocused field focuses normally and is not suppressed.
+  doc.activeElement=null;down(input);doc.activeElement=input;f.mouse('pointerup',input);assert(!doc.fire('click',{target:input}).defaultPrevented);assert.deepEqual(calls,[]);
+  // A drag starting on an unfocused input lifts its scene, not the input itself.
+  doc.activeElement=null;down(input);doc.activeElement=input;assert(f.mouse('pointermove',input,10,70).defaultPrevented);assert.equal(ctx.drag.card,r);assert(doc.fire('dragstart',{target:input}).defaultPrevented);f.mouse('pointerup',input,10,70);
+  assert.deepEqual(calls,[['blur'],['lift','scene'],['move'],['drop',true]]);calls.length=0;
+  // Touch hold in the input is also a scene drag; a focused field is exempt.
+  const touch={identifier:1,clientX:10,clientY:10},moved={identifier:1,clientX:10,clientY:70};
+  doc.fire('touchstart',{target:input,touches:[touch],changedTouches:[touch]});f.tick(399);assert.deepEqual(calls,[]);f.tick(1);assert.equal(ctx.drag.card,r);
+  assert(doc.fire('touchmove',{target:input,touches:[moved],changedTouches:[moved]}).defaultPrevented);doc.fire('touchend',{target:input,touches:[],changedTouches:[moved]});
+  assert.deepEqual(calls,[['lift','scene'],['move'],['drop',true]]);calls.length=0;
+  doc.activeElement=input;doc.fire('touchstart',{target:input,touches:[touch],changedTouches:[touch]});f.tick(400);doc.fire('touchend',{target:input,touches:[],changedTouches:[touch]});assert.deepEqual(calls,[]);doc.activeElement=null;
   doc.fire('pointerdown',{target:person,pointerType:'mouse',pointerId:1,button:0,clientX:10,clientY:10});f.mouse('pointermove',person,10,70);f.mouse('pointerup',person,10,70);
   assert.deepEqual(calls,[['lift','person'],['move'],['drop',true]]);
   const t={identifier:1,clientX:10,clientY:10};doc.fire('touchstart',{target:box,touches:[t],changedTouches:[t]});f.tick(400);doc.fire('touchend',{target:box,touches:[],changedTouches:[t]});

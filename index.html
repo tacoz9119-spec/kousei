@@ -1254,6 +1254,8 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .kp-list .p-row:hover{background:var(--hov)}
 .kp-list [data-hold-person] .kp-item,.kx-r[data-id]{cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .kx-r[data-id] input,.kx-r[data-id] textarea{cursor:text;-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
+.kx-r[data-id] input:not(:focus),.kx-r[data-id] textarea:not(:focus){cursor:grab;-webkit-touch-callout:none}
+.kx-r[data-id].drag-lift input,.kx-r[data-id].drag-lift textarea{cursor:grabbing;-webkit-user-select:none;user-select:none}
 body.is-dragging .kx-r[data-id],body.is-dragging .kp-item{cursor:grabbing}
 :root .kp-list .kp-item{flex:1;min-width:0;display:flex;align-items:baseline;gap:14px;min-height:40px;margin:0;padding:8px 12px;box-sizing:border-box;border:0;background:transparent;color:var(--fg);font-size:14px;line-height:1.5;text-align:left}
 :root .kp-list .kp-nm{flex:none;width:10em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2258,7 +2260,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.16';
+var VERSION = '1.97.17';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -4393,7 +4395,7 @@ function moveRef(id, dir){
 function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="icon-btn m-close" data-act="close-modal" aria-label="閉じる" title="閉じる"' + (busy ? ' disabled' : '') + '>' + ICON.close + '</button></div>'; }
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行の余白をドラッグ。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>設定から画像データを書き出し・読み込み。画像ファイルは自動同期しない</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からZIP形式で保存・読み込み。旧JSONにも対応</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>設定から画像データを書き出し・読み込み。画像ファイルは自動同期しない</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4568,7 +4570,7 @@ function addCh(seg){
   checkpoint();
   ctx.owner.scenes = sortScenes([x].concat(ctx.list));
   ctx.save(); render(); focusSoon('#ct-' + x.id);
-  toast('区切りを' + (partOf(seg) ? partOf(seg).label : '幕') + 'の一番上に置きました。行の余白をドラッグして位置を決めてください（タッチでは長押し）', 4000);
+  toast('区切りを' + (partOf(seg) ? partOf(seg).label : '幕') + 'の一番上に置きました。行をドラッグして位置を決めてください（タッチでは長押し）', 4000);
 }
 function movePerson(id, dir){
   var w = curWork(); if(!w) return;
@@ -5003,7 +5005,7 @@ document.addEventListener('keydown', function(e){
 window.addEventListener('scroll', function(){ closeCardMenu(); }, {passive:true});
 window.addEventListener('resize', function(){ closeCardMenu(); });
 
-/* 箱書きの行メニュー：右クリック、タッチでは行の余白を長押しして動かさず離す。 */
+/* 箱書きの行メニュー：右クリック、タッチでは編集中の欄を除く行を長押しして動かさず離す。 */
 /* 行のメニューの「〜のシーンをコピー」：幕の見出し（act1〜3）なら幕のすべての段、プロットポイントならその段だけ */
 function grpSegs(id){ return PART_BY[id] ? partSegs(PART_BY[id]) : /^act\d$/.test(id) ? segsOfAct(+id.slice(3)) : [id]; }
 function grpName(id){ return PART_BY[id] ? PART_BY[id].label : /^act\d$/.test(id) ? ACT3[+id.slice(3) - 1].label : segName(SEG_BY[id]); }
@@ -5269,16 +5271,31 @@ function installHoldDrag(root, pick, lift, move, drop){
     suppressed=null;e.preventDefault();e.stopImmediatePropagation();
   },true);
 }
-/* 箱書きは入力欄を除く行全体、人物は一覧の項目をドラッグする。タッチでは長押し。 */
+/* 箱書きは行全体からドラッグできる。編集中の入力欄だけは文字選択を優先する。 */
 function holdRow(target){
-  if(drag||target.closest('input,textarea,select,[contenteditable="true"],label,a,.card-more'))return null;
+  if(drag)return null;
+  const field=target.closest('input,textarea');
+  if(field){
+    // A short click/tap keeps native caret placement and starts editing.
+    // A gesture that began on an unfocused field may lift its scene instead.
+    if(!field.closest('.kx-r[data-id]')||field===document.activeElement||!field.matches('input[type="text"],textarea')||field.disabled)return null;
+    return field;
+  }
+  if(target.closest('select,[contenteditable="true"],label,a,.card-more'))return null;
   const person=target.closest('.kp-list .p-row[data-hold-person]');
   if(person)return person;
   if(target.closest('button'))return null;
   return target.closest('.kx-r[data-id]');
 }
-installHoldDrag(document,holdRow,(card,x,y)=>{
+installHoldDrag(document,holdRow,(source,x,y)=>{
   if(drag)return false;
+  const field=source.matches('input,textarea')?source:null;
+  const card=field?field.closest('.kx-r[data-id]'):source;
+  if(!card)return false;
+  // Pointerdown may have focused an initially unfocused field. Only when
+  // the drag has actually started, relinquish that temporary editing focus.
+  if(field&&document.activeElement===field)field.blur();
+  if(!card.isConnected)return false;
   const kind=card.matches('.p-row')?'person':'scene';
   drag={kind,id:kind==='person'?card.dataset.pid:card.dataset.id,rank:card.dataset.rank,card,x,y,sx:x,sy:y,started:false};
   startDrag();
@@ -5292,6 +5309,10 @@ installHoldDrag(document,holdRow,(card,x,y)=>{
   endDrag(apply&&p.moved&&!menu);
   if(menu)openRowMenu(d.card.dataset.kind,d.id,p.x,p.y);
 });
+// A native text drag must not take over once a scene has been lifted.
+document.addEventListener('dragstart', e=>{
+  if(drag?.kind==='scene'&&drag.card.contains(e.target))e.preventDefault();
+},true);
 document.addEventListener('pointerdown', function(e){
   var h=e.target.closest && e.target.closest('.grip.rgrip'); if(!h||drag||(e.pointerType==='mouse'&&e.button!==0))return;
   e.preventDefault();
