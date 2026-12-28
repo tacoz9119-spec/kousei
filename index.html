@@ -386,7 +386,7 @@ label.btn{box-sizing:border-box}
 .ch-toggle{margin-top:10px;font-size:13px}
 .drag-ph{box-sizing:border-box;border:2px dashed var(--line2);border-radius:8px;background:transparent}
 .drag-ph.ph-ch{grid-column:1 / -1;border-radius:5px}
-.drag-ph.ph-row{border-radius:5px;flex:none}
+.drag-ph.ph-row{border:0;border-radius:5px;flex:none}
 .drag-src{position:fixed !important;left:-10000px !important;top:0 !important;visibility:hidden}
 .drag-lift{position:fixed !important;z-index:70;pointer-events:none;background:var(--surface);border-radius:5px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .drag-ghost{position:fixed;z-index:70;pointer-events:none;transform:translate(14px,14px);padding:6px 12px;border-radius:5px;background:var(--surface);border:1px solid var(--accent);color:var(--accent-strong);font-size:13px;font-weight:700;box-shadow:0 8px 20px var(--shadow);white-space:nowrap}
@@ -2260,7 +2260,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.17';
+var VERSION = '1.97.18';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
