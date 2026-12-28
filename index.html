@@ -1754,6 +1754,44 @@ function createWritingSettingsMenu(o){
 :root .sheet .clist .crow+.crow,:root .sheet .alist .arow+.arow,
 :root .sheet .clist:has(.crow) .newcat.addrow,
 :root .sheet.wu-history-menu .vlist>.vrow:not(:first-child){border-top:1px solid var(--wu-hair)}
+/* Common confirmations and exceptional owner-protection screens. Presentation only. */
+:root :is(.ov,.overlay,.scrim,#scrim):has(>.wu-delete-confirm){padding-inline:16px}
+:root :is(#delPanel .panel,.modal,.dlg).wu-delete-confirm{
+  box-sizing:border-box;width:min(360px,calc(100vw - 32px));max-width:100%;padding:20px;
+  gap:12px;border:0;border-radius:var(--wu-radius);background:var(--wu-surface);color:var(--wu-text);
+  font:400 14px/1.5 var(--wu-font);box-shadow:0 18px 48px rgba(0,0,0,.16)
+}
+:root .wu-delete-confirm :is(.phead,.top){display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:0;border:0}
+:root .wu-delete-confirm h2{font:700 18px/1.4 var(--wu-font);margin:0;padding:0;border:0}
+:root .wu-delete-confirm :is(.phead,.top) button{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 var(--wu-icon-hit);
+  width:var(--wu-icon-hit);height:var(--wu-icon-hit);min-width:var(--wu-icon-hit);min-height:var(--wu-icon-hit);
+  margin:0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--wu-muted)
+}
+:root .wu-delete-confirm :is(.phead,.top) button svg{width:16px;height:16px}
+:root .wu-delete-confirm .pgroup{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;border:0}
+:root :is(#delPanel .panel,.modal,.dlg).wu-delete-confirm .delq,:root .wu-delete-confirm>p{margin:0;padding:0;border:0;font:400 14px/1.6 var(--wu-font);overflow-wrap:anywhere}
+:root .wu-delete-confirm :is(.cbtns,.dact,.modal-actions){display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin:0;padding:0;border:0}
+:root .wu-delete-confirm :is(.cbtns,.dact,.modal-actions) button,:root .wu-owner-gate button:not([hidden]){
+  display:inline-flex;align-items:center;justify-content:center;min-height:var(--wu-row);height:auto;
+  padding:4px 8px;border:0;border-radius:4px;background:transparent;color:var(--wu-text);
+  font:400 14px/1.4 var(--wu-font);box-shadow:none;white-space:normal;text-align:start
+}
+:root .wu-delete-confirm :is(.cbtns,.dact,.modal-actions) button:is(.go,.pri,.danger){color:var(--wu-danger)!important;font-weight:400}
+:root :is(.wu-delete-confirm,.wu-owner-gate) button:hover:not(:disabled){background:var(--wu-hover)!important}
+:root :is(.wu-delete-confirm,.wu-owner-gate) button:focus:not(:focus-visible){outline:none}
+:root :is(.wu-delete-confirm,.wu-owner-gate) button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+:root .wu-owner-gate{
+  box-sizing:border-box;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));
+  background:var(--wu-surface);color:var(--wu-text);font:400 14px/1.6 var(--wu-font);overflow:auto
+}
+:root .wu-owner-gate p{max-width:68ch;margin:0 0 12px;overflow-wrap:anywhere}
+:root .wu-owner-gate button:not([hidden]){max-width:100%;margin:0 8px 4px 0}
+:root .wu-owner-gate button#syncOwnerFreshGo{color:var(--wu-danger)}
+:root .wu-owner-gate #syncOwnerFreshConfirm:not([hidden]){margin:12px 0 0;padding:0;border:0}
+:root .wu-owner-gate #syncOwnerFreshStatus:empty{display:none}
+/* Never override visibility controlled by the protection flow. */
+:root .wu-owner-gate[hidden],:root .wu-owner-gate [hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -2188,7 +2226,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.20';
+var VERSION = '1.97.21';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3526,7 +3564,7 @@ function workHeader(w){
     '<button type="button" class="icon-btn" id="btn-undo" data-act="undo" aria-label="元に戻す" title="元に戻す"' + (H.undo.length ? '' : ' disabled') + '>' + ICON.undo + '</button>' +
     '<button type="button" class="icon-btn" id="btn-redo" data-act="redo" aria-label="やり直す" title="やり直す"' + (H.redo.length ? '' : ' disabled') + '>' + ICON.redo + '</button>' +
     '<button type="button" class="icon-btn" data-act="open-hist" aria-label="以前の版" title="以前の版">' + ICON.hist + '</button>' +
-    '<button type="button" class="icon-btn" data-act="pdf" aria-label="PDF出力" title="PDF出力">' + ICON.pdf + '</button>' + syncMarkHTML(st) +
+    '<button type="button" class="icon-btn" data-act="pdf" aria-label="PDFで書き出す" title="PDFで書き出す">' + ICON.pdf + '</button>' + syncMarkHTML(st) +
     '</span></div><div class="tabs-row"><nav class="tabs" aria-label="作品のタブ">' +
     tabs.map(function(t){ return '<button type="button" class="tab" data-act="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') +
     '</nav>' + boxInfo(w) + '</div></div></header>';
@@ -4322,7 +4360,7 @@ function moveRef(id, dir){
 function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="icon-btn m-close" data-act="close-modal" aria-label="閉じる" title="閉じる"' + (busy ? ' disabled' : '') + '>' + ICON.close + '</button></div>'; }
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯のPDF出力から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からJSON形式で保存・読み込み</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr><tr><th scope="row">画像データ</th><td>画像がない端末では画像枠を選んで再登録。画像ファイルは同期・バックアップ対象外</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を選んで再登録。画像ファイルは同期・バックアップ対象外</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯の「PDFで書き出す」から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からJSON形式で保存・読み込み</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4344,13 +4382,13 @@ function modalHTML(m){
       '<label class="sr" for="copy-text">コピーする文章</label><textarea id="copy-text" class="ta" rows="12" readonly>' + esc(m.text) + '</textarea>';
   }
   if(m.type === 'confirm'){
-    return '<h2 id="m-title">' + esc(m.title) + '</h2><p>' + esc(m.msg) + '</p>' +
+    return mhead(esc(m.title)) + '<p class="delq">' + esc(m.msg) + '</p>' +
       '<div class="modal-actions"><button type="button" class="btn" data-act="close-modal">キャンセル</button><button type="button" class="btn ' + (m.danger ? 'danger' : 'primary') + '" data-act="confirm-ok">' + esc(m.ok) + '</button></div>';
   }
   if(m.type === 'pdf'){
     /* 1.59：説明文をなくし、入れる内容は行を押して右端の ✓ を付け外しする形にする */
     var opts = [['basic','基本'],['people','人物'],['plot','筋書き'],['boxes','箱書き']];
-    return mhead('PDF出力', m.busy) +
+    return mhead('PDFで書き出す', m.busy) +
       '<div class="pgroup"><h3>入れる内容</h3><div class="plist pick-list">' + opts.map(function(o){ return '<button type="button" class="prow" data-act="pdf-toggle" data-v="' + o[0] + '" aria-pressed="' + !!m.sel[o[0]] + '"' + (m.busy ? ' disabled' : '') + '><span class="pr-t">' + o[1] + '</span>' + (m.sel[o[0]] ? ICON.check : '') + '</button>'; }).join('') + '</div></div>' +
       (m.busy ? '<p role="status">PDFを作成しています…（初回はフォントの読み込みに時間がかかります）</p>' : '') +
       (m.err ? '<p class="err-text">' + esc(m.err) + '</p>' : '') +
@@ -4361,7 +4399,7 @@ function modalHTML(m){
 function renderModal(focus){
   var root = document.getElementById('modal-root');
   if(!S.modal){ root.innerHTML = ''; return; }
-  root.innerHTML = '<div class="overlay" data-act="overlay"><div class="modal' + (S.modal.type === 'hist' ? ' hist-modal' : '') + (S.modal.type === 'settings' ? ' settings common-settings" tabindex="-1' : '') + '" role="dialog" aria-modal="true" aria-labelledby="m-title">' + (S.modal.type === 'hist' ? histModalHTML(S.modal) : modalHTML(S.modal)) + '</div></div>';
+  root.innerHTML = '<div class="overlay" data-act="overlay"><div class="modal' + (S.modal.type === 'hist' ? ' hist-modal' : '') + (S.modal.type === 'confirm' ? ' wu-delete-confirm' : '') + (S.modal.type === 'settings' ? ' settings common-settings" tabindex="-1' : '') + '" role="dialog" aria-modal="true" aria-labelledby="m-title">' + (S.modal.type === 'hist' ? histModalHTML(S.modal) : modalHTML(S.modal)) + '</div></div>';
   if(S.modal.type==='settings'){root.querySelectorAll('.plist:not(.sync-list)').forEach(b=>{b.classList.add('cm-box');for(const r of b.children){if(!r.classList.contains('prow'))continue;r.classList.add('cm-row');if(r.classList.contains('danger'))r.classList.add('cm-danger');r.querySelector('.aux')?.classList.add('cm-value')}})}
   if(focus !== false){ var el = root.querySelector('input:not([type=checkbox]),textarea') || root.querySelector('button.primary,button'); if(el) el.focus(); }
 }
@@ -4398,7 +4436,7 @@ function render(){
   paintRescue();
   if(ownerLocked()){
    V.close();S.view='list';document.getElementById('topbar').innerHTML='<div class="wrap list-w gut"><div class="topbar-in list-top"><div class="brand">Kousei</div><span class="spacer"></span>'+syncMarkHTML(statusInfo())+'</div></div>';
-   app.innerHTML='<main class="page gut"><div class="wrap list-w"><p role="status">'+(ownerConflict()?'端末データの所有者情報が一致しません。データ保護のため利用を停止しています。データは削除していません。':Store.authKnown?'この端末の作品はアカウントに関連付けられています。元のアカウントでログインしてください。':'読み込み中…')+'</p>'+(Store.authKnown&&!ownerConflict()?'<button type="button" class="prow" data-act="open-settings">ログイン・設定</button>':'')+'</div></main>';
+   app.innerHTML='<main class="page gut"><div class="wrap list-w wu-owner-gate"><p role="status">'+(ownerConflict()?'端末データの所有者情報が一致しません。データ保護のため利用を停止しています。データは削除していません。':Store.authKnown?'この端末の作品はアカウントに関連付けられています。元のアカウントでログインしてください。':'読み込み中…')+'</p>'+(Store.authKnown&&!ownerConflict()?'<button type="button" class="prow" data-act="open-settings">ログイン・設定</button>':'')+'</div></main>';
    if(S.modal&&S.modal.type==='settings')refreshSettings();else{S.modal=null;renderModal(false)}return;
   }
   if(S.view === 'list') html = renderList();
@@ -4703,7 +4741,7 @@ document.addEventListener('click', function(e){
     case 'hist-back': S.modal.doc = S.modal.back; S.modal.back = null; S.modal.sel = null; renderModal(false); break;
     case 'delete-work':
       var dw = S.works[id];if(!supportedWork(dw))break;
-      askConfirm('作品を削除', '「' + (dw.title || '無題の作品') + '」を削除します。この端末のゴミ箱に30日間保存されます。', '削除', true, function(){
+      askConfirm('この作品を削除', '「' + (dw.title || '無題の作品') + '」を削除します。この端末のゴミ箱に30日間保存されます。', '削除する', true, function(){
         closeModal();deleteWorkEverywhere(id).catch(V.err);
       });
       break;

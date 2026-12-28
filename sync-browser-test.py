@@ -61,6 +61,7 @@ function cloudWork(id,body){
  return {id,title:id,kind:'single',schema:defaultTemplate(),basic:{x:body},people:[],length:20,plot:{x:body},scenes:[],...Object.fromEntries([2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32].map(n=>['mig'+n,true]))};
 }
 window.T={
+ confirmFixture:()=>askConfirm('この作品を削除','テスト用の確認','削除する',true,()=>{}),
  detailFixture:(n,err)=>{const p=pendingSyncCount,e=lastError;try{pendingSyncCount=()=>n;lastError=err?Error("fixture"):null;paintStatus();return Object.fromEntries(["pending","receive"].map(k=>[k,getComputedStyle(document.getElementById("sync-"+k).parentElement).display!=="none"]))}finally{pendingSyncCount=p;lastError=e;paintStatus()}},
  ready:()=>IDB.db&&Store.authKnown&&S.templates,
  start:fixtureStart,
@@ -196,7 +197,26 @@ with sync_playwright() as p:
     assert all(all('/eps' not in (w.get('delete') or w['update']['name']) and '/templates' not in (w.get('delete') or w['update']['name']) for w in c['body']['writes']) for c in ev('T.calls()') if c['method']=='POST')
     checking=ev("T.owner('checking')");assert checking['locked'] and '読み込み中…' in checking['message'] and not checking['login'],checking
     wrong=ev("T.owner('wrong')");assert wrong['locked'] and wrong['login'] and '元のアカウント' in wrong['message'],wrong
+    assert page.locator('.wu-owner-gate button[data-act="open-settings"]').is_visible()
+    assert page.locator('.wu-owner-gate button[data-act="open-settings"]').evaluate("e=>getComputedStyle(e).borderTopWidth")=='0px'
     signed=ev("T.owner('same')");assert not signed['locked'],signed
+    # Reuse the signed-in fixture to inspect the common confirmation; never delete data.
+    ev('T.confirmFixture()')
+    confirm_ui=page.locator('.wu-delete-confirm')
+    assert confirm_ui.is_visible()
+    saved_viewport=page.viewport_size
+    for width in [1024,375]:
+        page.set_viewport_size({'width':width,'height':768})
+        bounds=confirm_ui.bounding_box()
+        assert abs(bounds['width']-min(360,width-32))<=1,(width,bounds)
+        assert confirm_ui.evaluate("e=>getComputedStyle(e).padding")=='20px'
+        close=confirm_ui.get_by_role('button',name='閉じる',exact=True)
+        assert close.is_visible() and close.evaluate("e=>getComputedStyle(e).borderTopWidth")=='0px'
+        assert confirm_ui.get_by_role('button',name='削除する',exact=True).evaluate("e=>getComputedStyle(e).borderTopWidth")=='0px'
+    close.click()
+    assert not confirm_ui.is_visible()
+    page.set_viewport_size(saved_viewport)
+    print('PASS: common delete confirmation and owner gate presentation',flush=True)
     assert not errors,errors
     print('PASS: actual app conditional commit, durable pending/restart, conflict copy, current types, no legacy requests, compatibility, delete and auth display')
     c.close()
