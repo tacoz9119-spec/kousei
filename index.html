@@ -438,12 +438,6 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .in.sm{width:52px;height:35px;text-align:right;font-variant-numeric:tabular-nums}
 .chk{display:flex;align-items:center;gap:6px;font-size:13px;min-height:34px}
 .chk input{width:18px;height:18px;accent-color:var(--accent)}
-.hits{display:flex;flex-direction:column;gap:4px;max-height:52vh;overflow-y:auto;margin-top:6px}
-.hit{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--surface)}
-.hit:hover{border-color:var(--accent)}
-.hit-w{font-size:12px;color:var(--muted)}
-.hit-t{font-size:14px;color:var(--fg);overflow-wrap:anywhere}
-.hit mark{background:var(--point-bg);color:var(--fg);border-bottom:2px solid var(--point-mark)}
 .narrow-only{display:none}
 /* トップ画面：中身の幅を絞り、同期とバックアップは区切り線の下に控えめに置く */
 .wrap.list-w{max-width:820px}
@@ -818,13 +812,10 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .seg.boxed button:first-child{border-left:0}
 :root .seg.boxed button[aria-pressed="true"]{background:var(--sunken);color:var(--fg);font-weight:700}
 :root .seg.boxed button[aria-pressed="true"],:root .seg.boxed button[aria-pressed="true"] + button{border-left-color:transparent}
-/* 作品の画面のアイコン（1.51）：絵と絵のあいだを、どの端末でも16pxにそろえる。アイコンの枠は32pxのまま。
-   絵の幅がアイコンごとに少し違うため、測った値で左の余白を打ち消す（検索→戻す・戻す→やり直す・やり直す→以前の版・以前の版→PDF出力） */
+/* 作品の操作アイコン。 */
 :root .hd-icons{display:inline-flex;align-items:center;flex:none}
 :root .hd-icons #btn-undo{margin-left:-2px}
 :root .hd-icons #btn-redo{margin-left:-3px}
-:root .hd-icons [data-act="open-hist"]{margin-left:-1px}
-:root .hd-icons [data-act="pdf"]{margin-left:-3px}
 :root .hd-icons .status{margin:0 8px}
 @media (max-width:600px){
   /* 1.79：iPhone でも「‹ 作品一覧」と書く（矢印だけだと、作品のはじめに戻るボタンと間違えやすいため）。作品名は残りの幅で「…」に省く */
@@ -966,7 +957,6 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 /* ダイアログの入力欄：塗りと枠をなくし、下に薄い線だけを引く */
 :root .modal .field .in{height:34px;padding:0 2px;border:0;border-bottom:1px solid var(--hair);border-radius:0;background:transparent}
 :root .modal .field .in:focus{border-bottom-color:var(--fg);outline:none;background:transparent}
-:root #search-q{background:transparent;border:0;border-bottom:1px solid var(--hair);border-radius:0;padding-left:2px}
 /* ===== 1.60 基本・人物：項目名は小さな文字で書く欄の上、書く欄には枠も塗りもない ===== */
 .kf{min-width:0}
 .kl{display:block;margin:0 0 3px;font-size:12px;font-weight:400;line-height:1.5;color:var(--muted)}
@@ -1308,12 +1298,11 @@ body.is-dragging .kx-r[data-id],body.is-dragging .kp-item{cursor:grabbing}
 .kp-photo.miss b{font-weight:400;color:var(--fg2)}
 .kp-imgadd{margin:0 0 0 auto;padding:0;border:0;background:transparent;color:var(--muted);font-size:12px;white-space:nowrap;align-self:center}
 .kp-imgadd:hover{color:var(--fg)}
-/* iPhone では画像も「＋ 画像」も出さず、PDFのアイコンも外す */
+/* iPhone では人物画像も「＋ 画像」も出さない */
 @media (pointer:coarse) and (max-width:700px){
   .kp-photo,.kp-imgadd{display:none!important}
   .kp-top.has-img{display:block}
   .kp-top.has-img .kp-s:not(.fw-fill):not(.fw-M),.kp-top.has-img .kp-s:not(.fw-fill):not(.fw-M) + .kp-s:not(.fw-fill):not(.fw-M){flex:1;width:auto}
-  :root .hd-icons [data-act="pdf"]{display:none}
 }
 /* 人物：通称の行（見出しのすぐ下に1行。項目名と中身を横に並べる） */
 .kp-alias{display:flex;align-items:baseline;gap:2px;padding:10px 0;border-bottom:1px solid var(--hair)}
@@ -1808,19 +1797,20 @@ function createWritingSettingsMenu(o){
 :root .list-top #syncMark{margin-left:0}
 #app > .page{padding-block-start:10px}
 /* 作品詳細：広い横画面では、題名・タブ・操作を同じ高さに配置。 */
-:root .topbar-in.work-top{display:grid;grid-template-columns:minmax(0,315px) 340px auto minmax(max-content,1fr);grid-template-areas:"heading tabs tools status";height:54px;min-height:54px;box-sizing:border-box;padding-block:0;gap:0 12px}
-.work-top .work-heading{grid-area:heading;display:flex;align-items:center;gap:8px;min-width:0}
+:root .topbar-in.work-top{display:grid;grid-template-columns:minmax(0,315px) 288px auto minmax(max-content,1fr);grid-template-areas:"heading tabs tools status";height:54px;min-height:54px;box-sizing:border-box;padding-block:0;gap:0 12px}
+:root .topbar .work-wrap{padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+:root .work-top .work-heading{grid-area:heading;display:flex;align-items:center;gap:16px;min-width:0}
+:root .work-top .back{padding-inline:0;flex:none}
 :root .work-top .wtitle{flex:0 1 auto;font-size:18px;font-weight:400}
 :root .work-top .meta{margin-left:0;font-size:12px;color:var(--muted)}
 :root .work-top .work-status{grid-area:status;justify-self:end;display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
 :root .work-top .work-status #syncMark{margin-left:0}
 :root .work-top .tabs-row{grid-area:tabs;position:relative;flex-wrap:nowrap;gap:6px;padding:0;min-width:0}
-:root .work-top .tabs-row::before{content:"";position:absolute;left:-7px;top:50%;transform:translateY(-50%);width:1px;height:20px;background:var(--line)}
-:root .work-top .tabs-row .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:340px;max-width:100%;min-width:0;flex:0 1 340px;gap:0}
-:root .work-top .tabs-row .tab{padding-inline:12px}
+:root .work-top .tabs-row .tabs{display:grid;grid-template-columns:minmax(0,52px) minmax(0,52px) minmax(0,66px) minmax(0,66px) minmax(0,52px);width:288px;max-width:100%;min-width:0;flex:0 1 288px;gap:0}
+:root .work-top .tabs-row .tab{padding-inline:4px}
 :root .work-top .hd-icons{grid-area:tools;justify-self:start;gap:2px}
-/* The tabs switch views; the icons apply to the whole work. */
-:root .work-top .hd-icons::before{content:"";flex:0 0 1px;height:22px;background:var(--line);margin-right:10px}
+/* Separate editing actions from the work document menu. */
+:root .work-top .toolbar-divider{flex:0 0 1px;height:20px;background:var(--line);margin-inline:4px}
 :root .work-top .hd-icons .icon-btn{margin-left:0}
 @media(pointer:coarse){
   :root .list-top .seg,:root .list-top .new-link{height:44px;min-height:44px}
@@ -1829,18 +1819,15 @@ function createWritingSettingsMenu(o){
 }
 /* Match the title-zone width convention of the manuscript editors, allowing room for the list-back label. */
 @media(min-width:1050px) and (max-width:1240px){
-  :root .topbar-in.work-top{grid-template-columns:minmax(0,18vw) 340px auto minmax(max-content,1fr)}
+  :root .topbar-in.work-top{grid-template-columns:minmax(0,24vw) 288px auto minmax(max-content,1fr)}
 }
 /* iPhone等、1行に無理に詰め込めない幅では2行。既存の操作領域は縮めない。 */
 @media(max-width:1049px){
   :root .topbar-in.work-top{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"heading tools status" "tabs tabs tabs";height:auto;min-height:0;padding-block:3px;gap:0 6px}
   :root .work-top .tabs-row{justify-content:space-between}
-  :root .work-top .tabs-row::before{display:none}
-  :root .work-top .tabs-row .tabs{flex:0 1 340px}
-  :root .work-top .tabs-row .tab{padding-inline:10px}
-  :root .work-top .work-heading{gap:4px}
+  :root .work-top .tabs-row .tabs{flex:0 1 288px}
   :root .work-top .hd-icons{gap:0}
-  :root .work-top .hd-icons::before{display:none}
+  :root .work-top .toolbar-divider{margin-inline:2px}
   :root .work-top .hd-icons .icon-btn{width:32px;height:32px}
   :root .work-top .tabs-row .tab,:root .work-top .back{min-height:32px}
 }
@@ -1859,6 +1846,11 @@ function createWritingSettingsMenu(o){
 <body>
 
 <header id="topbar" class="topbar"></header>
+<div id="workDocumentMenu" class="writing-settings-menu" role="menu" aria-label="作品" hidden>
+  <button type="button" class="wsm-item" role="menuitem" data-act="pdf"><span class="wsm-check" aria-hidden="true"></span><span class="wsm-label">PDFで書き出す</span></button>
+  <div class="wsm-separator" role="separator"></div>
+  <button type="button" class="wsm-item" role="menuitem" data-act="open-hist"><span class="wsm-check" aria-hidden="true"></span><span class="wsm-label">以前の版</span></button>
+</div>
 <div id="app"><div class="loading">読み込んでいます…</div></div>
 <div id="modal-root"></div><input id="import-file" hidden type="file" accept=".json,application/json">
 <div id="rescueNotice" hidden><span role="alert">端末に保存できません。アプリを閉じる前に退避してください。</span><button id="rescueNow" data-act="rescue" type="button">緊急退避</button></div>
@@ -2288,7 +2280,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.7';
+var VERSION = '1.98.8';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -2358,7 +2350,7 @@ var ICON = {
   check:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   chev:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>',
   /* PDF出力（1.49）：書類に下向きの矢印。ファイルにして書き出すことを表す */
-  pdf:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 12v6M9 15l3 3 3-3"/></svg>',
+  document:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>',
   gear:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
   trash:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12M7 5V3h4v2M5 5l1 10h6l1-10"/></svg>',
   up:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg>',
@@ -2369,9 +2361,7 @@ var ICON = {
   redo:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
   floppy:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
   dup:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-  search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>',
   grip:'<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="3.5" r="1.4"/><circle cx="10.5" cy="3.5" r="1.4"/><circle cx="5.5" cy="8" r="1.4"/><circle cx="10.5" cy="8" r="1.4"/><circle cx="5.5" cy="12.5" r="1.4"/><circle cx="10.5" cy="12.5" r="1.4"/></svg>',
-  hist:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',
   arrow:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   more:'<svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="14" cy="9" r="1.6"/></svg>',
   dia:'<svg class="dia" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0l6 6-6 6-6-6z" fill="var(--point-mark)"/></svg>'
@@ -2581,7 +2571,7 @@ function migBasic28(sch, w){
   } else if(r && !m){ r.label = MEMO_LABEL; m = r; }
   if(m){ m.w = 'full'; m.nl = true; }
 }
-/* 1.70：人物の「特徴・習慣」「背景・経歴」の欄を外す（書いてある中身はデータとしてだけ残す。画面・検索・PDFには出ない） */
+/* 1.70：人物の「特徴・習慣」「背景・経歴」の欄を外す（書いてある中身はデータとしてだけ残す。画面・PDFには出ない） */
 /* 1.89：人物の目的・障害を、広い画面では1行に並べる（間に縦線。年齢・性別・身分・職業の行と同じ作り）。印として pair:true を付ける */
 function migPerson31(sch){
   var l = sch && sch.person; if(!l) return;
@@ -3684,19 +3674,40 @@ function flowRows(fields, cell, lead, trail, groupLead){
 function workHeader(w){
   var tabs = [['basic','基本'],['people','人物'],['plot','筋書き'],['boxes','箱書き'],['materials','資料']];
   var st = statusInfo();
-  return '<header class="topbar"><div class="wrap gut"><div class="topbar-in has-tabs work-top"><div class="work-heading">' +
+  return '<header class="topbar"><div class="wrap gut work-wrap"><div class="topbar-in has-tabs work-top"><div class="work-heading">' +
     '<button type="button" class="back" data-act="go-list">' + ICON.back + '作品一覧</button>' +
     '<h1 class="wtitle" id="hdr-title">' + esc(w.title || '無題の作品') + '</h1>' +
     '</div><div class="tabs-row"><nav class="tabs" aria-label="作品のタブ">' +
     tabs.map(function(t){ return '<button type="button" class="tab" data-act="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') +
     '</nav></div><span class="hd-icons" role="group" aria-label="作品共通の操作">' +
-    '<button type="button" class="icon-btn" data-act="open-search" aria-label="作品内を検索" title="作品内を検索">' + ICON.search + '</button>' +
     '<button type="button" class="icon-btn" id="btn-undo" data-act="undo" aria-label="元に戻す" title="元に戻す"' + (H.undo.length ? '' : ' disabled') + '>' + ICON.undo + '</button>' +
     '<button type="button" class="icon-btn" id="btn-redo" data-act="redo" aria-label="やり直す" title="やり直す"' + (H.redo.length ? '' : ' disabled') + '>' + ICON.redo + '</button>' +
-    '<button type="button" class="icon-btn" data-act="open-hist" aria-label="以前の版" title="以前の版">' + ICON.hist + '</button>' +
-    '<button type="button" class="icon-btn" data-act="pdf" aria-label="PDFで書き出す" title="PDFで書き出す">' + ICON.pdf + '</button></span><span class="work-status"><span class="meta">' + esc(workMeta(w)) + '</span>' + syncMarkHTML(st) +
+    '<span class="toolbar-divider" aria-hidden="true"></span>' +
+    '<button type="button" class="icon-btn" id="bMan" data-act="work-menu" aria-label="作品メニュー" title="作品メニュー" aria-haspopup="menu" aria-expanded="false" aria-controls="workDocumentMenu">' + ICON.document + '</button></span><span class="work-status"><span class="meta">' + esc(workMeta(w)) + '</span>' + syncMarkHTML(st) +
     '</span></div></div></header>';
 }
+
+/* 作品メニュー：既存の共通ポップオーバーと同じ表示位置・キー操作。 */
+function closeWorkDocumentMenu(restore=false){
+  const m=document.getElementById('workDocumentMenu'),a=document.getElementById('bMan');
+  if(!m||m.hidden)return;
+  m.hidden=true;
+  if(a){a.setAttribute('aria-expanded','false');if(restore&&!ownerLocked())a.focus({preventScroll:true})}
+}
+function toggleWorkDocumentMenu(byKey){
+  const m=document.getElementById('workDocumentMenu'),a=document.getElementById('bMan');
+  if(!a||ownerLocked()||S.view!=='work')return;
+  if(!m.hidden){closeWorkDocumentMenu(true);return}
+  m.hidden=false;m.toggleAttribute('data-keyboard',byKey);
+  a.setAttribute('aria-expanded','true');placeWritingToolbarRoot(m,a);
+  if(byKey)m.querySelector('button').focus({preventScroll:true});
+}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#workDocumentMenu,#bMan'))closeWorkDocumentMenu()},true);
+document.addEventListener('keydown',e=>{
+  const m=document.getElementById('workDocumentMenu');
+  if(!m.hidden){m.setAttribute('data-keyboard','');writingToolbarMenuKey(e,m,null,{close:closeWorkDocumentMenu})}
+},true);
+window.addEventListener('resize',()=>closeWorkDocumentMenu());
 
 /* ---------- list ---------- */
 function renderList(){
@@ -4563,7 +4574,7 @@ function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
   if(m.type === 'material-image') return materialImageModalHTML(m);
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">資料</th><td>作品ごとに「＋ 資料を追加」でタイトル・本文・画像を登録。URLは自動でリンク化。画像を押すと画像名の確認・削除が可能です。画像の実体は端末に保存し、参照情報のみ同期します。</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を選んで再登録。画像ファイルは同期・バックアップ対象外</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯の「PDFで書き出す」から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からJSON形式で保存・読み込み</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">資料</th><td>作品ごとに「＋ 資料を追加」でタイトル・本文・画像を登録。URLは自動でリンク化。画像を押すと画像名の確認・削除が可能です。画像の実体は端末に保存し、参照情報のみ同期します。</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を選んで再登録。画像ファイルは同期・バックアップ対象外</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">書き出し</th><td>書類アイコンの「PDFで書き出す」から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>書類アイコンの「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からJSON形式で保存・読み込み</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4574,11 +4585,6 @@ function modalHTML(m){
       '<fieldset style="margin:0;padding:0;border:none" class="field"><legend class="fl" style="margin-bottom:8px">作品の種類</legend><div class="plist kind-list">' + kindBtns + '</div></fieldset>' +
       len + venue + (m.err ? '<p class="err-text">' + esc(m.err) + '</p>' : '') +
       '<div class="modal-actions"><button type="button" class="btn" data-act="close-modal">キャンセル</button><button type="button" class="btn primary" data-act="nw-create">作成</button></div>';
-  }
-  if(m.type === 'search'){
-    return mhead('作品内を検索') +
-      '<div class="field"><label class="sr" for="search-q">検索する言葉</label><input id="search-q" class="in" type="search" placeholder="検索する言葉を入力" autocomplete="off" value="' + esc(m.q || '') + '"></div>' +
-      '<div id="search-results">' + searchResultsHTML(m.q || '') + '</div>';
   }
   if(m.type === 'copy'){
     return mhead(esc(m.title)) + '<p>自動でコピーできなかったため、下の文章を選択してコピーしてください。</p>' +
@@ -4635,6 +4641,7 @@ window.addEventListener('storage',e=>{
  render();
 });
 function render(){
+  closeWorkDocumentMenu();
   var app=document.getElementById('app'),html='';
   paintRescue();
   if(ownerLocked()){
@@ -4938,7 +4945,7 @@ document.addEventListener('click', function(e){
       histReset(); render(); window.scrollTo(0,0);
       histSave(snapOf(id), 'open'); histMark(id); break;
     case 'open-trash': closeModal();V.showTrash().catch(V.err);break;
-    case 'open-hist': openHist(S.view === 'work' ? S.workId : null); break;
+    case 'open-hist': closeWorkDocumentMenu(); openHist(S.view === 'work' ? S.workId : null); break;
     case 'hist-pick': S.modal.sel = S.modal.sel === Number(v) ? null : Number(v); renderModal(false); break;
     case 'hist-restore': histRestore(Number(v)); break;
     case 'hist-dead': S.modal.back = S.modal.doc && S.works[S.modal.doc] ? S.modal.doc : S.modal.back; S.modal.doc = v; S.modal.sel = null; renderModal(false); break;
@@ -4956,8 +4963,7 @@ document.addEventListener('click', function(e){
       nw.id = nid; nw.title = (src.title || '無題の作品') + '（複製）'; nw.createdAt = Date.now(); delete nw.rev; delete nw.dev;
       S.works[nid] = nw;
       saveWorkSoon(nw); render(); toast('「' + nw.title + '」を作りました'); break;
-    case 'open-search': openModal({type:'search', q:S.lastQ || ''}); break;
-    case 'search-go': goSearchHit(+el.dataset.i); break;
+    case 'work-menu': toggleWorkDocumentMenu(e.detail===0); break;
     case 'new-work':
       openModal({type:'new', kind:'single', title:'', len:''}); break;
     case 'nw-kind':
@@ -5107,7 +5113,7 @@ document.addEventListener('click', function(e){
       var cg = scOnly(sceneCtx().list).filter(function(x){ return grpSegs(v).indexOf(x.seg) >= 0; });
       copyText(grpName(v) + 'のシーン', smartFull(boxesText(w, cg))); break;
     case 'pdf':
-      flushAll();
+      closeWorkDocumentMenu(); flushAll();
       var selp = {basic:true, people:true, plot:true, boxes:true};
       openModal({type:'pdf', sel:selp, busy:false, err:''}); break;
     case 'pdf-make': makePdf(); break;
@@ -5492,74 +5498,6 @@ document.addEventListener('keydown',function(e){
   else if(r.matches('.kp-item'))movePerson(r.dataset.id,dir);
   else moveScene(r.dataset.id,dir);
 });
-/* ---------- search within the work ---------- */
-var PLOT_NAMES = {a1:'第一幕・セットアップ', a1b:'第一幕・きっかけ', a1c:'第一幕・葛藤・逡巡', pp1:'プロットポイント1', a2a:'第二幕・前半・主要展開', mp:'ミッドポイント', a2b:'第二幕・後半・葛藤の深化', a2c:'第二幕・後半・内省・再認識', pp2:'プロットポイント2', a3:'第三幕・クライマックス', a3b:'第三幕・ファイナルイメージ', hook:'次の話への引き'};
-function searchEntries(w){
-  var out = [];
-  function add(where, text, go){ if(!isBlank(text)) out.push({where:where, text:String(text), go:go}); }
-  function withFocus(go, f){ var g = {}; Object.keys(go).forEach(function(k){ g[k] = go[k]; }); g.focus = f; return g; }
-  function scenes(list, prefix, go){
-    scOnly(list).forEach(function(sc, i){ (w.schema.card || []).forEach(function(f){ add(prefix + 'シーン' + (i+1) + '・' + f.label, getPath(sc, ['values', f.id]), withFocus(go, '#s-' + sc.id + '-' + f.id)); }); });
-  }
-  function plots(obj, prefix, go){
-    Object.keys(PLOT_NAMES).forEach(function(k){ if(obj.plot && k in obj.plot) add(prefix + PLOT_NAMES[k], obj.plot[k], withFocus(go, '#pl-' + k)); });
-  }
-  add('基本・タイトル', w.title, {tab:'basic', focus:'#b-title'});
-  add('基本・掲載先・応募先', w.venue, {tab:'basic', focus:'#b-venue'});
-  var bh = '';
-  (w.schema.basic || []).forEach(function(f){ if(isHead(f)){ bh = f.label + '・'; return; } add('基本・' + bh + f.label, getPath(w, ['basic', f.id]), {tab:'basic', focus:'#b-' + f.id}); });
-  sortPeople(w.people || []).forEach(function(p){
-    var nm = p.name || '名前未設定';
-    add('人物・' + nm + '・名前', p.name, {tab:'people', person:p.id, focus:'#p-name'});
-    add('人物・' + nm + '・通称', p.alias, {tab:'people', person:p.id, focus:'#p-alias'});
-    pfFor(w, p).forEach(function(f){ if(!f.link || !linkField(w.schema.basic, f.link)) add('人物・' + nm + '・' + f.label, getPath(p, ['values', f.id]), {tab:'people', person:p.id, focus:'#pv-' + f.id}); });
-    if(p.arc) (w.schema.arc || []).forEach(function(f){ add('人物・' + nm + '・アーク・' + f.label, getPath(p, ['arc', f.id]), {tab:'people', person:p.id, focus:'#a-' + p.id + '-' + f.id}); });
-  });
-  plots(w, '筋書き・', {tab:'plot'});
-  scenes(w.scenes || [], '箱書き・', {tab:'boxes'});
-  materialRefs(w).forEach(r=>{add('資料・タイトル',r.title,{tab:'materials',ref:r.id,focus:'#rt-'+r.id});add('資料・'+(r.title||'無題'),r.text,{tab:'materials',ref:r.id,focus:'#rb-'+r.id})});
-  return out;
-}
-function normText(t){ try{ return String(t).normalize('NFKC').toLowerCase(); }catch(e){ return String(t).toLowerCase(); } }
-function searchResultsHTML(q){
-  S.searchHits = [];
-  q = String(q || '').trim();
-  var w = curWork();
-  if(!q) return '<p class="sub-l">' + '基本・人物・筋書き・箱書き・資料' + 'に書いた文字を検索します。</p>';
-  if(!w) return '';
-  var nq = normText(q), hits = [];
-  searchEntries(w).forEach(function(e){ var at = normText(e.text).indexOf(nq); if(at >= 0) hits.push({e:e, at:at, len:q.length}); });
-  S.searchHits = hits;
-  if(!hits.length) return '<p class="sub-l">「' + esc(q) + '」は見つかりませんでした。</p>';
-  return '<p class="sub-l">' + hits.length + '件</p><div class="hits">' + hits.slice(0, 200).map(function(h, i){
-    var t = h.e.text, st = Math.max(0, h.at - 18), en = Math.min(t.length, h.at + h.len + 30);
-    var snip = (st > 0 ? '…' : '') + esc(t.slice(st, h.at)) + '<mark>' + esc(t.slice(h.at, h.at + h.len)) + '</mark>' + esc(t.slice(h.at + h.len, en)) + (en < t.length ? '…' : '');
-    return '<button type="button" class="hit" data-act="search-go" data-i="' + i + '"><span class="hit-w">' + esc(h.e.where) + '</span><span class="hit-t">' + snip.replace(/\n/g, ' ') + '</span></button>';
-  }).join('') + '</div>';
-}
-function goSearchHit(i){
-  var h = (S.searchHits || [])[i]; if(!h) return;
-  var g = h.e.go;
-  closeModal(); flushAll();
-  S.tab = g.tab;
-  if(g.person){ S.personId = g.person; S.pDetail = true; }
-  if(g.ref){ S.refId = g.ref; S.refCat = g.cat || ''; S.refDetail = true; }
-  if(g.tab === 'boxes') S.boxFilter = 'all';
-  render();
-  setTimeout(function(){
-    var t = document.querySelector(g.focus); if(!t) return;
-    try{ t.focus({preventScroll:true}); }catch(e){ t.focus(); }
-    t.scrollIntoView({block:'center'});
-    try{ t.setSelectionRange(h.at, h.at + h.len); }catch(e){}
-  }, 40);
-}
-document.addEventListener('input', function(e){
-  if(e.target && e.target.id === 'search-q'){
-    S.lastQ = e.target.value; if(S.modal) S.modal.q = e.target.value;
-    var r = document.getElementById('search-results'); if(r) r.innerHTML = searchResultsHTML(e.target.value);
-  }
-});
-
 /* ---------- copy as text ---------- */
 function toFull(v){ return String(v || '').replace(/[!-~]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 0xFEE0); }).replace(/ /g, '　'); }
 function smartFull(v){ return String(v || '').replace(/[ -~]+/g, function(run){ return /[A-Za-z]/.test(run) ? run : toFull(run); }); }
