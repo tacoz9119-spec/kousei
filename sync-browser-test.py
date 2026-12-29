@@ -451,7 +451,7 @@ with sync_playwright() as p:
     assert data['app']=='Kousei' and data['emergency'] is True
     rescued=next(x for x in data['works'] if x['id']=='w-item')
     assert rescued['title']=='未保存の作品' and rescued['basic']['x']=='未保存の設定' and rescued['plot']['x']=='未保存のプロット'
-    assert rescued['people'][0]['img']=={'id':'image-fixture','name':'写真'} and '画像実体' in dialogs[-1]
+    assert rescued['people'][0]['img']=={'id':'image-fixture','name':'写真'} and '画像ファイル（参照情報のみ保持）' in dialogs[-1]
     assert ev('T.state()')==old and ev('T.rawState()')==durable and ev('T.calls()')==calls
     assert ev('T.status().text')=='端末に保存できません' and not errors,errors
     c.close()
