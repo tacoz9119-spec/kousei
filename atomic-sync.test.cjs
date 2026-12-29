@@ -65,14 +65,14 @@ function receiveFixture(){
  let timer=0;const Store={user,mode:'db',ready:false,authKnown:true,generation:1,project:'fixture',base:'users/fixture/planner',auth:null,unsub:null,
   db:{collection:()=>({onSnapshot:(cb,err)=>{listeners.push({cb,err});return ()=>{}}})}};
  const storage=new Map();let now=1800000000000;
- const context=vm.createContext({Store,M,S,ownerConflict:()=>false,console,Promise,Date:{now:()=>++now},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},localError:false,editPending:false,savingCount:0,syncWait:false,
+ const context=vm.createContext({document:{activeElement:null,visibilityState:'visible'},Store,M,S,ownerConflict:()=>false,console,Promise,Date:{now:()=>++now},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},localError:false,editPending:false,savingCount:0,syncWait:false,
   V:{busy:false,lock:fn=>fn()},BAK:{runLocked:{busy:false}},offline:()=>false,isOffline:()=>false,sleep:()=>Promise.resolve(),RETRY_DELAY:20000,
   supportedWork:w=>!!w&&w.kind==='single',paintStatus(){},renderKeep(){},vaultFlush:async()=>{},ensureLocal:async()=>true,
   AS:{valid:s=>{if(!s.valid())throw Error('invalid session')},read:async(s,id)=>{calls.push(id);if(bad.has(id))throw Error('receive failed');return id==='w-absent'?null:{id}}},
   applyWork:async(id,r)=>{if(r){works[id]={kind:'single'};M.works[id]={base:1}}else{delete works[id];delete M.works[id]}},
   setTimeout:fn=>{timers.set(++timer,fn);return timer},clearTimeout:id=>timers.delete(id),queue:()=>{},PUSH_DELAY:5400,wm:id=>M.works[id]
  });
- vm.runInContext(between('var timers = {}, jobs = {}, inflight = 0, lastError = null;','function flushAll()')+between('function cloudSession(){','function checkSession')+
+ vm.runInContext(between('var timers = {}, jobs = {}, inflight = 0, lastError = null;','function flushAll()')+between('function cloudSession(){','function wire(v)')+
  between('async function syncRemote(','/* 通信が戻ったら、')+between('function statusInfo(){','function syncMarkHTML(')+'queue=function(){};subscribe();',context);
  const run=code=>vm.runInContext(code,context),status=()=>run('statusInfo().text'),snap=(ids,changes=ids,meta={})=>{
   const d=id=>({id,data:()=>({kind:id==='w-legacy'?'serial':'single'})});
