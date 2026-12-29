@@ -1799,6 +1799,21 @@ function createWritingSettingsMenu(o){
 /* Hover is distinct from the current/expanded state. */
 :root :is(#bSet,#bDocs,#bMore,#bMan,#bDoc,#bLook,button[data-act="open-settings"])[aria-expanded="true"],
 :root :is(.writing-settings-menu .wsm-item,#topMenu .mrow,#subMenu .mrow,#menus .menu.toolbar-menu .mi):is([aria-expanded="true"],.open){background:var(--wu-selected)}
+
+/* Series UI polish: shared rhythms for lists, panel headings and UI entry forms. */
+:root{
+  --wu-panel-gap:8px;
+  --wu-list-gap:6px;
+  --wu-list-heading-height:43px;
+  --wu-list-heading-bottom:9px;
+  --wu-search-height:34px;
+  --wu-list-row-desktop:36px;
+  --wu-list-row-pad-block:6px;
+  --wu-list-row-pad-inline:12px;
+  --wu-entry-gap:4px;
+  --wu-entry-padding:8px 10px 6px;
+  --wu-entry-height:30px;
+}
 </style>
 <style id="app-toolbar-style">
 /* 作品一覧：絞り込み・新規・全体操作を1本の55pxバーにまとめる。 */
@@ -1870,6 +1885,17 @@ function createWritingSettingsMenu(o){
 :root :is(#topbar,.wl,.kp-list,.kp-nav,.pn-h,.ks-h,.kl,.material-open,.material-actions,.modal,.ctx,.empty,.kp-rel){font-family:var(--wu-ui-font);font-feature-settings:"palt"}
 :root :is(.kp,.materials) .pn-h .kp-add{color:var(--wu-action)}
 :root :is(.kp,.materials) .pn-h .kp-add:hover{color:var(--wu-action)}
+
+/* List headers and rows. Keep the iPhone/iPad touch row geometry. */
+:root .pn-h{height:var(--wu-list-heading-height);align-items:baseline;gap:var(--wu-panel-gap);padding-top:12px;padding-bottom:var(--wu-list-heading-bottom)}
+:root :is(.wl,.kp-list){padding-top:var(--wu-panel-gap)}
+:root .materials>.pn-h{margin-bottom:var(--wu-panel-gap)}
+:root .material-row.material-editor{border-bottom:0}
+:root .material-row.material-editor:has(+.material-row){border-bottom:1px solid var(--wu-hair)}
+@media(pointer:fine) and (min-width:701px){
+  :root .wl-row,:root .wl-open,:root .kp-list .kp-item,:root .material-row:not(.material-editor){min-height:var(--wu-list-row-desktop)}
+  :root .wl-open,:root .kp-list .kp-item,:root .material-row:not(.material-editor){padding-block:var(--wu-list-row-pad-block);padding-inline:var(--wu-list-row-pad-inline)}
+}
 </style>
 </head>
 <body>
@@ -2309,7 +2335,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.14';
+var VERSION = '1.98.15';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
