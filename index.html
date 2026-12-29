@@ -542,8 +542,6 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .topbar-in.list-top{min-height:54px;box-sizing:border-box}
 /* タブは高さ30px（文字と下線を近づける）にし、下線と区切りの線のあいだを4pxあける */
 .tabs-row .tabs{flex:1 0 auto}
-.tab-tools{margin-left:auto;display:flex;align-items:center;gap:10px}
-.tab-info{flex:none;font-size:12px;color:var(--fg2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .tab-btn{min-height:28px;padding:0 10px 2px;font-size:12px}
 .tab-btn svg{width:13px;height:13px}
 .grp-h .grp-copy{margin:-8px -8px -8px auto;width:30px;height:30px;color:inherit}
@@ -762,18 +760,6 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .topbar-in.has-tabs{flex-wrap:nowrap}
 :root .has-tabs .wtitle{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root .has-tabs .back,:root .has-tabs .meta{flex:none;white-space:nowrap}
-/* 資料・箱書きの件数（1.52）：幅700px以下（iPhone）は、タブの行に入りきらず帯が高くなるため、帯からは出さず、画面の中身のいちばん上に右寄せで置く。
-   帯の高さは、基本・資料・箱書きのどれでも同じになる。iPad と Mac は今までどおりタブの行の右端 */
-.tab-tools-page{display:none}
-@media (max-width:700px){
-  :root .tabs-row .tab-tools{display:none}
-  :root .tab-tools-page{display:flex;justify-content:flex-end;align-items:center;min-height:32px;margin:-8px 0 8px}
-  :root .tab-tools-page .tab-tools{margin-left:0}
-  /* 1.68：箱書きは、コピーのボタンだけをタブの行の右端に置く（全体の場面数は各幕の見出しにあるので出さない）。最初の線の位置をほかの画面とそろえる */
-  :root .tab-tools-page.tt-boxes{display:none}
-  :root .tabs-row .tab-tools.tt-boxes{display:flex}
-  :root .tabs-row .tt-boxes .tab-info{display:none}
-}
 /* ===== ボタンをなくす（1.53） =====
    押すものは枠も塗りもない文字にする（Tebikae の設定メニューと同じ考え）。押せる範囲は32pxのまま。
    ・操作の文字：墨色14px。ダイアログの決める操作は太字、削除などは赤の太字、「キャンセル」「閉じる」は薄い色
@@ -872,7 +858,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .link-btn,:root .linkish{font-size:12px}
 /* 文字：項目名・補足・説明文（12px） */
 :root .sub-l,:root .backup p,:root .modal p,:root .empty p,:root .chips .none,
-:root .fl,:root .meta,:root .status,:root .tab-info,:root .foot,:root .side-note,:root .cnt,:root .ch-sum,:root .tag,:root .wl-cols,
+:root .fl,:root .meta,:root .status,:root .foot,:root .side-note,:root .cnt,:root .ch-sum,:root .tag,:root .wl-cols,
 :root .kind-grid small,:root .side-top span,:root .side .side-top span,:root .pcol-hd span,:root .psub span,:root .grp-h span,:root .grp-h h2 small,:root .check small,:root .ep-head span{font-size:12px}
 /* アイコン：文字のボタンのアイコンは文字と同じ14px。元に戻す・やり直すは見た目の大きさをほかのアイコンにそろえる。メニューの削除は16px */
 :root .btn svg,:root .bcard-top .btn svg,:root .tab-btn svg{width:14px;height:14px}
@@ -1824,31 +1810,33 @@ function createWritingSettingsMenu(o){
 :root .work-top .wtitle{flex:0 1 auto}
 :root .work-top .meta{margin-left:0}
 :root .work-top .tabs-row{grid-area:tabs;flex-wrap:nowrap;gap:6px;padding:0;min-width:0}
-:root .work-top .tabs-row .tabs{flex:1 1 auto;min-width:0;gap:0}
+:root .work-top .tabs-row .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:340px;max-width:100%;min-width:0;flex:0 1 340px;gap:0}
 :root .work-top .tabs-row .tab{padding-inline:12px}
-:root .work-top .tab-tools{gap:4px}
 :root .work-top .hd-icons{grid-area:tools;justify-self:end;gap:2px}
+/* The tabs switch views; the icons apply to the whole work. */
+:root .work-top .hd-icons::before{content:"";flex:0 0 1px;height:22px;background:var(--line);margin-right:10px}
 :root .work-top .hd-icons .icon-btn{margin-left:0}
 @media(pointer:coarse){
   :root .list-top .seg,:root .list-top .new-link{height:44px;min-height:44px}
-  :root .work-top .hd-icons .icon-btn,:root .work-top .tab-tools .icon-btn{width:44px;height:44px}
+  :root .work-top .hd-icons .icon-btn{width:44px;height:44px}
   :root .work-top .back,:root .work-top .tabs-row .tab{min-height:44px}
 }
 /* iPhone等、1行に無理に詰め込めない幅では2行。既存の操作領域は縮めない。 */
 @media(max-width:1049px){
   :root .topbar-in.work-top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heading tools" "tabs tabs";height:auto;min-height:0;padding-block:3px;gap:0 6px}
   :root .work-top .tabs-row{justify-content:space-between}
-  :root .work-top .tabs-row .tabs{flex:0 1 auto}
+  :root .work-top .tabs-row .tabs{flex:0 1 340px}
   :root .work-top .tabs-row .tab{padding-inline:10px}
   :root .work-top .work-heading{gap:4px}
   :root .work-top .hd-icons{gap:0}
-  :root .work-top .hd-icons .icon-btn,:root .work-top .tab-tools .icon-btn{width:32px;height:32px}
+  :root .work-top .hd-icons::before{display:none}
+  :root .work-top .hd-icons .icon-btn{width:32px;height:32px}
   :root .work-top .tabs-row .tab,:root .work-top .back{min-height:32px}
 }
 @media(max-width:480px){
   :root .list-top .seg{--seg-pad:8px}
   :root .topbar-in.list-top{gap:5px}
-  :root .work-top .tabs-row .tab{padding-inline:8px}
+  :root .work-top .tabs-row .tab{padding-inline:4px}
 }
 
 </style>
@@ -2285,7 +2273,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.5';
+var VERSION = '1.98.6';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3687,22 +3675,13 @@ function workHeader(w){
     '<span class="meta">（' + esc(workMeta(w)) + '）</span>' +
     '</div><div class="tabs-row"><nav class="tabs" aria-label="作品のタブ">' +
     tabs.map(function(t){ return '<button type="button" class="tab" data-act="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') +
-    '</nav>' + boxInfo(w) + '</div><span class="hd-icons">' +
+    '</nav></div><span class="hd-icons" role="group" aria-label="作品共通の操作">' +
     '<button type="button" class="icon-btn" data-act="open-search" aria-label="作品内を検索" title="作品内を検索">' + ICON.search + '</button>' +
     '<button type="button" class="icon-btn" id="btn-undo" data-act="undo" aria-label="元に戻す" title="元に戻す"' + (H.undo.length ? '' : ' disabled') + '>' + ICON.undo + '</button>' +
     '<button type="button" class="icon-btn" id="btn-redo" data-act="redo" aria-label="やり直す" title="やり直す"' + (H.redo.length ? '' : ' disabled') + '>' + ICON.redo + '</button>' +
     '<button type="button" class="icon-btn" data-act="open-hist" aria-label="以前の版" title="以前の版">' + ICON.hist + '</button>' +
     '<button type="button" class="icon-btn" data-act="pdf" aria-label="PDFで書き出す" title="PDFで書き出す">' + ICON.pdf + '</button>' + syncMarkHTML(st) +
     '</span></div></div></header>';
-}
-
-/* 箱書きを表示している間だけ、タブの行の右にシーンの件数と合計を出す */
-function boxInfo(w){
-  if(S.tab !== 'boxes')return '';
-  var ctx=sceneCtx();
-  var scs = scOnly(ctx.list);
-  return '<div class="tab-tools tt-boxes"><span class="tab-info">' + scs.length + '場面</span>' +
-    (scs.length ? '<button type="button" class="icon-btn copy-all" data-act="copy-boxes" aria-label="全シーンをコピー" title="全シーンをコピー">' + ICON.dup + '</button>' : '') + '</div>';
 }
 
 /* ---------- list ---------- */
@@ -4661,9 +4640,7 @@ function render(){
     else if(S.tab === 'plot') html += '<main class="page gut"><div class="wrap kd-w">' + plotBlock('W', w, w.length, false) + '</div></main>';
     else if(S.tab === 'boxes') html += '<main class="page gut"><div class="wrap kd-w">' + boxesBlock(w, sceneCtx()) + '</div></main>';
     else if(S.tab === 'materials') html += renderMaterials(w);
-    /* 件数とコピーのボタン（1.52）：画面の中身のいちばん上にも置き、帯のタブの行に入りきらない幅では、こちらだけを出す */
-    var ti = boxInfo(w);
-    if(ti) html = html.replace(/(<main class="page gut"><div class="wrap[^"]*">)/, '$1<div class="tab-tools-page' + (ti.indexOf('tt-boxes') >= 0 ? ' tt-boxes' : '') + '">' + ti + '</div>');
+
   }
   /* 上部のメニューの枠は作り直さず、中身だけを入れ替える（iPadOS 26 のホーム画面のアプリでは、
      上端の無地の帯が一度でも消えると、画面の上端がぼかされるため） */
@@ -5112,7 +5089,6 @@ document.addEventListener('click', function(e){
       var csc = sceneCtx().list.filter(function(x){ return x.id === id; });
       if(csc.length) copyText('シーン', smartFull(boxesText(w, csc)));
       break;
-    case 'copy-boxes': copyText('箱書き', smartFull(boxesText(w, scOnly(sceneCtx().list)))); break;
     case 'copy-grp':
       var cg = scOnly(sceneCtx().list).filter(function(x){ return grpSegs(v).indexOf(x.seg) >= 0; });
       copyText(grpName(v) + 'のシーン', smartFull(boxesText(w, cg))); break;
