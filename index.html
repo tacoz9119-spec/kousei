@@ -25,7 +25,7 @@ try{ (function(){ var t=localStorage.getItem('kousei-theme'); if(t==='light'||t=
 <style>
 /* Layout: sticky work header + tab strip, content in a centered 1440px column; plot uses a 1:2:1 grid that mirrors screen time. */
 :root{
-  --bg:#F5F6F6; --surface:#FCFCFB; --surface2:#F5F6F6; --sunken:#ECEEEE; --bar:#F5F6F6;
+  --bg:#F5F6F6; --surface:#FCFCFB; --surface2:#F5F6F6; --sunken:#ECEEEE; --bar:var(--wu-toolbar);
   --fg:#1D2224; --fg2:#3A4244; --muted:#5C6668; --line:#CDD2D3; --line2:#C3C8C9;
   --accent:#1D2224; --accent-strong:#1D2224; --accent-weak:#E6E9E9; --on-accent:#FCFCFB; --mark:#2D5B8C;
   --act1:#C9D8EA; --act1-fg:#1E4166; --act2:#2D5B8C; --act2-fg:#FFFFFF; --act3:#8FADCF; --act3-fg:#14304F; --mk1:#93B1D4; --mk2:#2D5B8C; --mk3:#5D80AA;
@@ -35,7 +35,7 @@ try{ (function(){ var t=localStorage.getItem('kousei-theme'); if(t==='light'||t=
   --f-title:'Noto Serif JP','Hiragino Mincho ProN','Yu Mincho',serif;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#131718; --surface:#1E2325; --surface2:#181D1E; --sunken:#262C2E; --bar:#131718;
+  --bg:#131718; --surface:#1E2325; --surface2:#181D1E; --sunken:#262C2E; --bar:var(--wu-toolbar);
   --fg:#E7E4DD; --fg2:#C9CCC8; --muted:#98A2A4; --line:#343C3E; --line2:#3E4749;
   --accent:#E7E4DD; --accent-strong:#E7E4DD; --accent-weak:#2A3133; --on-accent:#131718; --mark:#8DB4E2;
   --act1:#2A3B52; --act1-fg:#D3E2F4; --act2:#8DB4E2; --act2-fg:#0E1724; --act3:#4B6A90; --act3-fg:#EAF1FA; --mk1:#4F6F98; --mk2:#8DB4E2; --mk3:#6F92BD;
@@ -43,7 +43,7 @@ try{ (function(){ var t=localStorage.getItem('kousei-theme'); if(t==='light'||t=
   --input-bg:#181D1E; --short:#EDC06A; --danger:#F2B8B5; --danger-weak:#3A1F1E; --overlay:rgba(0,0,0,.6); --shadow:rgba(0,0,0,.5);
   color-scheme:dark; } }
 :root[data-theme="dark"]{
-  --bg:#131718; --surface:#1E2325; --surface2:#181D1E; --sunken:#262C2E; --bar:#131718;
+  --bg:#131718; --surface:#1E2325; --surface2:#181D1E; --sunken:#262C2E; --bar:var(--wu-toolbar);
   --fg:#E7E4DD; --fg2:#C9CCC8; --muted:#98A2A4; --line:#343C3E; --line2:#3E4749;
   --accent:#E7E4DD; --accent-strong:#E7E4DD; --accent-weak:#2A3133; --on-accent:#131718; --mark:#8DB4E2;
   --act1:#2A3B52; --act1-fg:#D3E2F4; --act2:#8DB4E2; --act2-fg:#0E1724; --act3:#4B6A90; --act3-fg:#EAF1FA; --mk1:#4F6F98; --mk2:#8DB4E2; --mk3:#6F92BD;
@@ -567,7 +567,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .ref-tawrap.has-link .ref-view{display:block}
 .ref-tawrap.has-link .ref-ta:not(:focus){color:transparent}
 .ref-tawrap.has-link .ref-ta:focus + .ref-view{display:none}
-.ref-view a{pointer-events:auto;color:var(--mk2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.ref-view a{pointer-events:auto;color:var(--wu-link);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .material-row{box-sizing:border-box;min-height:40px;padding:8px 12px;border-radius:5px}
 .material-row:not(.material-editor):hover{background:var(--hov)}
 .material-row.material-editor{border-bottom:1px solid var(--hair);border-radius:0}
@@ -907,9 +907,9 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 /* ===== 1.59 見た目の見直し（クール・シンプル・フラット）：Tebikae の部品と色にそろえる =====
    枠と塗りをやめ、見出しの下の濃い線と行の間の薄い線だけで区切る。選んでいるものは太字にせず、地の色（--sel）で示す。
    マウスを重ねた行は、選んでいる行より薄い地の色（--hov） */
-:root{--sel:#E6E9E9;--hov:#F0F1F1;--hair:#E6E9E9}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--sel:#2C3335;--hov:#262C2E;--hair:#2C3335}}
-:root[data-theme="dark"]{--sel:#2C3335;--hov:#262C2E;--hair:#2C3335}
+:root{--sel:var(--wu-selected);--hov:var(--wu-hover);--hair:#E6E9E9}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--sel:var(--wu-selected);--hov:var(--wu-hover);--hair:#2C3335}}
+:root[data-theme="dark"]{--sel:var(--wu-selected);--hov:var(--wu-hover);--hair:#2C3335}
 :root .tab[aria-current="page"],:root .seg button[aria-pressed="true"],:root .people-a .seg button[aria-pressed="true"],:root .people-a .f-role .seg button[aria-pressed="true"]{font-weight:400}
 /* 列の頭（Tebikae と同じ）：太字の見出しと右端の件数、その下に濃い線 */
 .pn-h{display:flex;align-items:flex-end;gap:10px;height:43px;box-sizing:border-box;margin:0;padding:0 2px 9px;border-bottom:1px solid var(--fg)}
@@ -1783,6 +1783,22 @@ function createWritingSettingsMenu(o){
 :root .wu-owner-gate #syncOwnerFreshStatus:empty{display:none}
 /* Never override visibility controlled by the protection flow. */
 :root .wu-owner-gate[hidden],:root .wu-owner-gate [hidden]{display:none!important}
+
+/* Series UI polish: semantic palette and system typography; never editor geometry. */
+:root,:root.ap-light{
+  --wu-ui-font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  --wu-font:var(--wu-ui-font);
+  --wu-hover:#F0F1F1;--wu-selected:#E6E9E9;--wu-link:#1D4FB8;--wu-toolbar:#F5F6F6;--wu-action:#B23F27;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]):not(.ap-light){
+  --wu-hover:#262C2E;--wu-selected:#2C3335;--wu-link:#8DB6FF;--wu-toolbar:#181D1E;--wu-action:#E5835F;
+}}
+:root[data-theme="dark"]:not(.ap-light),:root.ap-dark{
+  --wu-hover:#262C2E;--wu-selected:#2C3335;--wu-link:#8DB6FF;--wu-toolbar:#181D1E;--wu-action:#E5835F;
+}
+/* Hover is distinct from the current/expanded state. */
+:root :is(#bSet,#bDocs,#bMore,#bMan,#bDoc,#bLook,button[data-act="open-settings"])[aria-expanded="true"],
+:root :is(.writing-settings-menu .wsm-item,#topMenu .mrow,#subMenu .mrow,#menus .menu.toolbar-menu .mi):is([aria-expanded="true"],.open){background:var(--wu-selected)}
 </style>
 <style id="app-toolbar-style">
 /* 作品一覧：絞り込み・新規・全体操作を1本の55pxバーにまとめる。 */
@@ -1848,6 +1864,12 @@ function createWritingSettingsMenu(o){
 /* 上部ツールバーのUI書体を他の執筆アプリと統一。本文・PDF・入力サイズは変更しない。 */
 :root{--f-toolbar:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif}
 #topbar,#topbar button,#topbar .wtitle{font-family:var(--f-toolbar)}
+</style>
+<style id="app-visual-style">
+/* UI typography only. The work's editable text retains its existing font and metrics. */
+:root :is(#topbar,.wl,.kp-list,.kp-nav,.pn-h,.ks-h,.kl,.material-open,.material-actions,.modal,.ctx,.empty,.kp-rel){font-family:var(--wu-ui-font);font-feature-settings:"palt"}
+:root :is(.kp,.materials) .pn-h .kp-add{color:var(--wu-action)}
+:root :is(.kp,.materials) .pn-h .kp-add:hover{color:var(--wu-action)}
 </style>
 </head>
 <body>
@@ -2287,7 +2309,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.13';
+var VERSION = '1.98.14';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
