@@ -1,0 +1,27 @@
+name: Kousei stable tabs focused check
+on:
+  push:
+    branches: [codex/kousei-stable-tabs-20261229]
+permissions:
+  contents: read
+jobs:
+  tabs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/kousei
+          ref: 15ea1741ec8c9949c2da4ca3ce9153f409a23a57
+          path: kousei
+          persist-credentials: false
+      - name: Verify stationary tabs and retained scene operations
+        run: |
+          google-chrome --version
+          python3 -m venv .testvenv
+          .testvenv/bin/pip -q install playwright==1.66.1
+          .testvenv/bin/python review/review-tabs.py
