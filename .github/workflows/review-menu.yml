@@ -1,0 +1,27 @@
+name: Kousei PDF candidate and prior release comparison
+on:
+  push:
+    branches: [codex/kousei-pdf-compare-20261229]
+permissions:
+  contents: read
+jobs:
+  toolbar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/kousei
+          ref: e5eff8d78aec1bb7b1861bca170d55e4088f4d42
+          fetch-depth: 4
+          path: kousei
+          persist-credentials: false
+      - name: Verify iPhone and compare PDF generation only if needed
+        run: |
+          python3 -m venv .testvenv
+          .testvenv/bin/pip -q install playwright==1.66.1
+          .testvenv/bin/python review/review-menu.py
