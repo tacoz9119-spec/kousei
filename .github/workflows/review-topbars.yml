@@ -1,0 +1,33 @@
+name: Compact toolbar focused Chrome check
+on:
+  push:
+    branches: [codex/compact-topbars-20261229]
+permissions:
+  contents: read
+jobs:
+  toolbar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/Tebikae
+          ref: 7d327bce0013abbb63c7b8c68afcc0f1b419a27d
+          path: Tebikae
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/kousei
+          ref: 5e26177e82e0ebd8d208da4836dceffd17141e31
+          path: kousei
+          persist-credentials: false
+      - name: Check actual header layout and controls using installed Chrome
+        run: |
+          google-chrome --version
+          python3 -m venv .testvenv
+          .testvenv/bin/pip -q install playwright==1.66.1
+          .testvenv/bin/python review/review-topbars.py
