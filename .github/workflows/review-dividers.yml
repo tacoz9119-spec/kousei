@@ -1,0 +1,26 @@
+name: Kousei divider and icon verification
+on:
+  push:
+    branches: [codex/kousei-dividers-offset-20261229]
+permissions:
+  contents: read
+jobs:
+  toolbar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/kousei
+          ref: cad80717ce4b7213320a37fac3182578eff850c3
+          path: kousei
+          persist-credentials: false
+      - name: Check divider and icon geometry
+        run: |
+          python3 -m venv .testvenv
+          .testvenv/bin/pip -q install playwright==1.66.1
+          .testvenv/bin/python review/review-dividers.py
