@@ -1,0 +1,27 @@
+name: Kousei work menu focused check
+on:
+  push:
+    branches: [codex/kousei-work-menu-20261229]
+permissions:
+  contents: read
+jobs:
+  toolbar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/kousei
+          ref: 63bd82053e7eb7663d813ca49ca2828662845ce6
+          path: kousei
+          persist-credentials: false
+      - name: Verify toolbar and document menu
+        run: |
+          google-chrome --version
+          python3 -m venv .testvenv
+          .testvenv/bin/pip -q install playwright==1.66.1
+          .testvenv/bin/python review/review-menu.py
