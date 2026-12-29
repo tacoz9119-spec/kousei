@@ -1,0 +1,26 @@
+name: Kousei header refinement
+on:
+  push:
+    branches: [codex/kousei-header-refine-20261229]
+permissions:
+  contents: read
+jobs:
+  toolbar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/kousei
+          ref: 4ff4545cc2d937072652b8fed0ca57ab5061c203
+          path: kousei
+          persist-credentials: false
+      - name: Check both header layouts and navigation
+        run: |
+          python3 -m venv .testvenv
+          .testvenv/bin/pip -q install playwright==1.66.1
+          .testvenv/bin/python review/review-header.py
