@@ -1800,19 +1800,25 @@ function createWritingSettingsMenu(o){
 /* 作品一覧：絞り込み・新規・全体操作を1本の55pxバーにまとめる。 */
 :root .topbar-in.list-top{height:54px;min-height:54px;box-sizing:border-box;flex-wrap:nowrap;padding-block:0;gap:8px}
 :root .list-top .spacer{display:block;min-width:0}
-:root .list-top .seg{flex:none}
+:root .list-top .seg{display:grid;grid-template-columns:repeat(3,64px);flex:none}
+:root .list-top .seg button{padding-inline:4px}
+:root .list-top .seg button[aria-pressed="true"],:root .work-top .tabs-row .tab[aria-current="page"]{font-weight:700}
+:root .list-top .toolbar-divider{flex:0 0 1px;height:20px;background:var(--line)}
 :root .list-top .new-link{margin-left:0;flex:none}
 :root .list-top #syncMark{margin-left:0}
 #app > .page{padding-block-start:10px}
 /* 作品詳細：広い横画面では、題名・タブ・操作を同じ高さに配置。 */
-:root .topbar-in.work-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"heading tabs tools";height:54px;min-height:54px;box-sizing:border-box;padding-block:0;gap:0 12px}
+:root .topbar-in.work-top{display:grid;grid-template-columns:minmax(0,315px) 340px auto minmax(max-content,1fr);grid-template-areas:"heading tabs tools status";height:54px;min-height:54px;box-sizing:border-box;padding-block:0;gap:0 12px}
 .work-top .work-heading{grid-area:heading;display:flex;align-items:center;gap:8px;min-width:0}
-:root .work-top .wtitle{flex:0 1 auto}
-:root .work-top .meta{margin-left:0}
-:root .work-top .tabs-row{grid-area:tabs;flex-wrap:nowrap;gap:6px;padding:0;min-width:0}
+:root .work-top .wtitle{flex:0 1 auto;font-size:18px;font-weight:400}
+:root .work-top .meta{margin-left:0;font-size:12px;color:var(--muted)}
+:root .work-top .work-status{grid-area:status;justify-self:end;display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+:root .work-top .work-status #syncMark{margin-left:0}
+:root .work-top .tabs-row{grid-area:tabs;position:relative;flex-wrap:nowrap;gap:6px;padding:0;min-width:0}
+:root .work-top .tabs-row::before{content:"";position:absolute;left:-7px;top:50%;transform:translateY(-50%);width:1px;height:20px;background:var(--line)}
 :root .work-top .tabs-row .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:340px;max-width:100%;min-width:0;flex:0 1 340px;gap:0}
 :root .work-top .tabs-row .tab{padding-inline:12px}
-:root .work-top .hd-icons{grid-area:tools;justify-self:end;gap:2px}
+:root .work-top .hd-icons{grid-area:tools;justify-self:start;gap:2px}
 /* The tabs switch views; the icons apply to the whole work. */
 :root .work-top .hd-icons::before{content:"";flex:0 0 1px;height:22px;background:var(--line);margin-right:10px}
 :root .work-top .hd-icons .icon-btn{margin-left:0}
@@ -1821,10 +1827,15 @@ function createWritingSettingsMenu(o){
   :root .work-top .hd-icons .icon-btn{width:44px;height:44px}
   :root .work-top .back,:root .work-top .tabs-row .tab{min-height:44px}
 }
+/* Match the title-zone width convention of the manuscript editors, allowing room for the list-back label. */
+@media(min-width:1050px) and (max-width:1240px){
+  :root .topbar-in.work-top{grid-template-columns:minmax(0,18vw) 340px auto minmax(max-content,1fr)}
+}
 /* iPhone等、1行に無理に詰め込めない幅では2行。既存の操作領域は縮めない。 */
 @media(max-width:1049px){
-  :root .topbar-in.work-top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heading tools" "tabs tabs";height:auto;min-height:0;padding-block:3px;gap:0 6px}
+  :root .topbar-in.work-top{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"heading tools status" "tabs tabs tabs";height:auto;min-height:0;padding-block:3px;gap:0 6px}
   :root .work-top .tabs-row{justify-content:space-between}
+  :root .work-top .tabs-row::before{display:none}
   :root .work-top .tabs-row .tabs{flex:0 1 340px}
   :root .work-top .tabs-row .tab{padding-inline:10px}
   :root .work-top .work-heading{gap:4px}
@@ -1834,7 +1845,7 @@ function createWritingSettingsMenu(o){
   :root .work-top .tabs-row .tab,:root .work-top .back{min-height:32px}
 }
 @media(max-width:480px){
-  :root .list-top .seg{--seg-pad:8px}
+  :root .list-top .seg{grid-template-columns:repeat(3,52px)}
   :root .topbar-in.list-top{gap:5px}
   :root .work-top .tabs-row .tab{padding-inline:4px}
 }
@@ -3672,7 +3683,6 @@ function workHeader(w){
   return '<header class="topbar"><div class="wrap gut"><div class="topbar-in has-tabs work-top"><div class="work-heading">' +
     '<button type="button" class="back" data-act="go-list">' + ICON.back + '作品一覧</button>' +
     '<h1 class="wtitle" id="hdr-title">' + esc(w.title || '無題の作品') + '</h1>' +
-    '<span class="meta">（' + esc(workMeta(w)) + '）</span>' +
     '</div><div class="tabs-row"><nav class="tabs" aria-label="作品のタブ">' +
     tabs.map(function(t){ return '<button type="button" class="tab" data-act="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') +
     '</nav></div><span class="hd-icons" role="group" aria-label="作品共通の操作">' +
@@ -3680,7 +3690,7 @@ function workHeader(w){
     '<button type="button" class="icon-btn" id="btn-undo" data-act="undo" aria-label="元に戻す" title="元に戻す"' + (H.undo.length ? '' : ' disabled') + '>' + ICON.undo + '</button>' +
     '<button type="button" class="icon-btn" id="btn-redo" data-act="redo" aria-label="やり直す" title="やり直す"' + (H.redo.length ? '' : ' disabled') + '>' + ICON.redo + '</button>' +
     '<button type="button" class="icon-btn" data-act="open-hist" aria-label="以前の版" title="以前の版">' + ICON.hist + '</button>' +
-    '<button type="button" class="icon-btn" data-act="pdf" aria-label="PDFで書き出す" title="PDFで書き出す">' + ICON.pdf + '</button>' + syncMarkHTML(st) +
+    '<button type="button" class="icon-btn" data-act="pdf" aria-label="PDFで書き出す" title="PDFで書き出す">' + ICON.pdf + '</button></span><span class="work-status"><span class="meta">' + esc(workMeta(w)) + '</span>' + syncMarkHTML(st) +
     '</span></div></div></header>';
 }
 
@@ -3715,7 +3725,7 @@ function renderList(){
   return '<header class="topbar"><div class="wrap list-w gut"><div class="topbar-in list-top">' +
     '<div class="seg" role="group" aria-label="作品の種類で絞り込む">' +
     filters.map(function(f){ return '<button type="button" data-act="list-filter" data-v="' + f[0] + '" aria-pressed="' + (S.listFilter === f[0] ? 'true' : 'false') + '">' + f[1] + '</button>'; }).join('') +
-    '</div><span class="spacer"></span><button type="button" class="new-link" data-act="new-work">' + ICON.plus + '新規</button>' +
+    '</div><span class="toolbar-divider" aria-hidden="true"></span><button type="button" class="new-link" data-act="new-work">' + ICON.plus + '新規</button><span class="spacer"></span>' +
     '<button type="button" class="icon-btn" data-act="open-settings" aria-label="設定" title="設定" aria-haspopup="menu" aria-expanded="false">' + ICON.gear + '</button>' + syncMarkHTML(st) +
     '</div></div></header>' +
     '<main class="page gut"><div class="wrap list-w"><h1 class="sr">作品一覧</h1>' +
@@ -4898,7 +4908,7 @@ document.addEventListener('change', function(e){
     el.value = wl;
     if(wl === w.length) return;
     checkpoint(); w.length = wl; saveWorkSoon(w);
-    var mt = document.querySelector('.topbar .meta'); if(mt) mt.textContent = '（' + workMeta(w) + '）';
+    var mt = document.querySelector('.topbar .meta'); if(mt) mt.textContent = workMeta(w);
   } else if(a === 'scene-min'){
     var cm = sceneCtx(), scm = cm.list.find(function(x){ return x.id === el.dataset.id; }); if(!scm) return;
     var nm = toLen1(el.value, w); scm.min = nm == null ? '' : fmt1(nm); el.value = scm.min; cm.save(); renderKeep();
