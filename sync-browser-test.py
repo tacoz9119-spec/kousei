@@ -61,6 +61,7 @@ function cloudWork(id,body){
  return {id,title:id,kind:'single',schema:defaultTemplate(),basic:{x:body},people:[],length:20,plot:{x:body},scenes:[],...Object.fromEntries([2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32].map(n=>['mig'+n,true]))};
 }
 window.T={
+ materialMissing:async()=>{const r=materialRef(curWork(),S.refId),id=r.images[0].id;await IMGDB.del(id);if(imgURL[id])URL.revokeObjectURL(imgURL[id]);delete imgURL[id];render()},
  confirmFixture:()=>askConfirm('この作品を削除','テスト用の確認','削除する',true,()=>{}),
  detailFixture:(n,err)=>{const p=pendingSyncCount,e=lastError;try{pendingSyncCount=()=>n;lastError=err?Error("fixture"):null;paintStatus();return Object.fromEntries(["pending","receive"].map(k=>[k,getComputedStyle(document.getElementById("sync-"+k).parentElement).display!=="none"]))}finally{pendingSyncCount=p;lastError=e;paintStatus()}},
  ready:()=>IDB.db&&Store.authKnown&&S.templates,
@@ -534,6 +535,30 @@ with sync_playwright() as p:
             ev('()=>window.materialCheck')
             assert ev('!document.body.inert && T.materialWaiting()===0')
             print('PASS: tablet material focus, local persistence, send and foreground sync after blur',flush=True)
+            # Actual image preview and the missing-image viewer (isolated fixture).
+            import base64
+            png=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jDf0AAAAASUVORK5CYII=')
+            with page.expect_file_chooser() as chooser:
+                page.locator('[data-act="material-img-add"]').click()
+            chooser.value.set_files({'name':'fixture.png','mimeType':'image/png','buffer':png})
+            preview=page.locator('.materials .material-image')
+            preview.locator('img').wait_for()
+            page.wait_for_function("document.querySelector('.materials .material-image img')?.naturalWidth>0")
+            assert preview.inner_text()=='' and not page.locator('.materials [data-act="material-img-remove"]').count()
+            preview.click()
+            viewer=page.locator('.material-image-viewer')
+            assert viewer.locator('h2').inner_text()=='fixture.png'
+            assert viewer.locator('img').count()==1 and viewer.get_by_text('画像を削除',exact=True).count()==1
+            viewer.get_by_role('button',name='閉じる').click()
+            assert not viewer.count()
+            ev('T.materialMissing()')
+            preview.get_by_text('fixture.png — この端末には画像がありません',exact=True).wait_for()
+            preview.click()
+            viewer.get_by_text('画像を選ぶ',exact=True).wait_for()
+            assert viewer.get_by_text('画像を削除',exact=True).count()==1
+            viewer.get_by_role('button',name='閉じる').click()
+            print('PASS: material image-only preview and click-to-open viewer, missing-image actions',flush=True)
+
         c.close()
     print('PASS: phone and tablet touch input font sizes',flush=True)
     browser.close()

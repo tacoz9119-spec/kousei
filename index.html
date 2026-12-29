@@ -592,11 +592,15 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .material-body .ref-view{padding:0;border:0;font-size:14px;line-height:1.85}
 .material-body .ref-view a{overflow-wrap:anywhere}
 .material-images{display:flex;flex-direction:column;gap:12px}
-.material-image{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.material-image{display:block;width:100%;border:0;padding:0;background:transparent;text-align:left;color:var(--fg);cursor:pointer}
+.material-photo{display:block}
+.material-image .missing{display:block;color:var(--muted);font-size:13px;padding:12px 0;overflow-wrap:anywhere}
+.material-image-viewer img{display:block;max-width:100%;max-height:70dvh;object-fit:contain;margin:0 auto}
+.material-image-viewer .phead h2{min-width:0;overflow-wrap:anywhere}
 .material-image img{display:block;max-width:100%;max-height:380px;object-fit:contain}
 .material-image-name{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .material-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.material-actions .danger,.material-image .danger{color:var(--danger)}
+.material-actions .danger{color:var(--danger)}
 @media(pointer:coarse) and (max-width:700px){:root .materials .ta.auto:not(.k0),.material-body .ref-view{font-size:16px}}
 /* Keep five work tabs reachable without growing the header on narrow devices. */
 @media(max-width:700px){.tabs-row .tabs{flex:1 1 0;min-width:0}.tabs-row .tab{padding-inline:12px}}
@@ -2247,7 +2251,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.2';
+var VERSION = '1.98.3';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -4223,7 +4227,7 @@ function renderMaterials(w){
     return '<article class="material-row material-editor">'+
       '<textarea id="rt-'+id+'" class="ta auto material-title" rows="1" data-bind="R:'+id+'|title" aria-label="資料のタイトル" placeholder="タイトル">'+esc(r.title||'')+'</textarea>'+
       '<div class="ref-tawrap material-body'+(hasUrl(r.text)?' has-link':'')+'"><textarea id="rb-'+id+'" class="ta auto ref-ta" rows="1" data-bind="R:'+id+'|text" aria-label="資料の本文" placeholder="本文・URL">'+esc(r.text||'')+'</textarea><div class="ref-view">'+linkify(r.text)+'</div></div>'+
-      (imgs.length?'<div class="material-images">'+imgs.map(im=>'<div class="material-image" data-ref="'+id+'" data-image="'+esc(im.id)+'" data-name="'+esc(im.name||'画像')+'"><div class="material-photo"></div><span class="material-image-name">'+esc(im.name||'画像')+'</span><button class="link-btn danger" type="button" data-act="material-img-remove" data-id="'+id+'" data-v="'+esc(im.id)+'">画像を外す</button></div>').join('')+'</div>':'')+
+      (imgs.length?'<div class="material-images">'+imgs.map(im=>'<button type="button" class="material-image" data-act="material-img-open" data-id="'+id+'" data-v="'+esc(im.id)+'" data-image="'+esc(im.id)+'" data-name="'+esc(im.name||'画像')+'" aria-label="'+esc(im.name||'画像')+'" aria-haspopup="dialog"><span class="material-photo"><span class="missing">画像を読み込み中…</span></span></button>').join('')+'</div>':'')+
       '<div class="material-actions"><button class="link-btn" type="button" data-act="material-img-add" data-id="'+id+'">＋画像</button><button class="link-btn danger" type="button" data-act="material-delete" data-id="'+id+'">削除</button><span class="spacer"></span><button class="link-btn" type="button" data-act="material-close">閉じる</button></div></article>';
   }).join('');
   return '<main class="page gut"><div class="wrap kd-w materials"><div class="pn-h"><h2>資料</h2><span class="pn-c">'+list.length+'件</span><button type="button" class="kp-add" data-act="material-add">＋ 資料を追加</button></div>'+rows+'</div></main>';
@@ -4234,10 +4238,31 @@ function paintMaterialPhotos(root){
     loadImgURL(id).then(u=>{
       if(!el.isConnected||el.dataset.image!==id)return;
       const box=el.querySelector('.material-photo');if(!box)return;
-      if(u){const im=document.createElement('img');im.src=u;im.alt=name;box.replaceChildren(im)}
-      else box.innerHTML='<span class="material-image-name">この端末には画像がありません。</span> <button type="button" class="link-btn" data-act="material-img-restore" data-id="'+esc(el.dataset.ref)+'" data-v="'+esc(id)+'">画像を選ぶ</button>';
+      if(u){const im=document.createElement('img');im.src=u;im.alt=name;im.draggable=false;box.replaceChildren(im)}
+      else box.innerHTML='<span class="missing">'+esc(name)+' — この端末には画像がありません</span>';
     });
   });
+}
+async function openMaterialImage(id,image,trigger){
+  const workId=S.workId,owner=stateOwner(),target=materialImageTarget(workId,id,owner);
+  if(!target||S.refId!==id||!(target.r.images||[]).some(im=>im.id===image))return;
+  const url=await loadImgURL(image);
+  const current=materialImageTarget(workId,id,owner);
+  const ref=current&&(current.r.images||[]).find(im=>im.id===image);
+  if(!ref||S.refId!==id||!trigger.isConnected||S.modal)return;
+  openModal({type:'material-image',workId,owner,refId:id,image,name:ref.name||'画像',url});
+}
+function materialImageModalHTML(m){
+  const attrs=' data-id="'+esc(m.refId)+'" data-v="'+esc(m.image)+'"';
+  return mhead(esc(m.name))+(m.url?'<img src="'+esc(m.url)+'" alt="'+esc(m.name)+'">':'<p class="small">この端末には画像がありません。</p>')+
+    '<div class="plist">'+(m.url?'':'<button type="button" class="prow" data-act="material-img-restore"'+attrs+'>画像を選ぶ</button>')+
+    '<button type="button" class="prow danger" data-act="material-img-remove"'+attrs+'>画像を削除</button></div>';
+}
+function currentMaterialImage(id,image){
+  const m=S.modal;
+  if(!m||m.type!=='material-image'||m.refId!==id||m.image!==image||S.refId!==id)return null;
+  const target=materialImageTarget(m.workId,id,m.owner);
+  return target&&(target.r.images||[]).some(im=>im.id===image)?target:null;
 }
 function materialPick(id,restoreId=''){
   if(ownerLocked()||syncWait||!materialRef(curWork(),id))return;
@@ -4511,7 +4536,8 @@ function moveRef(id, dir){
 function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="icon-btn m-close" data-act="close-modal" aria-label="閉じる" title="閉じる"' + (busy ? ' disabled' : '') + '>' + ICON.close + '</button></div>'; }
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">資料</th><td>作品ごとに「＋追加」でタイトル・本文・画像を登録。URLは自動でリンク化。画像の実体は端末に保存し、参照情報のみ同期します。</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を選んで再登録。画像ファイルは同期・バックアップ対象外</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯の「PDFで書き出す」から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からJSON形式で保存・読み込み</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr></table>';
+  if(m.type === 'material-image') return materialImageModalHTML(m);
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">資料</th><td>作品ごとに「＋ 資料を追加」でタイトル・本文・画像を登録。URLは自動でリンク化。画像を押すと画像名の確認・削除が可能です。画像の実体は端末に保存し、参照情報のみ同期します。</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を選んで再登録。画像ファイルは同期・バックアップ対象外</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯の「PDFで書き出す」から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からJSON形式で保存・読み込み</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4550,7 +4576,7 @@ function modalHTML(m){
 function renderModal(focus){
   var root = document.getElementById('modal-root');
   if(!S.modal){ root.innerHTML = ''; return; }
-  root.innerHTML = '<div class="overlay" data-act="overlay"><div class="modal' + (S.modal.type === 'hist' ? ' hist-modal' : '') + (S.modal.type === 'confirm' ? ' wu-delete-confirm' : '') + (S.modal.type === 'settings' ? ' settings common-settings" tabindex="-1' : '') + '" role="dialog" aria-modal="true" aria-labelledby="m-title">' + (S.modal.type === 'hist' ? histModalHTML(S.modal) : modalHTML(S.modal)) + '</div></div>';
+  root.innerHTML = '<div class="overlay" data-act="overlay"><div class="modal' + (S.modal.type === 'hist' ? ' hist-modal' : '') + (S.modal.type === 'material-image' ? ' material-image-viewer' : '') + (S.modal.type === 'confirm' ? ' wu-delete-confirm' : '') + (S.modal.type === 'settings' ? ' settings common-settings" tabindex="-1' : '') + '" role="dialog" aria-modal="true" aria-labelledby="m-title">' + (S.modal.type === 'hist' ? histModalHTML(S.modal) : modalHTML(S.modal)) + '</div></div>';
   if(S.modal.type==='settings'){root.querySelectorAll('.plist:not(.sync-list)').forEach(b=>{b.classList.add('cm-box');for(const r of b.children){if(!r.classList.contains('prow'))continue;r.classList.add('cm-row');if(r.classList.contains('danger'))r.classList.add('cm-danger');r.querySelector('.aux')?.classList.add('cm-value')}})}
   if(focus !== false){ var el = root.querySelector('input:not([type=checkbox]),textarea') || root.querySelector('button.primary,button'); if(el) el.focus(); }
 }
@@ -4986,10 +5012,13 @@ document.addEventListener('click', function(e){
       checkpoint();w.refs=w.refs.filter(x=>x!==r);S.refId=null;saveWorkSoon(w);render();toast('資料を削除しました。「元に戻す」で戻せます');break;
     }
     case 'material-img-add': materialPick(id);break;
-    case 'material-img-restore': materialPick(id,v);break;
+    case 'material-img-open': openMaterialImage(id,v,el);break;
+    case 'material-img-restore': if(currentMaterialImage(id,v)){closeModal();materialPick(id,v)}break;
     case 'material-img-remove': {
-      const r=materialRef(w,id);if(!r||ownerLocked()||syncWait||!confirm('この資料から画像を外しますか？'))break;
-      checkpoint();r.images=(r.images||[]).filter(im=>im.id!==v);r.updated=Date.now();saveWorkSoon(w);render();break;
+      if(!currentMaterialImage(id,v)||!confirm('この資料から画像を削除しますか？'))break;
+      const target=currentMaterialImage(id,v);if(!target)break;
+      const {w,r}=target;
+      closeModal();checkpoint();r.images=(r.images||[]).filter(im=>im.id!==v);r.updated=Date.now();saveWorkSoon(w);render();break;
     }
     case 'add-ref': addRefFromInput(); break;
     case 'ref-new-go': addRefFromInput(); break;

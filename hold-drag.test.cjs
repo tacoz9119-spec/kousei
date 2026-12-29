@@ -143,6 +143,26 @@ test('new work materials preserve legacy entries and JSON image references, prot
  const files=[{name:'a.png',type:'image/png'},{name:'b.jpg',type:'image/jpeg'}];
  await upload(files);assert.equal(r.images.length,2);assert.equal(writes.length,2);assert.equal(saved,1);
  const id=r.images[0].id;await upload([files[0]],id);assert.equal(r.images.length,2);assert.equal(writes[2][0],id);assert.equal(saved,1);
+ // Saved images are clickable previews, not permanent filename/action rows.
+ const markup=ctx.renderMaterials(work);
+ assert.match(markup,/class="material-image" data-act="material-img-open"/);
+ assert.doesNotMatch(markup,/material-img-remove|material-img-restore|画像を外す/);
+ ctx.mhead=name=>'<h2>'+name+'</h2>';
+ ctx.openModal=m=>{ctx.S.modal=m};
+ ctx.loadImgURL=async image=>image===id?'blob:local-preview':null;
+ const trigger={isConnected:true};
+ await ctx.openMaterialImage(r.id,id,trigger);
+ let viewer=ctx.materialImageModalHTML(ctx.S.modal);
+ assert.match(viewer,/<h2>a.png<\/h2><img src="blob:local-preview"/);
+ assert.match(viewer,/画像を削除/);assert.doesNotMatch(viewer,/画像を選ぶ/);
+ assert.equal(ctx.currentMaterialImage(r.id,id).r,r);
+ assert.equal(ctx.currentMaterialImage(r.id,r.images[1].id),null);
+ ctx.S.modal=null;
+ await ctx.openMaterialImage(r.id,r.images[1].id,trigger);
+ viewer=ctx.materialImageModalHTML(ctx.S.modal);
+ assert.match(viewer,/この端末には画像がありません。/);assert.match(viewer,/画像を選ぶ/);assert.match(viewer,/画像を削除/);
+ owner='other';assert.equal(ctx.currentMaterialImage(r.id,r.images[1].id),null);owner='owner';ctx.S.modal=null;
+
  const copy=ctx.backupWork(work),ids=[];ctx.backupImages(copy,ids);assert.deepEqual(ids,['i-person',r.images[0].id,r.images[1].id]);
  assert.deepEqual(JSON.parse(JSON.stringify(copy.refs[1])),legacy);assert.equal(copy.refs[0].images[0].name,'a.png');
  ctx.backupImages(copy,null,new Map(ids.map(v=>[v,v+'-new'])));assert.equal(copy.refs[0].images[0].id,id+'-new');assert.equal(r.images[0].id,id);
