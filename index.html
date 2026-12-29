@@ -579,7 +579,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .ref-tawrap.has-link .ref-view{display:block}
 .ref-tawrap.has-link .ref-ta:not(:focus){color:transparent}
 .ref-tawrap.has-link .ref-ta:focus + .ref-view{display:none}
-.ref-view a{pointer-events:auto;color:var(--mk2);text-decoration:underline;text-underline-offset:2px}
+.ref-view a{pointer-events:auto;color:var(--mk2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 @media (max-width: 760px){ .ref-grid{grid-template-columns:minmax(0,1fr)} }
 .unit-sel{width:auto;height:35px;padding:0 6px;font-size:14px;flex:none}
 .box-side .box-sel{height:35px;font-size:14px;width:auto}
@@ -2226,7 +2226,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.21';
+var VERSION = '1.97.22';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
