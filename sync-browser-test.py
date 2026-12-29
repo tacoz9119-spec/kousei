@@ -183,7 +183,7 @@ with sync_playwright() as p:
     assert not any('/templates' in c['name'] or '/eps' in c['name'] for c in ev('T.calls()'))
     for kind in ('single','novel'):
         result=ev('k=>T.create(k)',kind)
-        assert result['kind']==kind and result['tabs']==['basic','people','plot','boxes'] and result['fields']>0,result
+        assert result['kind']==kind and result['tabs']==['basic','people','plot','boxes','materials'] and result['fields']>0,result
     assert 'ひな形の競合' not in ev('T.showSettings()') and 'ひな形の退避版' not in ev('T.showSettings()')
     before=ev('T.state()')
     try:ev('T.restoreLegacy()')
