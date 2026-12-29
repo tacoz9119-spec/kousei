@@ -1783,7 +1783,8 @@ function createWritingSettingsMenu(o){
 :root .wu-owner-gate #syncOwnerFreshStatus:empty{display:none}
 /* Never override visibility controlled by the protection flow. */
 :root .wu-owner-gate[hidden],:root .wu-owner-gate [hidden]{display:none!important}
-
+</style>
+<style id="app-toolbar-style">
 /* 作品一覧：絞り込み・新規・全体操作を1本の55pxバーにまとめる。 */
 :root .topbar-in.list-top{--list-top-gap:8px;height:54px;min-height:54px;box-sizing:border-box;flex-wrap:nowrap;padding-block:0;gap:var(--list-top-gap)}
 :root .list-top .spacer{display:block;min-width:0}
@@ -2286,7 +2287,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.12';
+var VERSION = '1.98.13';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
