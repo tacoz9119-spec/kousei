@@ -1850,6 +1850,10 @@ function createWritingSettingsMenu(o){
   :root .work-top .tabs-row .tab{padding-inline:4px}
 }
 
+
+/* 上部ツールバーのUI書体を他の執筆アプリと統一。本文・PDF・入力サイズは変更しない。 */
+:root{--f-toolbar:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif}
+#topbar,#topbar button,#topbar .wtitle{font-family:var(--f-toolbar)}
 </style>
 </head>
 <body>
@@ -2284,7 +2288,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.6';
+var VERSION = '1.98.7';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
