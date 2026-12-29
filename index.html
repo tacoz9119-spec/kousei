@@ -1896,6 +1896,43 @@ function createWritingSettingsMenu(o){
   :root .wl-row,:root .wl-open,:root .kp-list .kp-item,:root .material-row:not(.material-editor){min-height:var(--wu-list-row-desktop)}
   :root .wl-open,:root .kp-list .kp-item,:root .material-row:not(.material-editor){padding-block:var(--wu-list-row-pad-block);padding-inline:var(--wu-list-row-pad-inline)}
 }
+
+/* Kousei: final page rhythm. Same information hierarchy across current work views. */
+:root{
+  --ko-field-space:16px;
+  --ko-section-space:20px;
+}
+/* The first-ever new-work action stays centered; empty filtered/people lists
+   start immediately below the existing heading, like the other side panels. */
+:root .list-w>.empty:has(>button){padding:24px 0}
+:root .list-w>.empty:has(>button)>p{margin-bottom:var(--wu-panel-gap)}
+:root :is(.list-w,.kp-w)>.empty:not(:has(>button)){padding:var(--wu-panel-gap) 4px 0;text-align:left;color:var(--wu-muted)}
+:root :is(.list-w,.kp-w)>.empty:not(:has(>button))>p{margin:0;font-size:12px;line-height:1.6}
+/* Basic and person detail: preserve the title sizes, columns and photo geometry. */
+:root .kb-title,:root .ks-h{height:var(--wu-list-heading-height);padding-bottom:var(--wu-list-heading-bottom)}
+:root .kb-core{margin-top:var(--ko-field-space);gap:var(--ko-field-space)}
+:root .kb .ks{margin-top:var(--ko-section-space)}
+:root .kb .ks-f{gap:var(--ko-field-space);padding-top:var(--ko-field-space)}
+:root .kp-d .kp-nav{height:var(--wu-list-heading-height);margin-bottom:var(--wu-panel-gap)}
+:root .kp-d .kp-alias{gap:var(--wu-entry-gap)}
+:root .kp-d .kp-arc{margin-top:var(--ko-section-space)}
+:root .kp-d .kp-arc .ka-c{padding-top:var(--wu-list-row-pad-inline)}
+/* Keep separators between distinct fields, not after the final field before a new section or delete action. */
+:root .kp-d :is(.kp-r,.kp-short.kp-pair):has(+.kp-arc,+div:last-child>.kp-del){border-bottom-color:transparent}
+/* Plot and scene list use identical act heading metrics. Keep scene text line-height
+   and drag geometry; the markers distinguish the plot points. */
+:root .kpv-act + .kpv-act,:root .kx-act + .kx-act{margin-top:var(--ko-section-space)}
+:root .kpv-sub,:root .kpv-pp,:root .kx .kx-pp{margin-top:var(--ko-field-space)}
+:root .kpv-gap{height:var(--wu-panel-gap)}
+:root .kpv .kpv-sub .ta.auto.kpv-ta:not(.k0){margin-top:3px}
+:root .kx .kx-h{height:var(--wu-list-heading-height);align-items:baseline;gap:var(--wu-panel-gap);padding:12px 2px var(--wu-list-heading-bottom)}
+:root .kx-act>.kx-h+.kx-g>.kx-rows,:root .kx-pp+.kx-g>.kx-rows{padding-top:var(--wu-panel-gap)}
+/* All add actions share the accent; destructive, close and navigation actions stay distinct. */
+:root .kp-d :is(.kp-imgadd,[data-act="add-arc"]),:root .kx .kx-add,:root .material-actions [data-act="material-img-add"]{color:var(--wu-action)}
+:root .kp-d :is(.kp-imgadd,[data-act="add-arc"]):hover,:root .kx .kx-add:hover,:root .material-actions [data-act="material-img-add"]:hover{color:var(--wu-action)}
+:root .material-editor{gap:var(--wu-panel-gap)}
+:root .material-actions{gap:var(--ko-field-space)}
+:root :is(.kb,.kp,.kpv,.kx,.materials) :is(.in,.ta)::placeholder{color:var(--wu-muted);opacity:.6}
 </style>
 </head>
 <body>
@@ -2335,7 +2372,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.15';
+var VERSION = '1.98.16';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}

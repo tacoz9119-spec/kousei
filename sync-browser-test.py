@@ -520,7 +520,7 @@ with sync_playwright() as p:
                         right:h.right-c.right, padding:parseFloat(s.paddingRight),
                         free:c.left-b.right};
             }""")
-            assert abs(pos['gap']-10)<1 and abs(pos['expected']-10)<1,(w,tab,pos)
+            assert abs(pos['gap']-8)<1 and abs(pos['expected']-8)<1,(w,tab,pos)
             assert abs(pos['right']-pos['padding'])<1 and pos['free']>=10,(w,tab,pos)
         print(f'PASS: people and materials heading/count positions at {w}px',flush=True)
         if w==1024:
