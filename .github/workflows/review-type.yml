@@ -1,0 +1,33 @@
+name: Shared toolbar type focused check
+on:
+  push:
+    branches: [codex/shared-toolbar-type-20261229]
+permissions:
+  contents: read
+jobs:
+  toolbar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/Tebikae
+          ref: 77fe7ee8809972de17bc9e25875184f13d5074c9
+          path: Tebikae
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/kousei
+          ref: 8fb891a3a2e5329f7905fb5b3ea5f84c194dccb8
+          path: kousei
+          persist-credentials: false
+      - name: Verify font scope and toolbar geometry using installed Chrome
+        run: |
+          google-chrome --version
+          python3 -m venv .testvenv
+          .testvenv/bin/pip -q install playwright==1.66.1
+          .testvenv/bin/python review/review-type.py
