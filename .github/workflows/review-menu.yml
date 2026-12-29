@@ -1,0 +1,26 @@
+name: Kousei iPhone compact toolbar check
+on:
+  push:
+    branches: [codex/kousei-work-menu-phone-20261229]
+permissions:
+  contents: read
+jobs:
+  toolbar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/kousei
+          ref: 8cb74e5d4b02cd6754018741ff2281135e83a217
+          path: kousei
+          persist-credentials: false
+      - name: Verify iPhone toolbar and PDF output
+        run: |
+          python3 -m venv .testvenv
+          .testvenv/bin/pip -q install playwright==1.66.1
+          .testvenv/bin/python review/review-menu.py
