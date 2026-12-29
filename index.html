@@ -580,7 +580,6 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .ref-tawrap.has-link .ref-ta:not(:focus){color:transparent}
 .ref-tawrap.has-link .ref-ta:focus + .ref-view{display:none}
 .ref-view a{pointer-events:auto;color:var(--mk2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-.materials{max-width:900px;margin:auto}
 .material-row{border-bottom:1px solid var(--hair);padding:12px 2px}
 .material-open{display:block;width:100%;padding:0;text-align:left;border:0;background:transparent;color:var(--fg);cursor:pointer}
 .material-open b{display:block;overflow-wrap:anywhere;font-size:14px}
@@ -1268,8 +1267,8 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .ks-h{height:43px;box-sizing:border-box;display:flex;align-items:flex-end;padding:0 2px 9px}
 /* 人物：一覧の画面 */
 :root .kp .kp-w{display:block;max-width:880px;margin:0 auto;padding-top:0;padding-bottom:60px}
-:root .kp .pn-h .kp-add{display:inline;width:auto;min-height:0;margin-left:18px;padding:0;border:0;background:transparent;color:var(--fg2);font-size:14px;line-height:1.5;white-space:nowrap}
-:root .kp .pn-h .kp-add:hover{background:transparent;color:var(--fg)}
+:root :is(.kp,.materials) .pn-h .kp-add{display:inline;width:auto;min-height:0;margin-left:18px;padding:0;border:0;background:transparent;color:var(--fg2);font-size:14px;line-height:1.5;white-space:nowrap}
+:root :is(.kp,.materials) .pn-h .kp-add:hover{background:transparent;color:var(--fg)}
 .kp-list{padding-top:6px}
 .kp-list .p-row{display:flex;align-items:stretch;border-radius:5px}
 .kp-list .p-row:hover{background:var(--hov)}
@@ -2247,7 +2246,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.0';
+var VERSION = '1.98.1';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3128,6 +3127,54 @@ function offline(){ return navigator.onLine === false; }
 const AS=AtomicSyncV1;
 function cloudSession(){const user=Store.user,base=Store.base,gen=Store.generation,project=Store.project,epoch=syncEpoch;return {user,project,collection:'planner',valid:()=>!!user&&Store.mode==='db'&&Store.user===user&&Store.generation===gen&&syncEpoch===epoch&&!offline()&&Store.project===project&&Store.base===base&&base==='users/'+user.uid+'/planner'&&M.uid===user.uid&&!ownerConflict()&&(!Store.auth||Store.auth.currentUser===user)}}
 function checkSession(s){if(s)AS.valid(s)}
+/* Keep the actual focused editor connected on iPad. HistoryV2's lock makes
+   the whole body inert, which can dismiss the software keyboard. Delay only
+   background lock acquisition, never local saves or the protection itself. */
+let materialSyncWaiting=0;
+function materialInputActive(){
+  const a=document.activeElement;
+  return document.visibilityState!=='hidden'&&S.view==='work'&&S.tab==='materials'&&!!a?.isConnected&&!a.readOnly&&a.matches('.materials textarea[data-bind]');
+}
+function materialInputWake(){
+  return new Promise(resolve=>{
+    let grace=0;
+    const watchdog=setTimeout(done,1000); // also recheck invalidated sessions / removed nodes
+    function done(){
+      clearTimeout(watchdog);clearTimeout(grace);
+      document.removeEventListener('focusout',wake,true);
+      document.removeEventListener('visibilitychange',wake);
+      window.removeEventListener('offline',wake);
+      resolve();
+    }
+    function wake(){clearTimeout(grace);grace=setTimeout(done,40)} // allow title -> body focus transfers
+    document.addEventListener('focusout',wake,true);
+    document.addEventListener('visibilitychange',wake);
+    window.addEventListener('offline',wake);
+  });
+}
+async function waitMaterialInput(s){
+  if(!materialInputActive()){AS.valid(s);return}
+  materialSyncWaiting++;paintStatus();
+  try{
+    while(materialInputActive()){AS.valid(s);await materialInputWake()}
+    AS.valid(s);
+  }finally{materialSyncWaiting--;paintStatus()}
+}
+async function readSyncAfterMaterial(s,id){
+  // Avoid keeping an old cloud snapshot while the user spends minutes editing.
+  for(;;){
+    while(materialInputActive())await waitMaterialInput(s);AS.valid(s);
+    const r=await AS.read(s,id,null);AS.valid(s);
+    if(!materialInputActive())return r;
+  }
+}
+async function syncVaultLock(s,fn,options){
+  // Recheck immediately before getting the existing lock (there is no await
+  // between this final check and V.lock making the body inert).
+  while(materialInputActive())await waitMaterialInput(s);
+  AS.valid(s);
+  return V.lock(fn,options);
+}
 function wire(v){return {j:JSON.stringify(v),rev:v.rev||0,dev:v.dev||'',t:Date.now()}}
 function unwire(v){if(typeof v?.j!=='string')AS.fail('同期作品のJSONが不正です。');const x=BAK.parse(v.j);if(!BAK.obj(x)||(v.rev||0)!==(x.rev||0))AS.fail('同期版の識別情報が一致しません。');return x}
 function comparable(w){if(!supportedWork(w))AS.fail('連続脚本などの旧形式は現在の版では同期できません。');return backupWorkCompare(backupWork(w))}
@@ -3172,8 +3219,8 @@ async function applyWork(id,r,s){
  if(S.view==='work'&&S.workId===id){S.view='list';histReset()}render();toast('別の端末で削除された作品をゴミ箱に移しました');
 }
 async function pushWork(id){
- if(!Store.ready||offline()||!supportedWork(S.works[id]))return;const s=cloudSession();AS.valid(s);const before=await AS.read(s,id,null);let target=null;
- await V.lock(async()=>{
+ if(!Store.ready||offline()||!supportedWork(S.works[id]))return;const s=cloudSession();AS.valid(s);const before=await readSyncAfterMaterial(s,id);let target=null;
+ await syncVaultLock(s,async()=>{
   await vaultFlush();AS.valid(s);const st=localSnapshot(),w=st.works[id],m=st.meta.works[id];if(!supportedWork(w)||!m?.dirty)return;
   if(before){const full=workVal(id,before);if(AS.confirmed(before,m)||AS.equal(comparable(w),comparable(full))){await acknowledgeWork(id,before,s);return}}
   if(!AS.baseMatches(before,m)){await applyWork(id,before,s);return}
@@ -3183,8 +3230,8 @@ async function pushWork(id){
  },{allowSync:true});
  if(!target)return true;
  if(!await AS.commit(s,id,null,before,target))AS.fail('別端末で作品が変更されました。再確認します。','conflict');
- const after=await AS.read(s,id,null);AS.valid(s);if(after?.fp!==target.fp)AS.fail('作品の同期結果を再確認します。','retry');
- await V.lock(()=>acknowledgeWork(id,after,s),{allowSync:true});return true;
+ const after=await readSyncAfterMaterial(s,id);AS.valid(s);if(after?.fp!==target.fp)AS.fail('作品の同期結果を再確認します。','retry');
+ await syncVaultLock(s,()=>acknowledgeWork(id,after,s),{allowSync:true});return true;
 }
 async function deleteWorkEverywhere(wid,remote=false){
  return V.lock(async()=>{
@@ -3202,9 +3249,9 @@ async function deleteWorkEverywhere(wid,remote=false){
  })
 }
 async function pushDelete(id){
- if(!Store.ready||offline())return;const s=cloudSession();AS.valid(s);const before=await AS.read(s,id,null);
+ if(!Store.ready||offline())return;const s=cloudSession();AS.valid(s);const before=await readSyncAfterMaterial(s,id);
  let permitted=false,token=null;
- await V.lock(async()=>{
+ await syncVaultLock(s,async()=>{
   await vaultFlush();AS.valid(s);const st=localSnapshot();token=st.meta.deleted[id];if(!token)return;
   if(!before){delete st.meta.deleted[id];await publish(st,s);return}
   const full=workVal(id,before);
@@ -3213,8 +3260,8 @@ async function pushDelete(id){
  },{allowSync:true});
  if(!permitted)return true;
  if(!await AS.remove(s,id,null,before))AS.fail('別端末で作品が変更されました。再確認します。','conflict');
- const after=await AS.read(s,id,null);AS.valid(s);if(after)AS.fail('削除結果を再確認します。','retry');
- await V.lock(async()=>{await vaultFlush();AS.valid(s);const st=localSnapshot();if(st.meta.deleted[id]&&AS.equal(st.meta.deleted[id],token)){delete st.meta.deleted[id];await publish(st,s)}},{allowSync:true});return true;
+ const after=await readSyncAfterMaterial(s,id);AS.valid(s);if(after)AS.fail('削除結果を再確認します。','retry');
+ await syncVaultLock(s,async()=>{await vaultFlush();AS.valid(s);const st=localSnapshot();if(st.meta.deleted[id]&&AS.equal(st.meta.deleted[id],token)){delete st.meta.deleted[id];await publish(st,s)}},{allowSync:true});return true;
 }
 
 function renderKeep(){
@@ -3230,7 +3277,7 @@ async function syncRemote(id,s=cloudSession()){
  if(!id.startsWith('w-')||(S.works[id]&&!supportedWork(S.works[id]))){delete syncErrors['remote:'+id];return}
  while(V.busy||BAK.runLocked.busy||inflight||remoteWorking){AS.valid(s);await sleep(100)}
  AS.valid(s);let confirmed=false;remoteWorking=true;paintStatus();
- try{const r=await AS.read(s,id,null);AS.valid(s);await V.lock(()=>applyWork(id,r,s));AS.valid(s);delete syncErrors['remote:'+id];confirmed=true}
+ try{const r=await readSyncAfterMaterial(s,id);AS.valid(s);await syncVaultLock(s,()=>applyWork(id,r,s));AS.valid(s);delete syncErrors['remote:'+id];confirmed=true}
  catch(e){if(s.valid()){syncErrors['remote:'+id]=e;retrySoon(s)}throw e}
  finally{remoteWorking=false;if(confirmed)confirmSync(s);paintStatus();if(s.valid()&&!remotePending)syncDirty()}
 }
@@ -3253,7 +3300,10 @@ function enqueueReceive(s,ids,fullIds=null){
   if(!s.valid())return;
   if(!Store.ready&&receiveBaseline&&!lastError&&!receiveErrors().length){
    await vaultFlush();AS.valid(s);
-   if(receiveBaseline&&!lastError&&!receiveErrors().length){Store.ready=true;renderKeep()}
+   if(receiveBaseline&&!lastError&&!receiveErrors().length){
+    while(materialInputActive())await waitMaterialInput(s);AS.valid(s);
+    if(!receiveBaseline||lastError||receiveErrors().length)return;Store.ready=true;renderKeep()
+   }
   }
  };
  remoteTail=remoteTail.catch(()=>{}).then(process).catch(e=>{
@@ -3304,8 +3354,12 @@ function setWait(on){
 function timeoutP(p, ms){ return Promise.race([p, new Promise(function(_, rej){ setTimeout(function(){ rej({code:'timeout'}); }, ms); })]); }
 async function checkLatest(){
  if(Store.mode!=='db'||!Store.ready||checking||isOffline())return;
- checking=true;setWait(true);const s=cloudSession();try{if(S.view==='work'&&S.workId)await syncRemote(S.workId,s)}
- catch(e){/* Failed receive IDs are retried by syncRemote. */}finally{checking=false;setWait(false)}
+ checking=true;const s=cloudSession();let waiting=false;
+ try{
+  // Returning to the foreground must not set a focused material read-only.
+  while(materialInputActive())await waitMaterialInput(s);AS.valid(s);
+  setWait(true);waiting=true;if(S.view==='work'&&S.workId)await syncRemote(S.workId,s)
+ }catch(e){/* Failed receive IDs are retried by syncRemote. */}finally{checking=false;if(waiting)setWait(false)}
 }
 
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') checkLatest(); });
@@ -3328,6 +3382,7 @@ function statusInfo(){
   if(Store.mode !== 'db') return {text:Store.signedOut && Store.signedOut() ? '端末に保存済み・未ログイン' : '端末に保存済み（同期なし）', err:false, st:'off'};
   if(isOffline()) return {text:waiting ? '端末に保存済み・同期待ち（オフライン）' : '端末に保存済み（オフライン）', err:false, st:'off'};
   if(currentSyncError()) return {text:'同期に失敗（再試行します）', err:true, st:'err'};
+  if(materialSyncWaiting) return {text:'端末に保存済み・同期待ち', err:false, st:'busy'};
   if(inflight>0||remoteWorking||remotePending) return {text:'同期中…', err:false, st:'busy'};
   if(!Store.ready) return {text:'最新の版を確認中…', err:false, st:'busy'};
   if(waiting) return {text:'端末に保存済み・同期待ち', err:false, st:'busy'};
@@ -3406,7 +3461,18 @@ async function histPrune(id){
   if(del.length) await htx('readwrite', function(s){ del.forEach(function(x){ s.delete(x.k); }); });
 }
 /* 削除された作品の版は、30日たったら消す */
-async function histCleanup(){await V.cleanup()}
+let materialCleanupPending=false;
+async function histCleanup(){
+ if(materialInputActive()){materialCleanupPending=true;return}
+ materialCleanupPending=false;await V.cleanup();
+ if(materialInputActive())materialCleanupPending=true;
+}
+document.addEventListener('focusout',()=>{
+ if(materialCleanupPending)setTimeout(()=>{if(materialCleanupPending&&!materialInputActive())histCleanup()},40);
+},true);
+document.addEventListener('visibilitychange',()=>{
+ if(materialCleanupPending&&!materialInputActive())histCleanup();
+});
 setTimeout(histCleanup, 5000);
 function histMark(wid){ histLast[wid] = {at:Date.now(), seq:editSeq[wid] || 0}; }
 /* 書いている途中：30分ごとに、変更があれば残す */
@@ -4159,7 +4225,7 @@ function renderMaterials(w){
       (imgs.length?'<div class="material-images">'+imgs.map(im=>'<div class="material-image" data-ref="'+id+'" data-image="'+esc(im.id)+'" data-name="'+esc(im.name||'画像')+'"><div class="material-photo"></div><span class="material-image-name">'+esc(im.name||'画像')+'</span><button class="link-btn danger" type="button" data-act="material-img-remove" data-id="'+id+'" data-v="'+esc(im.id)+'">画像を外す</button></div>').join('')+'</div>':'')+
       '<div class="material-actions"><button class="link-btn" type="button" data-act="material-img-add" data-id="'+id+'">＋画像</button><button class="link-btn danger" type="button" data-act="material-delete" data-id="'+id+'">削除</button><span class="spacer"></span><button class="link-btn" type="button" data-act="material-close">閉じる</button></div></article>';
   }).join('');
-  return '<main class="page gut"><div class="wrap materials"><div class="pn-h"><h2>資料一覧</h2><span class="pn-c">'+list.length+'件</span><button class="link-btn" type="button" data-act="material-add">＋追加</button></div>'+rows+'</div></main>';
+  return '<main class="page gut"><div class="wrap kd-w materials"><div class="pn-h"><h2>資料</h2><span class="pn-c">'+list.length+'件</span><button type="button" class="kp-add" data-act="material-add">＋ 資料を追加</button></div>'+rows+'</div></main>';
 }
 function paintMaterialPhotos(root){
   (root||document).querySelectorAll('.material-image').forEach(el=>{
@@ -4694,8 +4760,8 @@ async function vaultVersion(h,legacy=false){
  if(!confirm('今の作品をこの版に戻しますか？ 戻す前の状態も履歴に残します。'))return;
  await vaultFlush();await V.save(histRow(snapOf(h.doc),'before'),{required:true});await vaultRestore(backupHistoryBody(h),h.doc,true);toast('以前の版に戻しました')
 }
-const V=HistoryV2.make({app:'Kousei',owner:stateOwner,locked:ownerLocked,open:histOpen,active:id=>!!S.works[id],pending:id=>!!M.deleted[id],synced:()=>Store.mode==='db'&&Store.ready&&!inflight,blocked:()=>inflight>0,onUnlock:()=>syncDirty(),newId:()=>'w-'+uid(),restore:vaultRestore,restoreVersion:vaultVersion,pinCurrent:async(id,name)=>{await vaultFlush();await V.save(histRow(snapOf(id),'fixed'),{required:true,name})},preview:r=>{try{const x=backupHistoryBody(r);return workText(x.w,x.e).join('\n')}catch(e){return ''}},label:b=>b.w.title,notice:toast,retargetRow:(r,id)=>{const b=backupHistoryBody(r);b.w.id=id;return {...r,body:JSON.stringify(b)}}});
-setInterval(()=>V.cleanup(),60*60*1000);
+const V=HistoryV2.make({app:'Kousei',owner:stateOwner,locked:ownerLocked,open:histOpen,active:id=>!!S.works[id],pending:id=>!!M.deleted[id],synced:()=>Store.mode==='db'&&Store.ready&&!inflight,blocked:()=>inflight>0||materialInputActive(),onUnlock:()=>syncDirty(),newId:()=>'w-'+uid(),restore:vaultRestore,restoreVersion:vaultVersion,pinCurrent:async(id,name)=>{await vaultFlush();await V.save(histRow(snapOf(id),'fixed'),{required:true,name})},preview:r=>{try{const x=backupHistoryBody(r);return workText(x.w,x.e).join('\n')}catch(e){return ''}},label:b=>b.w.title,notice:toast,retargetRow:(r,id)=>{const b=backupHistoryBody(r);b.w.id=id;return {...r,body:JSON.stringify(b)}}});
+setInterval(histCleanup,60*60*1000);
 
 /* 画像のみの一括引き継ぎ：作品とFirebaseには書き込まない。 */
 function rescueSnapshot(){

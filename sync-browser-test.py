@@ -64,6 +64,7 @@ window.T={
  confirmFixture:()=>askConfirm('この作品を削除','テスト用の確認','削除する',true,()=>{}),
  detailFixture:(n,err)=>{const p=pendingSyncCount,e=lastError;try{pendingSyncCount=()=>n;lastError=err?Error("fixture"):null;paintStatus();return Object.fromEntries(["pending","receive"].map(k=>[k,getComputedStyle(document.getElementById("sync-"+k).parentElement).display!=="none"]))}finally{pendingSyncCount=p;lastError=e;paintStatus()}},
  ready:()=>IDB.db&&Store.authKnown&&S.templates,
+ materialWaiting:()=>materialSyncWaiting,checkLatest:()=>checkLatest(),
  start:fixtureStart,
  historyOwner:()=>V.owner(),mirror:()=>legacyOwner(),dropMirror:()=>localStorage.removeItem(OWNER_MIRROR),setMirror:id=>localStorage.setItem(OWNER_MIRROR,id),
  historyRows:()=>V.rows(),historySave:name=>V.save(histRow(snapOf('w-item'),'fixed'),{required:true,name}),
@@ -481,6 +482,40 @@ with sync_playwright() as p:
         page.locator('button[data-act="open-work"][data-id="w-item"]').click()
         assert page.locator('#b-venue').evaluate("e=>getComputedStyle(e).fontSize")==expected
         assert page.locator('#b-len').evaluate("e=>getComputedStyle(e).fontSize")==expected
+        if w==1024:
+            # The real editing nodes must survive background sync in tablet WebKit
+            # and Chromium. No live account, no attempt to emulate the native keyboard.
+            ev('T.push()')
+            page.locator('[data-act="tab"][data-v="materials"]').click()
+            assert page.locator('.materials .pn-h h2').inner_text()=='資料'
+            assert page.locator('.materials .pn-c').inner_text()=='0件'
+            page.locator('[data-act="material-add"]').click()
+            title=page.locator('.materials .material-title')
+            body=page.locator('.materials textarea.ref-ta')
+            page.wait_for_function("document.activeElement===document.querySelector('.materials .material-title')")
+            title.fill('資料タイトル')
+            ev("()=>{window.originalMaterialTitle=document.activeElement;window.materialPush=T.push()}")
+            page.wait_for_function('T.materialWaiting()>0')
+            ev('T.flush()')
+            saved=ev('T.rawState()')
+            assert json.loads(saved)['works']['w-item']['refs'][0]['title']=='資料タイトル'
+            assert ev('document.activeElement===window.originalMaterialTitle && !document.body.inert')
+            body.fill('参照 https://example.com')
+            page.wait_for_timeout(100)
+            assert ev("document.activeElement===document.querySelector('.materials textarea.ref-ta') && !document.body.inert && T.materialWaiting()>0")
+            assert body.input_value()=='参照 https://example.com'
+            body.evaluate('e=>e.blur()')
+            ev('()=>window.materialPush')
+            cloud=next(v for k,v in ev('T.cloud()').items() if k.endswith('/w-item'))
+            assert json.loads(cloud['fields']['j']['stringValue'])['refs'][0]['text']=='参照 https://example.com'
+            body.focus()
+            ev("()=>{window.originalMaterialBody=document.activeElement;window.materialCheck=T.checkLatest()}")
+            page.wait_for_function('T.materialWaiting()>0')
+            assert ev('document.activeElement===window.originalMaterialBody && !document.activeElement.readOnly && !document.body.inert')
+            body.evaluate('e=>e.blur()')
+            ev('()=>window.materialCheck')
+            assert ev('!document.body.inert && T.materialWaiting()===0')
+            print('PASS: tablet material focus, local persistence, send and foreground sync after blur',flush=True)
         c.close()
     print('PASS: phone and tablet touch input font sizes',flush=True)
     browser.close()

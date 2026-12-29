@@ -138,7 +138,7 @@ test('new work materials preserve legacy entries and JSON image references, prot
  const r=ctx.createMaterial(work,'r-new',1);r.title='資料<&>';r.text='https://example.com';
  assert.equal(ctx.materialRefs(work).length,1);assert.equal(work.refs[1],legacy);
  assert.equal(ctx.materialRefs({}).length,0);assert.equal(ctx.createMaterial({refs:42},'r',1),null);
- assert.match(ctx.renderMaterials(work),/資料&lt;&amp;&gt;/);assert.match(ctx.renderMaterials(work),/href="https:\/\/example.com" target="_blank"/);assert.doesNotMatch(ctx.renderMaterials(work),/旧資料/);
+ assert.match(ctx.renderMaterials(work),/class="pn-h"><h2>資料<\/h2><span class="pn-c">1件<\/span><button type="button" class="kp-add"/);assert.match(ctx.renderMaterials(work),/資料&lt;&amp;&gt;/);assert.match(ctx.renderMaterials(work),/href="https:\/\/example.com" target="_blank"/);assert.doesNotMatch(ctx.renderMaterials(work),/旧資料/);
  const upload=(files,restore='')=>ctx.onMaterialFiles({target:{files,dataset:{work:'w-test',ref:'r-new',owner:'owner',restore}}});
  const files=[{name:'a.png',type:'image/png'},{name:'b.jpg',type:'image/jpeg'}];
  await upload(files);assert.equal(r.images.length,2);assert.equal(writes.length,2);assert.equal(saved,1);
@@ -148,4 +148,26 @@ test('new work materials preserve legacy entries and JSON image references, prot
  ctx.backupImages(copy,null,new Map(ids.map(v=>[v,v+'-new'])));assert.equal(copy.refs[0].images[0].id,id+'-new');assert.equal(r.images[0].id,id);
  switchOwner=true;await upload([files[1]]);assert.equal(r.images.length,2);assert.equal(writes.length,3);assert.equal(saved,1);
  locked=true;assert.equal(ctx.materialImageTarget('w-test','r-new','other'),null);
+});
+
+test('material editing delays only background sync locks and reads until editing ends; session cancellation remains enforced',async()=>{
+ const src=html.slice(html.indexOf('let materialSyncWaiting=0;'),html.indexOf('function wire(v)'));
+ const f=events(),{ctx,doc,win,tick}=f;
+ const input={isConnected:true,readOnly:false,matches:s=>s==='.materials textarea[data-bind]'};
+ const body={isConnected:true,matches:()=>false};
+ const S={view:'work',tab:'materials'},s={valid:true},locks=[],reads=[],state=[];
+ doc.activeElement=input;doc.visibilityState='visible';
+ Object.assign(ctx,{S,AS:{valid:s=>{if(!s.valid)throw Error('session')},read:async(s,id)=>{reads.push(id);return {id}}},V:{lock:(fn,opt)=>{locks.push(opt);return fn()}},paintStatus:()=>state.push(true)});
+ vm.runInContext(src,ctx);
+ const turn=async(ms=0)=>{tick(ms);for(let i=0;i<10;i++)await Promise.resolve()};
+ const p=ctx.syncVaultLock(s,()=>42,{allowSync:true});await turn();
+ assert.equal(locks.length,0);
+ doc.fire('focusout');doc.activeElement=input;await turn(40);assert.equal(locks.length,0);
+ const q=ctx.readSyncAfterMaterial(s,'w-1');await turn();assert.equal(reads.length,0);
+ doc.activeElement=body;doc.fire('focusout');await turn(40);
+ assert.equal(await p,42);assert.equal((await q).id,'w-1');assert.equal(locks.length,1);assert.equal(locks[0].allowSync,true);
+ doc.activeElement=input;const gone=ctx.syncVaultLock(s,()=>99);const rejected=assert.rejects(gone,/session/);
+ s.valid=false;await turn(1000);await rejected;assert.equal(locks.length,1);
+ s.valid=true;const hidden=ctx.syncVaultLock(s,()=>7);doc.visibilityState='hidden';doc.fire('visibilitychange');await turn(40);assert.equal(await hidden,7);
+ doc.visibilityState='visible';S.tab='basic';assert.equal(await ctx.syncVaultLock(s,()=>8),8);
 });
