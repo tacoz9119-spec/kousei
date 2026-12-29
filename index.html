@@ -66,7 +66,6 @@ button{cursor:pointer}
 /* header */
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bar);border-bottom:1px solid var(--line)}
 .topbar-in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:12px}
-.brand{font-family:var(--f-title);font-size:20px;font-weight:600;letter-spacing:.06em}
 .spacer{flex:1}
 .wtitle{margin:0;font-family:var(--f-title);font-size:21px;font-weight:600;line-height:1.3;min-width:0;overflow-wrap:anywhere}
 .meta{font-size:14px;color:var(--muted)}
@@ -79,7 +78,7 @@ button{cursor:pointer}
 #syncMark[data-st="done"] .m-done,#syncMark[data-st="busy"] .m-busy,#syncMark[data-st="off"] .m-off,#syncMark[data-st="err"] .m-err{display:inline}
 #syncMark[data-st="err"]{color:var(--danger)}
 /* 幅480px以下では帯の空きを詰めているため、ギヤを右へ寄せる */
-.list-top [data-act="open-settings"]{margin-left:auto}
+.list-top [data-act="open-settings"]{margin-left:0}
 /* 歯車・PDF出力と雲のあいだ（1.49）：絵の端から端までを16pxにする（帯の部品の間隔14px、幅480px以下は8pxを打ち消す） */
 .list-top #syncMark{margin-left:-13.25px}
 @media (max-width:480px){ .list-top #syncMark{margin-left:-7.25px} }
@@ -267,8 +266,6 @@ button{cursor:pointer}
 /* sizing: compact controls matched to 脚本エディタ (buttons and tabs 34px / 13px, body 14px, inputs 15px) */
 body{font-size:14px}
 .topbar-in{padding-block:10px;gap:8px 14px}
-/* 左上のアプリ名は Tebikae と同じ設定（行の高さは書体の標準、日本語の詰めなし） */
-.brand{font-size:18px;font-family:var(--f-body);font-weight:400;letter-spacing:.02em;line-height:normal}
 .wtitle{font-size:18px;font-family:var(--f-body);font-weight:500}
 .work-open .wt{font-family:var(--f-body);font-weight:500}
 .meta{margin-left:-8px}
@@ -884,11 +881,10 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 /* 角の丸み：左の一覧の枠もパネルと同じ14px */
 :root .side{border-radius:8px}
 /* トップ画面（1.47）：「すべて〜小説」は下線のタブ。「新規」は枠のない押すもので、行の右端に置く */
-:root .list-head{justify-content:flex-start;flex-wrap:nowrap;gap:12px}
 :root .new-link{margin-left:auto;display:inline-flex;align-items:center;gap:2px;min-height:32px;padding:0;border:0;background:transparent;color:var(--accent-strong);font-size:14px;white-space:nowrap}
 :root .new-link svg{width:14px;height:14px}
 /* 幅380px以下（iPhone SE など）は、タブの左右の余白を10pxに詰めて、「新規」と1行に収める */
-@media (max-width:380px){:root .list-head .seg{--seg-pad:10px}}
+@media (max-width:380px){:root .list-top .seg{--seg-pad:8px}}
 /* 設定メニュー（1.45）：Tebikae の設定メニューと同じ寸法（幅600・余白20・角14・部品の間16、見出し14太字、説明12） */
 :root .modal.settings{max-width:600px;padding:20px;gap:16px;border-radius:8px;margin-top:-16px}
 :root .modal.settings:focus{outline:none}
@@ -937,15 +933,12 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root{--sel:#E6E9E9;--hov:#F0F1F1;--hair:#E6E9E9}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--sel:#2C3335;--hov:#262C2E;--hair:#2C3335}}
 :root[data-theme="dark"]{--sel:#2C3335;--hov:#262C2E;--hair:#2C3335}
-:root .brand{font-family:var(--f-body);font-size:18px;font-weight:400;letter-spacing:.02em}
 :root .tab[aria-current="page"],:root .seg button[aria-pressed="true"],:root .people-a .seg button[aria-pressed="true"],:root .people-a .f-role .seg button[aria-pressed="true"]{font-weight:400}
 /* 列の頭（Tebikae と同じ）：太字の見出しと右端の件数、その下に濃い線 */
 .pn-h{display:flex;align-items:flex-end;gap:10px;height:43px;box-sizing:border-box;margin:0;padding:0 2px 9px;border-bottom:1px solid var(--fg)}
 .pn-h h2,.pn-h b{margin:0;font-size:14px;font-weight:700;line-height:1.5}
 .pn-c{margin-left:auto;font-size:12px;line-height:1.5;color:var(--muted);white-space:nowrap}
 /* 作品一覧（1.59）：1つの作品を1行に。複製と削除のアイコンは常に出す */
-:root .list-head{margin-bottom:0}
-.list-head + .pn-h{margin-top:14px}
 .wl{padding-top:6px}
 .wl-row{display:flex;align-items:center;gap:0;min-height:40px;padding-right:4px;border-radius:5px}
 .wl-row:hover{background:var(--hov)}
@@ -1817,6 +1810,47 @@ function createWritingSettingsMenu(o){
 :root .wu-owner-gate #syncOwnerFreshStatus:empty{display:none}
 /* Never override visibility controlled by the protection flow. */
 :root .wu-owner-gate[hidden],:root .wu-owner-gate [hidden]{display:none!important}
+
+/* 作品一覧：絞り込み・新規・全体操作を1本の55pxバーにまとめる。 */
+:root .topbar-in.list-top{height:54px;min-height:54px;box-sizing:border-box;flex-wrap:nowrap;padding-block:0;gap:8px}
+:root .list-top .spacer{display:block;min-width:0}
+:root .list-top .seg{flex:none}
+:root .list-top .new-link{margin-left:0;flex:none}
+:root .list-top #syncMark{margin-left:0}
+#app > .page{padding-block-start:10px}
+/* 作品詳細：広い横画面では、題名・タブ・操作を同じ高さに配置。 */
+:root .topbar-in.work-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"heading tabs tools";height:54px;min-height:54px;box-sizing:border-box;padding-block:0;gap:0 12px}
+.work-top .work-heading{grid-area:heading;display:flex;align-items:center;gap:8px;min-width:0}
+:root .work-top .wtitle{flex:0 1 auto}
+:root .work-top .meta{margin-left:0}
+:root .work-top .tabs-row{grid-area:tabs;flex-wrap:nowrap;gap:6px;padding:0;min-width:0}
+:root .work-top .tabs-row .tabs{flex:1 1 auto;min-width:0;gap:0}
+:root .work-top .tabs-row .tab{padding-inline:12px}
+:root .work-top .tab-tools{gap:4px}
+:root .work-top .hd-icons{grid-area:tools;justify-self:end;gap:2px}
+:root .work-top .hd-icons .icon-btn{margin-left:0}
+@media(pointer:coarse){
+  :root .list-top .seg,:root .list-top .new-link{height:44px;min-height:44px}
+  :root .work-top .hd-icons .icon-btn,:root .work-top .tab-tools .icon-btn{width:44px;height:44px}
+  :root .work-top .back,:root .work-top .tabs-row .tab{min-height:44px}
+}
+/* iPhone等、1行に無理に詰め込めない幅では2行。既存の操作領域は縮めない。 */
+@media(max-width:1049px){
+  :root .topbar-in.work-top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heading tools" "tabs tabs";height:auto;min-height:0;padding-block:3px;gap:0 6px}
+  :root .work-top .tabs-row{justify-content:space-between}
+  :root .work-top .tabs-row .tabs{flex:0 1 auto}
+  :root .work-top .tabs-row .tab{padding-inline:10px}
+  :root .work-top .work-heading{gap:4px}
+  :root .work-top .hd-icons{gap:0}
+  :root .work-top .hd-icons .icon-btn,:root .work-top .tab-tools .icon-btn{width:32px;height:32px}
+  :root .work-top .tabs-row .tab,:root .work-top .back{min-height:32px}
+}
+@media(max-width:480px){
+  :root .list-top .seg{--seg-pad:8px}
+  :root .topbar-in.list-top{gap:5px}
+  :root .work-top .tabs-row .tab{padding-inline:8px}
+}
+
 </style>
 </head>
 <body>
@@ -2251,7 +2285,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.4';
+var VERSION = '1.98.5';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3647,19 +3681,19 @@ function flowRows(fields, cell, lead, trail, groupLead){
 function workHeader(w){
   var tabs = [['basic','基本'],['people','人物'],['plot','筋書き'],['boxes','箱書き'],['materials','資料']];
   var st = statusInfo();
-  return '<header class="topbar"><div class="wrap gut"><div class="topbar-in has-tabs">' +
+  return '<header class="topbar"><div class="wrap gut"><div class="topbar-in has-tabs work-top"><div class="work-heading">' +
     '<button type="button" class="back" data-act="go-list">' + ICON.back + '作品一覧</button>' +
     '<h1 class="wtitle" id="hdr-title">' + esc(w.title || '無題の作品') + '</h1>' +
     '<span class="meta">（' + esc(workMeta(w)) + '）</span>' +
-    '<span class="spacer"></span><span class="hd-icons">' +
+    '</div><div class="tabs-row"><nav class="tabs" aria-label="作品のタブ">' +
+    tabs.map(function(t){ return '<button type="button" class="tab" data-act="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') +
+    '</nav>' + boxInfo(w) + '</div><span class="hd-icons">' +
     '<button type="button" class="icon-btn" data-act="open-search" aria-label="作品内を検索" title="作品内を検索">' + ICON.search + '</button>' +
     '<button type="button" class="icon-btn" id="btn-undo" data-act="undo" aria-label="元に戻す" title="元に戻す"' + (H.undo.length ? '' : ' disabled') + '>' + ICON.undo + '</button>' +
     '<button type="button" class="icon-btn" id="btn-redo" data-act="redo" aria-label="やり直す" title="やり直す"' + (H.redo.length ? '' : ' disabled') + '>' + ICON.redo + '</button>' +
     '<button type="button" class="icon-btn" data-act="open-hist" aria-label="以前の版" title="以前の版">' + ICON.hist + '</button>' +
     '<button type="button" class="icon-btn" data-act="pdf" aria-label="PDFで書き出す" title="PDFで書き出す">' + ICON.pdf + '</button>' + syncMarkHTML(st) +
-    '</span></div><div class="tabs-row"><nav class="tabs" aria-label="作品のタブ">' +
-    tabs.map(function(t){ return '<button type="button" class="tab" data-act="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') +
-    '</nav>' + boxInfo(w) + '</div></div></header>';
+    '</span></div></div></header>';
 }
 
 /* 箱書きを表示している間だけ、タブの行の右にシーンの件数と合計を出す */
@@ -3700,13 +3734,12 @@ function renderList(){
   }
   var st = statusInfo();
   return '<header class="topbar"><div class="wrap list-w gut"><div class="topbar-in list-top">' +
-    '<div class="brand">Kousei</div><span class="spacer"></span>' +
+    '<div class="seg" role="group" aria-label="作品の種類で絞り込む">' +
+    filters.map(function(f){ return '<button type="button" data-act="list-filter" data-v="' + f[0] + '" aria-pressed="' + (S.listFilter === f[0] ? 'true' : 'false') + '">' + f[1] + '</button>'; }).join('') +
+    '</div><span class="spacer"></span><button type="button" class="new-link" data-act="new-work">' + ICON.plus + '新規</button>' +
     '<button type="button" class="icon-btn" data-act="open-settings" aria-label="設定" title="設定" aria-haspopup="menu" aria-expanded="false">' + ICON.gear + '</button>' + syncMarkHTML(st) +
     '</div></div></header>' +
-    '<main class="page gut"><div class="wrap list-w">' +
-    '<div class="list-head"><h1 class="sr">作品一覧</h1><div class="seg" role="group" aria-label="作品の種類で絞り込む">' +
-    filters.map(function(f){ return '<button type="button" data-act="list-filter" data-v="' + f[0] + '" aria-pressed="' + (S.listFilter === f[0]) + '">' + f[1] + '</button>'; }).join('') +
-    '</div><button type="button" class="new-link" data-act="new-work">' + ICON.plus + '新規</button></div>' +
+    '<main class="page gut"><div class="wrap list-w"><h1 class="sr">作品一覧</h1>' +
     (total ? '<div class="pn-h"><h2>作品</h2><span class="pn-c">' + works.length + '件</span></div>' : '') + rows +
     '</div></main>';
 }
@@ -4612,7 +4645,7 @@ function render(){
   var app=document.getElementById('app'),html='';
   paintRescue();
   if(ownerLocked()){
-   V.close();S.view='list';document.getElementById('topbar').innerHTML='<div class="wrap list-w gut"><div class="topbar-in list-top"><div class="brand">Kousei</div><span class="spacer"></span>'+syncMarkHTML(statusInfo())+'</div></div>';
+   V.close();S.view='list';document.getElementById('topbar').innerHTML='<div class="wrap list-w gut"><div class="topbar-in list-top"><span class="spacer"></span>'+syncMarkHTML(statusInfo())+'</div></div>';
    app.innerHTML='<main class="page gut"><div class="wrap list-w wu-owner-gate"><p role="status">'+(ownerConflict()?'端末データの所有者情報が一致しません。データ保護のため利用を停止しています。データは削除していません。':Store.authKnown?'この端末の作品はアカウントに関連付けられています。元のアカウントでログインしてください。':'読み込み中…')+'</p>'+(Store.authKnown&&!ownerConflict()?'<button type="button" class="prow" data-act="open-settings">ログイン・設定</button>':'')+'</div></main>';
    if(S.modal&&S.modal.type==='settings')refreshSettings();else{S.modal=null;renderModal(false)}return;
   }
