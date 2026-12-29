@@ -1,0 +1,27 @@
+name: Kousei aligned toolbar focused check
+on:
+  push:
+    branches: [codex/kousei-toolbar-align-20261229]
+permissions:
+  contents: read
+jobs:
+  toolbar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: tacoz9119-spec/kousei
+          ref: 518d054f15fccdfd03750c5aa5bb50ee50b5af80
+          path: kousei
+          persist-credentials: false
+      - name: Check toolbar grouping and stationary tabs
+        run: |
+          google-chrome --version
+          python3 -m venv .testvenv
+          .testvenv/bin/pip -q install playwright==1.66.1
+          .testvenv/bin/python review/review-align.py
