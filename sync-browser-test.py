@@ -482,6 +482,24 @@ with sync_playwright() as p:
         page.locator('button[data-act="open-work"][data-id="w-item"]').click()
         assert page.locator('#b-venue').evaluate("e=>getComputedStyle(e).fontSize")==expected
         assert page.locator('#b-len').evaluate("e=>getComputedStyle(e).fontSize")==expected
+        # Check actual layout, not just the presence of the count text.
+        for tab,sel,label,count in [('people','.kp-w > .pn-h','人物','0人'),
+                                    ('materials','.materials > .pn-h','資料','0件')]:
+            page.locator('[data-act="tab"][data-v="'+tab+'"]').click()
+            head=page.locator(sel)
+            assert head.locator('h2').inner_text()==label
+            assert head.locator('.pn-c').inner_text()==count
+            pos=head.evaluate("""e=>{
+                const h=e.getBoundingClientRect(), a=e.querySelector('h2').getBoundingClientRect(),
+                    b=e.querySelector('.pn-c').getBoundingClientRect(),
+                    c=e.querySelector('.kp-add').getBoundingClientRect(), s=getComputedStyle(e);
+                return {gap:b.left-a.right, expected:parseFloat(s.columnGap),
+                        right:h.right-c.right, padding:parseFloat(s.paddingRight),
+                        free:c.left-b.right};
+            }""")
+            assert abs(pos['gap']-10)<1 and abs(pos['expected']-10)<1,(w,tab,pos)
+            assert abs(pos['right']-pos['padding'])<1 and pos['free']>=10,(w,tab,pos)
+        print(f'PASS: people and materials heading/count positions at {w}px',flush=True)
         if w==1024:
             # The real editing nodes must survive background sync in tablet WebKit
             # and Chromium. No live account, no attempt to emulate the native keyboard.

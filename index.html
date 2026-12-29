@@ -1267,7 +1267,8 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .ks-h{height:43px;box-sizing:border-box;display:flex;align-items:flex-end;padding:0 2px 9px}
 /* 人物：一覧の画面 */
 :root .kp .kp-w{display:block;max-width:880px;margin:0 auto;padding-top:0;padding-bottom:60px}
-:root :is(.kp,.materials) .pn-h .kp-add{display:inline;width:auto;min-height:0;margin-left:18px;padding:0;border:0;background:transparent;color:var(--fg2);font-size:14px;line-height:1.5;white-space:nowrap}
+:root :is(.kp-w,.materials) > .pn-h > .pn-c{margin-left:0}
+:root :is(.kp,.materials) .pn-h .kp-add{display:inline;width:auto;min-height:0;margin-left:auto;padding:0;border:0;background:transparent;color:var(--fg2);font-size:14px;line-height:1.5;white-space:nowrap}
 :root :is(.kp,.materials) .pn-h .kp-add:hover{background:transparent;color:var(--fg)}
 .kp-list{padding-top:6px}
 .kp-list .p-row{display:flex;align-items:stretch;border-radius:5px}
@@ -2246,7 +2247,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.1';
+var VERSION = '1.98.2';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
