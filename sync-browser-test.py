@@ -315,14 +315,14 @@ with sync_playwright() as p:
     assert round(sub.bounding_box()['width'])==round(menu.bounding_box()['width'])==276,sub.bounding_box()
     assert sub.locator('.wsm-label').evaluate_all("es=>es.every(e=>{const r=document.createRange();r.selectNodeContents(e);const a=[...r.getClientRects()];return a.length>0&&Math.max(...a.map(x=>x.top))-Math.min(...a.map(x=>x.top))<1&&e.scrollWidth<=e.clientWidth+1})")
     assert sub.get_by_role('menuitem',name='ゴミ箱',exact=True).is_visible()
-    assert sub.get_by_role('menuitem',name='編集中の作品を緊急退避',exact=True).is_visible()
+    assert sub.get_by_role('menuitem',name='端末データを緊急退避',exact=True).is_visible()
     assert sub.get_by_role('menuitem',name='画像データを書き出す',exact=True).count()==0
     assert sub.get_by_role('menuitem',name='画像データを読み込む',exact=True).count()==0
     page.keyboard.press('Escape')
     menu.get_by_role('menuitem',name='ヘルプ',exact=True).click()
     help_table=page.locator('.common-help-table')
     help_table.wait_for(state='visible')
-    assert '設定からJSON形式' in help_table.inner_text()
+    assert '設定の「バックアップ」からJSON形式' in help_table.inner_text()
     assert re.search(r'Version \d+\.\d+\.\d+',help_table.locator('..').inner_text()) is None
     assert 'PDFの書体：' not in help_table.locator('..').inner_text() and not page.locator('.common-help-license:visible').count()
     help_style=help_table.evaluate("t=>{const p=t.parentElement,a=getComputedStyle(p),h=getComputedStyle(p.querySelector('h2')),first=getComputedStyle(t.querySelector('th')),last=getComputedStyle(t.querySelector('tr:last-child td'));return {width:Math.round(p.getBoundingClientRect().width),padding:a.padding,gap:a.gap,title:h.fontSize,weight:h.fontWeight,line:first.borderBottomWidth,color:first.borderBottomColor,last:last.borderBottomWidth,cellPadding:first.paddingTop}}")
@@ -436,7 +436,7 @@ with sync_playwright() as p:
     ev('T.showSettings()')
     page.get_by_role('button',name='設定',exact=True).click()
     page.get_by_role('menuitem',name='データ管理',exact=True).click()
-    assert page.get_by_role('menuitem',name='編集中の作品を緊急退避',exact=True).is_visible()
+    assert page.get_by_role('menuitem',name='端末データを緊急退避',exact=True).is_visible()
     page.keyboard.press('Escape');page.keyboard.press('Escape')
     assert ev('T.failRescue()') is True
     calls_pre=ev('T.calls()');ev('T.manual()');assert ev('T.calls()')==calls_pre and ev('T.status().last')==0

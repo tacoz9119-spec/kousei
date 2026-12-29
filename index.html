@@ -2285,7 +2285,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.10';
+var VERSION = '1.98.11';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3760,7 +3760,7 @@ const settingsMenu=createWritingSettingsMenu({
   anchor:()=>document.querySelector('.list-top [data-act="open-settings"]')||document.querySelector('button[aria-label="設定"][data-act="open-settings"]'),
   locked:ownerLocked,theme:getTheme,setTheme:setTheme,
   backup:exportBackup,restore:()=>document.getElementById('import-file').click(),
-  trash:()=>V.showTrash().catch(V.err),rescue:rescueLocal,rescueLabel:'編集中の作品を緊急退避',
+  trash:()=>V.showTrash().catch(V.err),rescue:rescueLocal,rescueLabel:'端末データを緊急退避',
   sync:()=>openModal({type:'settings'}),help:()=>openModal({type:'help'})
 });
 /* 配色（1.45）。選んだものはこの端末だけに記憶する（同期しない） */
@@ -4579,7 +4579,7 @@ function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
   if(m.type === 'material-image') return materialImageModalHTML(m);
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">資料</th><td>作品ごとに「＋ 資料を追加」でタイトル・本文・画像を登録。URLは自動でリンク化。画像を押すと画像名の確認・削除が可能です。画像の実体は端末に保存し、参照情報のみ同期します。</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を選んで再登録。画像ファイルは同期・バックアップ対象外</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">書き出し</th><td>書類アイコンの「PDFで書き出す」から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>書類アイコンの「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からJSON形式で保存・読み込み</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「＋新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本</th><td>作品の基本情報を編集</td></tr><tr><th scope="row">人物</th><td>人物を登録し、ドラッグして並べ替え（タッチでは長押し）。人物画像はMac・iPadで追加・表示できる</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">資料</th><td>「＋ 資料を追加」でタイトル・本文・画像を登録。本文のURLは自動でリンク化し、クリックするとブラウザで開く。画像を押すと拡大・削除できる</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を押して再登録（資料では「画像を選ぶ」）</td></tr><tr><th scope="row">元に戻す</th><td>ツールバーの「元に戻す」「やり直す」のアイコンで編集を戻す・やり直す</td></tr><tr><th scope="row">書き出し</th><td>書類アイコンの「PDFで書き出す」から基本・人物・筋書き・箱書きを選択して出力。資料は対象外</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は同期しない</td></tr><tr><th scope="row">以前の版</th><td>書類アイコンの「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定の「データ管理」→「ゴミ箱」から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定の「バックアップ」からJSON形式で保存・読み込み。作品・履歴・ゴミ箱も保存対象。画像ファイルは対象外</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは、設定の「データ管理」→「端末データを緊急退避」から読み込み済みの作品をJSON形式で退避。履歴・ゴミ箱・画像ファイルは対象外</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4836,7 +4836,7 @@ async function rescueLocal(){
   try{
     const data=rescueSnapshot(),raw=JSON.stringify(data,null,2);
     if(!data.works.length){toast('退避できる作品はありません。');return}
-    if(!confirm('現在メモリ上にある作品（'+data.works.length+'件）をJSONファイルに緊急退避します。\n画像実体（画像名・参照のみ保持）、履歴・ゴミ箱・旧形式の連続作品・旧ひな形・端末固有の設定・クラウドにしかない作品は含みません。通常のバックアップではありません。\n復旧後に「バックアップから読み込む」で追加できます。画像の再選択が必要になる場合があります。既存データは置き換えません。\n退避ファイルを保存しますか？'))return;
+    if(!confirm('現在アプリに読み込まれている作品（'+data.works.length+'件）をJSONファイルに緊急退避します。\n画像ファイル（参照情報のみ保持）、履歴・ゴミ箱・旧形式の連続作品・旧ひな形・端末固有の設定・クラウドにしかない作品は含みません。通常のバックアップではありません。\n復旧後に「バックアップから読み込む」で追加できます。画像の再選択が必要になる場合があります。既存データは置き換えません。\n退避ファイルを保存しますか？'))return;
     if(ownerLocked())return;
     await saveFile(BAK.filename('Kousei').replace('-backup-','-編集中データ退避-'),raw,'application/json');
     toast('退避ファイルを作成しました。保存先をご確認ください。',5000);
@@ -4851,7 +4851,7 @@ async function exportBackup(){
     const pack=await BAK.pack('Kousei',VERSION,data,hs||[],{},warnings,{documents:true,templates:true,history:'端末のみ',images:'参照情報のみ',settings:'端末固有設定は対象外'});
     if(!confirm(BAK.exportNotice(pack.manifest)))return;
     await saveFile(BAK.filename('Kousei'),pack.blob,'application/json');toast('バックアップを保存しました。');
-  }catch(e){if(e.code!=='declined')toast('バックアップを保存できません：'+e.message+(localError?'。「編集中の作品を緊急退避」をお使いください。':''))}
+  }catch(e){if(e.code!=='declined')toast('バックアップを保存できません：'+e.message+(localError?'。「端末データを緊急退避」をお使いください。':''))}
 }
 async function importBackup(file){
   try{
@@ -4874,7 +4874,7 @@ async function importBackup(file){
       for(const t of candidates){if(!BAK.obj(t))BAK.fail('ひな形が不正です。');BAK.nestedIds(t);if(BAK.canonical(t)!==BAK.canonical(S.templates)&&!archives.some(a=>BAK.canonical(a)===BAK.canonical(t))){archives.push(BAK.clone(t));nTemplate++}}
       if(nTemplate)w.push('異なるひな形 '+nTemplate+'件は独立した退避版として端末に保存します。現行の固定ひな形は変更しません。');
       const hp=await V.importPlan(incomingTrash,input.history,p.mapping,(b,id)=>vaultBody(b,id,null,ap.map),(h,target)=>{h.body=JSON.stringify(vaultBody(backupHistoryBody(h),target,null,ap.map));return h},w);
-      if(!confirm(BAK.preview(p,w,['画像追加：'+ap.add.size+'件','追加履歴：'+hp.history.length+'件','追加ゴミ箱：'+hp.trash.length+'件','ひな形の退避版：'+nTemplate+'件'])))return;
+      if(!confirm(BAK.preview(p,w,['追加履歴：'+hp.history.length+'件','追加ゴミ箱：'+hp.trash.length+'件','ひな形の退避版：'+nTemplate+'件'])))return;
       if(backupState()!==before||(Store.user&&Store.user.uid)!==owner)BAK.fail('読み込み準備中にデータが変わりました。');
       const persisted=await IDB.get('state'),snap=JSON.parse(before);snap.backupTemplateArchives=archives;
       const created=[];
@@ -4892,7 +4892,7 @@ async function importBackup(file){
         if(savedState!==persisted)BAK.fail('別のタブでデータが変わりました。');await persistSnapshot(JSON.stringify(snap));
       }catch(e){await undoHistory().catch(()=>{});if(assetsWritten)await BAK.write(IMGDB.db,['imgs'],t=>{for(const k of ap.add.keys())t.objectStore('imgs').delete(k)}).catch(()=>{});throw e}
       for(const x of created){S.works[x.id]=x;M.works[x.id]=snap.meta.works[x.id]}
-      backupTemplateArchives=archives;persistLocalNow();syncDirty();render();toast('作品'+p.add.length+'件、履歴'+hp.history.length+'件、画像'+ap.add.size+'件を追加しました（重複'+p.skip.length+'件）');
+      backupTemplateArchives=archives;persistLocalNow();syncDirty();render();toast('作品'+p.add.length+'件、履歴'+hp.history.length+'件を追加しました（重複'+p.skip.length+'件）');
     })
   }catch(e){toast('読み込めません：'+e.message)}
 }
