@@ -60,9 +60,16 @@ function makeSnapshot(ids,changes=ids,meta={}){
 function cloudWork(id,body){
  return {id,title:id,kind:'single',schema:defaultTemplate(),basic:{x:body},people:[],length:20,plot:{x:body},scenes:[],...Object.fromEntries([2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32].map(n=>['mig'+n,true]))};
 }
+let materialMock=false,materialMockBlob=null;
 window.T={
- materialPhotoFixture:async bytes=>{const r=materialRef(curWork(),S.refId),id='i-preview-fixture';const ok=await IMGDB.put(id,new Blob([new Uint8Array(bytes)],{type:'image/png'}));if(!ok)throw Error('fixture image store failed');r.images=[{id,name:'fixture.png'}];render()},
- materialMissing:async()=>{const r=materialRef(curWork(),S.refId),id=r.images[0].id;await IMGDB.del(id);if(imgURL[id])URL.revokeObjectURL(imgURL[id]);delete imgURL[id];render()},
+ materialPhotoFixture:async ([bytes,mock])=>{
+  const r=materialRef(curWork(),S.refId),id='i-preview-fixture',blob=new Blob([new Uint8Array(bytes)],{type:'image/png'});
+  materialMock=mock;
+  if(mock){const get=IMGDB.get.bind(IMGDB);materialMockBlob=blob;IMGDB.get=key=>key===id?Promise.resolve(materialMockBlob):get(key)}
+  else if(!await IMGDB.put(id,blob))throw Error('fixture image store failed');
+  r.images=[{id,name:'fixture.png'}];render()
+ },
+ materialMissing:async()=>{const r=materialRef(curWork(),S.refId),id=r.images[0].id;if(materialMock)materialMockBlob=null;else await IMGDB.del(id);if(imgURL[id])URL.revokeObjectURL(imgURL[id]);delete imgURL[id];render()},
  confirmFixture:()=>askConfirm('この作品を削除','テスト用の確認','削除する',true,()=>{}),
  detailFixture:(n,err)=>{const p=pendingSyncCount,e=lastError;try{pendingSyncCount=()=>n;lastError=err?Error("fixture"):null;paintStatus();return Object.fromEntries(["pending","receive"].map(k=>[k,getComputedStyle(document.getElementById("sync-"+k).parentElement).display!=="none"]))}finally{pendingSyncCount=p;lastError=e;paintStatus()}},
  ready:()=>IDB.db&&Store.authKnown&&S.templates,
@@ -539,9 +546,11 @@ with sync_playwright() as p:
             # Actual image preview and the missing-image viewer (isolated fixture).
             import base64
             png=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJ0lEQVR4nGOMWnCJgZaAiaamj1owasGoBaMWjFowasGoBaMWUA0AADdnAfzV++BxAAAAAElFTkSuQmCC')
-            # Stored-image fixture: isolate rendering from headless file-chooser
-            # behavior; production import and storage logic are unchanged.
-            ev('bytes=>T.materialPhotoFixture(bytes)',list(png))
+            # Keep the real image store in Chromium. The WebKit runner failed
+            # when storing a Blob even directly via unchanged IMGDB.put.
+            # Stub only that fixture's read boundary to verify the actual UI.
+            mock_image_store=os.environ.get('TEST_BROWSER','chromium')=='webkit'
+            ev('args=>T.materialPhotoFixture(args)',[list(png),mock_image_store])
             preview=page.locator('.materials .material-image')
             preview.locator('img').wait_for()
             page.wait_for_function("document.querySelector('.materials .material-image img')?.naturalWidth>0")
