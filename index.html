@@ -1787,20 +1787,22 @@ function createWritingSettingsMenu(o){
 :root .wu-owner-gate[hidden],:root .wu-owner-gate [hidden]{display:none!important}
 
 /* 作品一覧：絞り込み・新規・全体操作を1本の55pxバーにまとめる。 */
-:root .topbar-in.list-top{height:54px;min-height:54px;box-sizing:border-box;flex-wrap:nowrap;padding-block:0;gap:8px}
+:root .topbar-in.list-top{--list-top-gap:8px;height:54px;min-height:54px;box-sizing:border-box;flex-wrap:nowrap;padding-block:0;gap:var(--list-top-gap)}
 :root .list-top .spacer{display:block;min-width:0}
-:root .list-top .seg{display:grid;grid-template-columns:repeat(3,64px);flex:none}
+:root .list-top .seg{display:grid;grid-template-columns:66px 52px 52px;flex:none}
 :root .list-top .seg button{padding-inline:4px}
 :root .list-top .seg button[aria-pressed="true"],:root .work-top .tabs-row .tab[aria-current="page"]{font-weight:700}
 :root .list-top .toolbar-divider{flex:0 0 1px;height:20px;background:var(--line)}
-:root .list-top .new-link{margin-left:0;flex:none}
-:root .list-top #syncMark{margin-left:0}
+:root .list-top .new-link{margin-left:0;flex:none;gap:4px}
+/* Match Tebikae: the gear and sync control have a net gap of .25px between their hit regions. */
+:root .list-top #syncMark{margin-left:calc(.25px - var(--list-top-gap))}
 #app > .page{padding-block-start:10px}
 /* 作品詳細：広い横画面では、題名・タブ・操作を同じ高さに配置。 */
 :root .topbar-in.work-top{display:grid;grid-template-columns:minmax(0,315px) 288px auto minmax(max-content,1fr);grid-template-areas:"heading tabs tools status";height:54px;min-height:54px;box-sizing:border-box;padding-block:0;gap:0 12px}
-:root .topbar .work-wrap{padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
-:root .work-top .work-heading{grid-area:heading;display:flex;align-items:center;gap:16px;min-width:0}
-:root .work-top .back{padding-inline:0;flex:none}
+:root .topbar .work-wrap,:root .topbar .list-w{padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+:root .work-top .work-heading{grid-area:heading;display:flex;align-items:center;gap:24px;min-width:0}
+:root .work-top .back{padding-inline:0;flex:none;color:var(--muted);font-size:14px;font-weight:400}
+:root .work-top .back svg{width:16px;height:16px;flex:none}
 :root .work-top .wtitle{flex:0 1 auto;font-size:18px;font-weight:400}
 :root .work-top .meta{margin-left:0;font-size:12px;color:var(--muted)}
 :root .work-top .work-status{grid-area:status;justify-self:end;display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
@@ -1819,11 +1821,12 @@ function createWritingSettingsMenu(o){
 }
 /* Match the title-zone width convention of the manuscript editors, allowing room for the list-back label. */
 @media(min-width:1050px) and (max-width:1240px){
-  :root .topbar-in.work-top{grid-template-columns:minmax(0,24vw) 288px auto minmax(max-content,1fr)}
+  :root .topbar-in.work-top{grid-template-columns:minmax(0,25vw) 288px auto minmax(max-content,1fr)}
 }
 /* iPhone等、1行に無理に詰め込めない幅では2行。既存の操作領域は縮めない。 */
 @media(max-width:1049px){
   :root .topbar-in.work-top{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"heading tools status" "tabs tabs tabs";height:auto;min-height:0;padding-block:3px;gap:0 6px}
+  :root .work-top .work-heading{gap:16px}
   :root .work-top .tabs-row{justify-content:space-between}
   :root .work-top .tabs-row .tabs{flex:0 1 288px}
   :root .work-top .hd-icons{gap:0}
@@ -1833,8 +1836,7 @@ function createWritingSettingsMenu(o){
   :root .work-top .tabs-row .tab,:root .work-top .back{min-height:32px}
 }
 @media(max-width:480px){
-  :root .list-top .seg{grid-template-columns:repeat(3,52px)}
-  :root .topbar-in.list-top{gap:5px}
+  :root .topbar-in.list-top{--list-top-gap:5px}
   :root .work-top .tabs-row .tab{padding-inline:4px}
 }
 
@@ -2281,7 +2283,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.8';
+var VERSION = '1.98.9';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
