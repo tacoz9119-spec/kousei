@@ -580,6 +580,27 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .ref-tawrap.has-link .ref-ta:not(:focus){color:transparent}
 .ref-tawrap.has-link .ref-ta:focus + .ref-view{display:none}
 .ref-view a{pointer-events:auto;color:var(--mk2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.materials{max-width:900px;margin:auto}
+.material-row{border-bottom:1px solid var(--hair);padding:12px 2px}
+.material-open{display:block;width:100%;padding:0;text-align:left;border:0;background:transparent;color:var(--fg);cursor:pointer}
+.material-open b{display:block;overflow-wrap:anywhere;font-size:14px}
+.material-preview{display:block;margin-top:5px;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.material-editor{display:flex;flex-direction:column;gap:10px}
+:root .materials .ta.auto:not(.k0){display:block;width:100%;box-sizing:border-box;height:calc(1.85em + 2px);min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg);font-size:14px;line-height:1.85;resize:none;overflow:hidden}
+:root .materials .ta.auto.material-title:not(.k0){font-size:18px;font-weight:600}
+:root .materials .ref-tawrap.has-link .ref-ta:not(:focus){color:transparent}
+:root .materials .ta:focus{outline:none;background:transparent;box-shadow:none}
+.material-body .ref-view{padding:0;border:0;font-size:14px;line-height:1.85}
+.material-body .ref-view a{overflow-wrap:anywhere}
+.material-images{display:flex;flex-direction:column;gap:12px}
+.material-image{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.material-image img{display:block;max-width:100%;max-height:380px;object-fit:contain}
+.material-image-name{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.material-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.material-actions .danger,.material-image .danger{color:var(--danger)}
+@media(pointer:coarse) and (max-width:700px){:root .materials .ta.auto:not(.k0),.material-body .ref-view{font-size:16px}}
+/* Keep five work tabs reachable without growing the header on narrow devices. */
+@media(max-width:700px){.tabs-row .tabs{flex:1 1 0;min-width:0}.tabs-row .tab{padding-inline:12px}}
 @media (max-width: 760px){ .ref-grid{grid-template-columns:minmax(0,1fr)} }
 .unit-sel{width:auto;height:35px;padding:0 6px;font-size:14px;flex:none}
 .box-side .box-sel{height:35px;font-size:14px;width:auto}
@@ -2226,7 +2247,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.97.22';
+var VERSION = '1.98.0';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3553,7 +3574,7 @@ function flowRows(fields, cell, lead, trail, groupLead){
   return rows.map(function(r){ return '<div class="frow">' + r.join('') + '</div>'; }).join('');
 }
 function workHeader(w){
-  var tabs = [['basic','基本'],['people','人物'],['plot','筋書き'],['boxes','箱書き']];
+  var tabs = [['basic','基本'],['people','人物'],['plot','筋書き'],['boxes','箱書き'],['materials','資料']];
   var st = statusInfo();
   return '<header class="topbar"><div class="wrap gut"><div class="topbar-in has-tabs">' +
     '<button type="button" class="back" data-act="go-list">' + ICON.back + '作品一覧</button>' +
@@ -4119,7 +4140,70 @@ function cardHTML(sc, n, schema, w){
 }
 
 
-/* ---------- 資料 ---------- */
+/* ---------- 作品専用の資料 ---------- */
+function materialRefs(w){return (Array.isArray(w?.refs)?w.refs:[]).filter(r=>r&&r.kind==='material-v1')}
+function materialRef(w,id){return materialRefs(w).find(r=>r.id===id)}
+function createMaterial(w,id,stamp){
+  if(!w||w.refs!=null&&!Array.isArray(w.refs))return null;
+  const r={id,kind:'material-v1',title:'',text:'',images:[],updated:stamp};
+  (w.refs||(w.refs=[])).unshift(r);return r;
+}
+function renderMaterials(w){
+  const list=materialRefs(w);
+  const rows=list.map(r=>{
+    const id=esc(r.id),name=esc(r.title||'無題'),imgs=Array.isArray(r.images)?r.images:[];
+    if(S.refId!==r.id)return '<article class="material-row"><button type="button" class="material-open" data-act="material-open" data-id="'+id+'"><b>'+name+'</b>'+(r.text?'<span class="material-preview">'+esc(String(r.text).replace(/\s+/g,' '))+'</span>':'')+(imgs.length?'<span class="material-image-name">画像 '+imgs.length+'件</span>':'')+'</button></article>';
+    return '<article class="material-row material-editor">'+
+      '<textarea id="rt-'+id+'" class="ta auto material-title" rows="1" data-bind="R:'+id+'|title" aria-label="資料のタイトル" placeholder="タイトル">'+esc(r.title||'')+'</textarea>'+
+      '<div class="ref-tawrap material-body'+(hasUrl(r.text)?' has-link':'')+'"><textarea id="rb-'+id+'" class="ta auto ref-ta" rows="1" data-bind="R:'+id+'|text" aria-label="資料の本文" placeholder="本文・URL">'+esc(r.text||'')+'</textarea><div class="ref-view">'+linkify(r.text)+'</div></div>'+
+      (imgs.length?'<div class="material-images">'+imgs.map(im=>'<div class="material-image" data-ref="'+id+'" data-image="'+esc(im.id)+'" data-name="'+esc(im.name||'画像')+'"><div class="material-photo"></div><span class="material-image-name">'+esc(im.name||'画像')+'</span><button class="link-btn danger" type="button" data-act="material-img-remove" data-id="'+id+'" data-v="'+esc(im.id)+'">画像を外す</button></div>').join('')+'</div>':'')+
+      '<div class="material-actions"><button class="link-btn" type="button" data-act="material-img-add" data-id="'+id+'">＋画像</button><button class="link-btn danger" type="button" data-act="material-delete" data-id="'+id+'">削除</button><span class="spacer"></span><button class="link-btn" type="button" data-act="material-close">閉じる</button></div></article>';
+  }).join('');
+  return '<main class="page gut"><div class="wrap materials"><div class="pn-h"><h2>資料一覧</h2><span class="pn-c">'+list.length+'件</span><button class="link-btn" type="button" data-act="material-add">＋追加</button></div>'+rows+'</div></main>';
+}
+function paintMaterialPhotos(root){
+  (root||document).querySelectorAll('.material-image').forEach(el=>{
+    const id=el.dataset.image,name=el.dataset.name;
+    loadImgURL(id).then(u=>{
+      if(!el.isConnected||el.dataset.image!==id)return;
+      const box=el.querySelector('.material-photo');if(!box)return;
+      if(u){const im=document.createElement('img');im.src=u;im.alt=name;box.replaceChildren(im)}
+      else box.innerHTML='<span class="material-image-name">この端末には画像がありません。</span> <button type="button" class="link-btn" data-act="material-img-restore" data-id="'+esc(el.dataset.ref)+'" data-v="'+esc(id)+'">画像を選ぶ</button>';
+    });
+  });
+}
+function materialPick(id,restoreId=''){
+  if(ownerLocked()||syncWait||!materialRef(curWork(),id))return;
+  let inp=document.getElementById('material-file');
+  if(!inp){inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.id='material-file';inp.hidden=true;inp.addEventListener('change',onMaterialFiles);document.body.appendChild(inp)}
+  inp.multiple=!restoreId;inp.dataset.work=S.workId;inp.dataset.ref=id;inp.dataset.restore=restoreId;inp.dataset.owner=stateOwner();inp.value='';inp.click();
+}
+function materialImageTarget(workId,refId,owner){
+  if(ownerLocked()||syncWait||stateOwner()!==owner||S.view!=='work'||S.workId!==workId||S.tab!=='materials')return null;
+  const w=curWork(),r=materialRef(w,refId);return r?{w,r}:null;
+}
+async function onMaterialFiles(e){
+  const inp=e.target,files=Array.from(inp.files||[]),workId=inp.dataset.work,refId=inp.dataset.ref,restoreId=inp.dataset.restore,owner=inp.dataset.owner;
+  if(!files.length)return;
+  const added=[];
+  for(const file of files){
+    if(!/^image\//.test(file.type||'')&&!/\.(jpe?g|png|gif|webp|heic|heif)$/i.test(file.name||'')){toast('画像のファイルを選んでください');continue}
+    let target=materialImageTarget(workId,refId,owner);
+    if(!target)return;
+    if(restoreId&&!(target.r.images||[]).some(im=>im.id===restoreId))return;
+    const blob=await shrinkImage(file);target=materialImageTarget(workId,refId,owner);if(!target)return;
+    if(restoreId&&!(target.r.images||[]).some(im=>im.id===restoreId))return;
+    const id=restoreId||'i'+uid(),ok=await IMGDB.put(id,blob);
+    if(!ok){toast('この端末に画像を保存できませんでした');continue}
+    if(imgURL[id])URL.revokeObjectURL(imgURL[id]);delete imgURL[id];
+    target=materialImageTarget(workId,refId,owner);if(!target)return;
+    if(restoreId){render();toast('この端末にも画像を保存しました');return}
+    added.push({id,name:file.name||'画像'});
+  }
+  const target=materialImageTarget(workId,refId,owner);
+  if(added.length&&target){checkpoint();target.r.images=(target.r.images||[]).concat(added);target.r.updated=Date.now();saveWorkSoon(target.w);render()}
+}
+/* ---------- 旧資料（非表示のまま保存） ---------- */
 /* 1.62：Tebikae と同じ3列。左にカテゴリ、中央に見出しの一覧、右に中身（題名・本文・アウトライン）。
    カテゴリは作品ごとに自分で追加する（初めは「未分類」だけ）。名前の変更と削除は、行の右クリックか長押しのメニューから。
    削除したカテゴリの資料は未分類に戻る。iPhone などの狭い幅では、カテゴリを横に並べ、見出しを押すと中身の画面に替わる */
@@ -4360,7 +4444,7 @@ function moveRef(id, dir){
 function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</h2><button type="button" class="icon-btn m-close" data-act="close-modal" aria-label="閉じる" title="閉じる"' + (busy ? ' disabled' : '') + '>' + ICON.close + '</button></div>'; }
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を選んで再登録。画像ファイルは同期・バックアップ対象外</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯の「PDFで書き出す」から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からJSON形式で保存・読み込み</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">資料</th><td>作品ごとに「＋追加」でタイトル・本文・画像を登録。URLは自動でリンク化。画像の実体は端末に保存し、参照情報のみ同期します。</td></tr><tr><th scope="row">基本・人物</th><td>基本情報を編集し、人物タブで登場人物や画像を登録。人物をドラッグして並べ替え（タッチでは長押し）</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を選んで再登録。画像ファイルは同期・バックアップ対象外</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">検索</th><td>帯の検索アイコンで作品内を検索</td></tr><tr><th scope="row">書き出し</th><td>帯の「PDFで書き出す」から、含める内容を選択して出力</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は端末のみ</td></tr><tr><th scope="row">以前の版</th><td>作品の帯の「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定からJSON形式で保存・読み込み</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは設定から編集中の作品をJSON形式で退避</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4443,13 +4527,14 @@ function render(){
   else if(S.view === 'work'){
     var w = curWork();
     if(!supportedWork(w)){ S.view = 'list'; return render(); }
-    /* 1.63：資料のタブは外した（書いてあった資料のデータは消さずに残す） */
-    if(!['basic','people','plot','boxes'].includes(S.tab)) S.tab = 'basic';
+    /* 資料 v1：旧資料はそのまま保持し、新規資料のみ簡潔な一覧で操作する。 */
+    if(!['basic','people','plot','boxes','materials'].includes(S.tab)) S.tab = 'basic';
     html = workHeader(w);
     if(S.tab === 'basic') html += renderBasic(w);
     else if(S.tab === 'people') html += renderPeople(w);
     else if(S.tab === 'plot') html += '<main class="page gut"><div class="wrap kd-w">' + plotBlock('W', w, w.length, false) + '</div></main>';
     else if(S.tab === 'boxes') html += '<main class="page gut"><div class="wrap kd-w">' + boxesBlock(w, sceneCtx()) + '</div></main>';
+    else if(S.tab === 'materials') html += renderMaterials(w);
     /* 件数とコピーのボタン（1.52）：画面の中身のいちばん上にも置き、帯のタブの行に入りきらない幅では、こちらだけを出す */
     var ti = boxInfo(w);
     if(ti) html = html.replace(/(<main class="page gut"><div class="wrap[^"]*">)/, '$1<div class="tab-tools-page' + (ti.indexOf('tt-boxes') >= 0 ? ' tt-boxes' : '') + '">' + ti + '</div>');
@@ -4460,7 +4545,7 @@ function render(){
   if(hm){ top.innerHTML = hm[1]; html = html.slice(hm[0].length); }
   app.innerHTML = html;
   fitAll(app);
-  paintPhotos(app);
+  paintPhotos(app);paintMaterialPhotos(app);
   if(S.modal && S.modal.type === 'settings') refreshSettings();
   if(syncWait) applyWaitRO();
   try{ localStorage.setItem(LOCAL_KEY + '-ui', JSON.stringify({listFilter:S.listFilter})); }catch(e){}
@@ -4564,6 +4649,7 @@ function backupWork(raw){
   BAK.str(x.title,'作品名');
   for(const k of ['basic','person','arc','card'])BAK.unique(x.schema[k]||[],'ひな形の項目');
   BAK.unique(x.people||[],'人物');BAK.unique(x.scenes||[],'場面');
+  BAK.unique(materialRefs(x),'資料').forEach(r=>{BAK.str(r.title,'資料タイトル');BAK.str(r.text,'資料本文');BAK.unique(r.images||[],'資料の画像').forEach(im=>BAK.str(im.name,'画像名'))});
   if(x.kind==='serial'){
     BAK.unique(x.episodes||[],'各話').forEach(e=>BAK.unique(e.scenes||[],'各話の場面'));
     const ids=new Set((x.episodes||[]).map(e=>e.id)),order=BAK.arr(x.epOrder||[],'各話の順序');
@@ -4579,7 +4665,8 @@ function backupWorkCompare(x){
 }
 function backupWorks(){return Object.values(S.works).map(w=>{const x=BAK.clone(w);if(w.kind==='serial')x.episodes=Object.values(S.episodes[w.id]||{}).map(BAK.clone);return backupWork(x)})}
 function backupImages(x,ids,map){
-  for(const p of x.people||[]){if(p.img&&p.img.id){const k=BAK.id(p.img.id);if(ids)ids.push(k);if(map){if(!map.has(k))BAK.fail('画像情報が不正です。');p.img.id=map.get(k)}}}
+  const refs=[...(x.people||[]).filter(p=>p.img&&p.img.id).map(p=>p.img),...materialRefs(x).flatMap(r=>r.images||[])];
+  for(const im of refs){const k=BAK.id(im.id);if(ids)ids.push(k);if(map){if(!map.has(k))BAK.fail('画像情報が不正です。');im.id=map.get(k)}}
   return x
 }
 function backupHistoryBody(h){const x=BAK.parse(BAK.str(h.body,'履歴本文'));if(!BAK.obj(x)||!BAK.obj(x.w))BAK.fail('履歴形式が不正です。');return x}
@@ -4776,7 +4863,7 @@ document.addEventListener('click', function(e){
     case 'reset-pass': resetPass(); break;
     case 'sign-in': signInNow(); break;
 
-    case 'tab': if(!['basic','people','plot','boxes'].includes(v))break; flushAll(); S.tab = v; render(); window.scrollTo(0,0); break;
+    case 'tab': if(!['basic','people','plot','boxes','materials'].includes(v))break; flushAll(); S.tab = v; render(); window.scrollTo(0,0); break;
 
     case 'pick-person': flushAll(); S.personId = id; S.pDetail = true; render(); window.scrollTo(0, 0); break;
     case 'img-add': imgPick(id, 'new'); break;
@@ -4820,6 +4907,23 @@ document.addEventListener('click', function(e){
     case 'add-scene': addScene(v); break;
     case 'scene-up': moveScene(id, -1); break;
     case 'scene-down': moveScene(id, 1); break;
+    case 'material-add': {
+      if(ownerLocked()||syncWait||!w)break;
+      checkpoint();const r=createMaterial(w,'r-'+uid(),Date.now());if(!r){toast('資料を追加できませんでした');break}
+      S.refId=r.id;saveWorkSoon(w);render();focusSoon('#rt-'+r.id);break;
+    }
+    case 'material-open': if(materialRef(w,id)){S.refId=id;render()}break;
+    case 'material-close': S.refId=null;render();break;
+    case 'material-delete': {
+      const r=materialRef(w,id);if(!r||ownerLocked()||syncWait||!confirm('「'+(r.title||'無題')+'」を削除しますか？'))break;
+      checkpoint();w.refs=w.refs.filter(x=>x!==r);S.refId=null;saveWorkSoon(w);render();toast('資料を削除しました。「元に戻す」で戻せます');break;
+    }
+    case 'material-img-add': materialPick(id);break;
+    case 'material-img-restore': materialPick(id,v);break;
+    case 'material-img-remove': {
+      const r=materialRef(w,id);if(!r||ownerLocked()||syncWait||!confirm('この資料から画像を外しますか？'))break;
+      checkpoint();r.images=(r.images||[]).filter(im=>im.id!==v);r.updated=Date.now();saveWorkSoon(w);render();break;
+    }
     case 'add-ref': addRefFromInput(); break;
     case 'ref-new-go': addRefFromInput(); break;
     case 'dup-ref':
@@ -5294,6 +5398,7 @@ function searchEntries(w){
   });
   plots(w, '筋書き・', {tab:'plot'});
   scenes(w.scenes || [], '箱書き・', {tab:'boxes'});
+  materialRefs(w).forEach(r=>{add('資料・タイトル',r.title,{tab:'materials',ref:r.id,focus:'#rt-'+r.id});add('資料・'+(r.title||'無題'),r.text,{tab:'materials',ref:r.id,focus:'#rb-'+r.id})});
   return out;
 }
 function normText(t){ try{ return String(t).normalize('NFKC').toLowerCase(); }catch(e){ return String(t).toLowerCase(); } }
@@ -5301,7 +5406,7 @@ function searchResultsHTML(q){
   S.searchHits = [];
   q = String(q || '').trim();
   var w = curWork();
-  if(!q) return '<p class="sub-l">' + '基本・人物・筋書き・箱書き' + 'に書いた文字を検索します。</p>';
+  if(!q) return '<p class="sub-l">' + '基本・人物・筋書き・箱書き・資料' + 'に書いた文字を検索します。</p>';
   if(!w) return '';
   var nq = normText(q), hits = [];
   searchEntries(w).forEach(function(e){ var at = normText(e.text).indexOf(nq); if(at >= 0) hits.push({e:e, at:at, len:q.length}); });

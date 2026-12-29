@@ -122,3 +122,30 @@ test('actual application adapter preserves click targets, drag lifecycle and reo
   assert(!html.includes('const GRIP=')&&!html.includes('class="grip" title="ドラッグして場面を並べ替える"'));
  }
 });
+
+test('new work materials preserve legacy entries and JSON image references, protect async upload ownership',async()=>{
+ require('./backup-v1.js');
+ const start=html.indexOf('function materialRefs(w)'),end=html.indexOf('/* ---------- 旧資料（非表示のまま保存）',start);
+ const funcs=html.slice(start,end);
+ const ext=n=>{const i=html.indexOf('function '+n+'(');return html.slice(i,html.indexOf('\n}',i)+2)};
+ const legacy={id:'r-old',title:'旧資料',cat:'c-old',outline:[{id:'ol-old',text:'旧アウトライン'}]};
+ const work={id:'w-test',kind:'novel',title:'作品',schema:{},refs:[legacy],people:[{id:'p-1',img:{id:'i-person',name:'顔'}}],scenes:[]};
+ let owner='owner',writes=[],saved=0,renders=0,count=0,locked=false,switchOwner=false;
+ const ctx=vm.createContext({URL,Date,BAK:globalThis.BackupV1,S:{view:'work',workId:'w-test',tab:'materials',refId:'r-new'},ownerLocked:()=>locked,syncWait:false,stateOwner:()=>owner,curWork:()=>work,shrinkImage:async f=>{if(switchOwner)owner='other';return f},IMGDB:{put:async(id,b)=>{writes.push([id,b]);return true}},imgURL:{},uid:()=>String(++count),checkpoint(){},saveWorkSoon(){saved++},render(){renders++},toast(){}});
+ const e=html.match(/function esc\(s\)\{[^\n]+/)[0];
+ const link=html.slice(html.indexOf('var URL_RE ='),html.indexOf('function refView(el)'));
+ vm.runInContext(e+'\n'+link+'\n'+funcs+'\n'+ext('backupWork')+'\n'+ext('backupImages'),ctx);
+ const r=ctx.createMaterial(work,'r-new',1);r.title='資料<&>';r.text='https://example.com';
+ assert.equal(ctx.materialRefs(work).length,1);assert.equal(work.refs[1],legacy);
+ assert.equal(ctx.materialRefs({}).length,0);assert.equal(ctx.createMaterial({refs:42},'r',1),null);
+ assert.match(ctx.renderMaterials(work),/資料&lt;&amp;&gt;/);assert.match(ctx.renderMaterials(work),/href="https:\/\/example.com" target="_blank"/);assert.doesNotMatch(ctx.renderMaterials(work),/旧資料/);
+ const upload=(files,restore='')=>ctx.onMaterialFiles({target:{files,dataset:{work:'w-test',ref:'r-new',owner:'owner',restore}}});
+ const files=[{name:'a.png',type:'image/png'},{name:'b.jpg',type:'image/jpeg'}];
+ await upload(files);assert.equal(r.images.length,2);assert.equal(writes.length,2);assert.equal(saved,1);
+ const id=r.images[0].id;await upload([files[0]],id);assert.equal(r.images.length,2);assert.equal(writes[2][0],id);assert.equal(saved,1);
+ const copy=ctx.backupWork(work),ids=[];ctx.backupImages(copy,ids);assert.deepEqual(ids,['i-person',r.images[0].id,r.images[1].id]);
+ assert.deepEqual(JSON.parse(JSON.stringify(copy.refs[1])),legacy);assert.equal(copy.refs[0].images[0].name,'a.png');
+ ctx.backupImages(copy,null,new Map(ids.map(v=>[v,v+'-new'])));assert.equal(copy.refs[0].images[0].id,id+'-new');assert.equal(r.images[0].id,id);
+ switchOwner=true;await upload([files[1]]);assert.equal(r.images.length,2);assert.equal(writes.length,3);assert.equal(saved,1);
+ locked=true;assert.equal(ctx.materialImageTarget('w-test','r-new','other'),null);
+});
