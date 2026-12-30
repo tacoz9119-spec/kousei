@@ -578,8 +578,9 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .material-preview{display:block;margin-top:4px;color:var(--muted);font-size:14px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .material-editor{display:flex;flex-direction:column;gap:var(--ko-field-space)}
 .material-detail .kp-nav{height:var(--wu-list-heading-height);margin-bottom:var(--wu-panel-gap)}
-.material-detail .material-nav-actions{display:flex;align-items:center;gap:var(--wu-panel-gap);margin-left:auto}
-.material-detail .material-heading{min-height:var(--wu-list-heading-height);box-sizing:border-box;display:flex;align-items:flex-end;padding:0 2px var(--wu-list-heading-bottom);border-bottom:1px solid var(--fg)}
+.material-detail .material-nav-actions{display:flex;align-items:center;gap:var(--wu-panel-gap);margin-left:auto;flex:none}
+.material-detail .material-heading{min-height:var(--wu-list-heading-height);box-sizing:border-box;display:flex;align-items:center;gap:var(--wu-panel-gap);padding:0 2px var(--wu-list-heading-bottom);border-bottom:1px solid var(--fg)}
+.material-detail .material-heading .material-title{flex:1 1 0;min-width:0}
 @media(pointer:coarse) and (max-width:700px){.material-detail .material-nav-actions .icon-btn{width:44px;height:44px}}
 :root .materials .ta.auto:not(.k0){display:block;width:100%;box-sizing:border-box;height:calc(1.75em + 2px);min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg2);font-size:14px;line-height:1.75;resize:none;overflow:hidden}
 :root .materials .ta.auto.material-title:not(.k0){font-size:18px;font-weight:600;line-height:1.45;height:calc(1.45em + 2px);color:var(--fg)}
@@ -1828,15 +1829,12 @@ function createWritingSettingsMenu(o){
 /* Balance the visible text and plus glyph, not the differently padded hit areas. */
 :root .list-top .toolbar-divider{flex:0 0 1px;height:20px;background:var(--line);margin-inline:calc(4px - var(--list-top-gap)) calc(15px - var(--list-top-gap))}
 :root .list-top .new-link{margin-left:0;flex:none;gap:4px}
-/* Match Tebikae: the gear and sync control have a net gap of .25px between their hit regions. */
-:root .list-top #syncMark{margin-left:calc(.25px - var(--list-top-gap))}
+:root .list-top #syncMark{margin-left:0}
 #app > .page{padding-block-start:10px}
 /* 作品詳細：広い横画面では、題名・タブ・操作を同じ高さに配置。 */
 :root .topbar-in.work-top{display:grid;grid-template-columns:minmax(0,315px) 288px auto minmax(max-content,1fr);grid-template-areas:"heading tabs tools status";height:54px;min-height:54px;box-sizing:border-box;padding-block:0;gap:0 12px}
 :root .topbar .work-wrap,:root .topbar .list-w{padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
-:root .work-top .work-heading{grid-area:heading;display:flex;align-items:center;gap:24px;min-width:0}
-:root .work-top .back{padding-inline:0;flex:none;color:var(--muted);font-size:14px;font-weight:400}
-:root .work-top .back svg{width:16px;height:16px;flex:none}
+:root .work-top .work-heading{grid-area:heading;display:flex;align-items:center;gap:16px;min-width:0}
 :root .work-top .wtitle{flex:0 1 auto;font-size:18px;font-weight:400}
 :root .work-top .meta{margin-left:0;font-size:12px;color:var(--muted)}
 :root .work-top .work-status{grid-area:status;justify-self:end;display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
@@ -1847,30 +1845,26 @@ function createWritingSettingsMenu(o){
 :root .work-top .tabs-row .tabs{display:grid;grid-template-columns:minmax(0,52px) minmax(0,52px) minmax(0,66px) minmax(0,66px) minmax(0,52px);width:288px;max-width:100%;min-width:0;flex:0 1 288px;gap:0}
 :root .work-top .tabs-row .tab{padding-inline:4px}
 :root .work-top .hd-icons{grid-area:tools;justify-self:start;gap:2px}
-/* Separate editing actions from the work document menu. */
-:root .work-top .toolbar-divider{flex:0 0 1px;height:20px;background:var(--line);margin-inline:4px}
 :root .work-top .hd-icons .icon-btn{margin-left:0}
 @media(pointer:coarse){
   :root .list-top .seg,:root .list-top .new-link{height:44px;min-height:44px}
   :root .work-top .hd-icons .icon-btn{width:44px;height:44px}
-  :root .work-top .back,:root .work-top .tabs-row .tab{min-height:44px}
+  :root .work-top .tabs-row .tab{min-height:44px}
 }
-/* Match the title-zone width convention of the manuscript editors, allowing room for the list-back label. */
+/* Match the title-zone width convention of the manuscript editors. */
 @media(min-width:1050px) and (max-width:1240px){
   :root .topbar-in.work-top{grid-template-columns:minmax(0,25vw) 288px auto minmax(max-content,1fr)}
 }
 /* iPhone等、1行に無理に詰め込めない幅では2行。既存の操作領域は縮めない。 */
 @media(max-width:1049px){
-  :root .topbar-in.work-top{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"heading tools status" "tabs tabs tabs";height:auto;min-height:0;padding-block:3px;gap:0 6px}
+  :root .topbar-in.work-top{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"heading tools status" "tabs tabs tabs";grid-template-rows:54px auto;height:auto;min-height:0;padding-block:0;gap:0 6px}
   :root .work-top .work-heading{gap:16px}
   :root .work-top .tabs-row{justify-content:space-between}
   :root .work-top .tabs-row::after{display:none}
   :root .work-top .tabs-row .tabs{flex:0 1 288px}
   :root .work-top .hd-icons{gap:0}
-  :root .work-top .toolbar-divider{margin-inline:2px}
   :root .work-top .hd-icons .icon-btn{width:32px;height:32px}
-  :root .work-top .hd-icons #bMan{width:32px;height:32px;min-width:32px;min-height:32px;flex:0 0 32px}
-  :root .work-top .tabs-row .tab,:root .work-top .back{min-height:32px}
+  :root .work-top .tabs-row .tab{min-height:32px}
 }
 @media(max-width:480px){
   :root .topbar-in.list-top{--list-top-gap:5px}
@@ -1936,11 +1930,6 @@ function createWritingSettingsMenu(o){
 <body>
 
 <header id="topbar" class="topbar"></header>
-<div id="workDocumentMenu" class="writing-settings-menu" role="menu" aria-label="作品" hidden>
-  <button type="button" class="wsm-item" role="menuitem" data-act="pdf"><span class="wsm-check" aria-hidden="true"></span><span class="wsm-label">PDFで書き出す</span></button>
-  <div class="wsm-separator" role="separator"></div>
-  <button type="button" class="wsm-item" role="menuitem" data-act="open-hist"><span class="wsm-check" aria-hidden="true"></span><span class="wsm-label">以前の版</span></button>
-</div>
 <div id="app"><div class="loading">読み込んでいます…</div></div>
 <div id="modal-root"></div><input id="import-file" hidden type="file" accept=".json,application/json">
 <div id="rescueNotice" hidden><span role="alert">端末に保存できません。アプリを閉じる前に退避してください。</span><button id="rescueNow" data-act="rescue" type="button">緊急退避</button></div>
@@ -2370,7 +2359,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.17';
+var VERSION = '1.98.18';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3761,43 +3750,23 @@ function flowRows(fields, cell, lead, trail, groupLead){
   if(needLead) rows.push([groupLead]);
   return rows.map(function(r){ return '<div class="frow">' + r.join('') + '</div>'; }).join('');
 }
+function appMenuButton(){
+  return '<button type="button" class="icon-btn" id="bSet" data-act="app-menu" aria-label="メニュー" title="メニュー" aria-haspopup="menu" aria-expanded="false" aria-controls="writingSettingsMenu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>';
+}
 function workHeader(w){
   var tabs = [['basic','基本'],['people','人物'],['plot','筋書き'],['boxes','箱書き'],['materials','資料']];
   var st = statusInfo();
   return '<header class="topbar"><div class="wrap gut work-wrap"><div class="topbar-in has-tabs work-top"><div class="work-heading">' +
-    '<button type="button" class="back" data-act="go-list">' + ICON.back + '作品一覧</button>' +
+    appMenuButton() +
     '<h1 class="wtitle" id="hdr-title">' + esc(w.title || '無題の作品') + '</h1>' +
     '</div><div class="tabs-row"><nav class="tabs" aria-label="作品のタブ">' +
     tabs.map(function(t){ return '<button type="button" class="tab" data-act="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') +
     '</nav></div><span class="hd-icons" role="group" aria-label="作品共通の操作">' +
     '<button type="button" class="icon-btn" id="btn-undo" data-act="undo" aria-label="元に戻す" title="元に戻す"' + (H.undo.length ? '' : ' disabled') + '>' + ICON.undo + '</button>' +
     '<button type="button" class="icon-btn" id="btn-redo" data-act="redo" aria-label="やり直す" title="やり直す"' + (H.redo.length ? '' : ' disabled') + '>' + ICON.redo + '</button>' +
-    '<span class="toolbar-divider" aria-hidden="true"></span>' +
-    '<button type="button" class="icon-btn" id="bMan" data-act="work-menu" aria-label="作品メニュー" title="作品メニュー" aria-haspopup="menu" aria-expanded="false" aria-controls="workDocumentMenu">' + ICON.document + '</button></span><span class="work-status"><span class="meta">' + esc(workMeta(w)) + '</span>' + syncMarkHTML(st) +
+    '</span><span class="work-status"><span class="meta">' + esc(workMeta(w)) + '</span>' + syncMarkHTML(st) +
     '</span></div></div></header>';
 }
-
-/* 作品メニュー：既存の共通ポップオーバーと同じ表示位置・キー操作。 */
-function closeWorkDocumentMenu(restore=false){
-  const m=document.getElementById('workDocumentMenu'),a=document.getElementById('bMan');
-  if(!m||m.hidden)return;
-  m.hidden=true;
-  if(a){a.setAttribute('aria-expanded','false');if(restore&&!ownerLocked())a.focus({preventScroll:true})}
-}
-function toggleWorkDocumentMenu(byKey){
-  const m=document.getElementById('workDocumentMenu'),a=document.getElementById('bMan');
-  if(!a||ownerLocked()||S.view!=='work')return;
-  if(!m.hidden){closeWorkDocumentMenu(true);return}
-  m.hidden=false;m.toggleAttribute('data-keyboard',byKey);
-  a.setAttribute('aria-expanded','true');placeWritingToolbarRoot(m,a);
-  if(byKey)m.querySelector('button').focus({preventScroll:true});
-}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#workDocumentMenu,#bMan'))closeWorkDocumentMenu()},true);
-document.addEventListener('keydown',e=>{
-  const m=document.getElementById('workDocumentMenu');
-  if(!m.hidden){m.setAttribute('data-keyboard','');writingToolbarMenuKey(e,m,null,{close:closeWorkDocumentMenu})}
-},true);
-window.addEventListener('resize',()=>closeWorkDocumentMenu());
 
 /* ---------- list ---------- */
 function renderList(){
@@ -3827,27 +3796,49 @@ function renderList(){
       }).join('') + '</div>';
   }
   var st = statusInfo();
-  return '<header class="topbar"><div class="wrap list-w gut"><div class="topbar-in list-top">' +
+  return '<header class="topbar"><div class="wrap list-w gut"><div class="topbar-in list-top">' + appMenuButton() +
     '<div class="seg" role="group" aria-label="作品の種類で絞り込む">' +
     filters.map(function(f){ return '<button type="button" data-act="list-filter" data-v="' + f[0] + '" aria-pressed="' + (S.listFilter === f[0] ? 'true' : 'false') + '">' + f[1] + '</button>'; }).join('') +
     '</div><span class="toolbar-divider" aria-hidden="true"></span><button type="button" class="new-link" data-act="new-work">' + ICON.plus + '新規</button><span class="spacer"></span>' +
-    '<button type="button" class="icon-btn" data-act="open-settings" aria-label="設定" title="設定" aria-haspopup="menu" aria-expanded="false">' + ICON.gear + '</button>' + syncMarkHTML(st) +
+    syncMarkHTML(st) +
     '</div></div></header>' +
     '<main class="page gut"><div class="wrap list-w"><h1 class="sr">作品一覧</h1>' +
     (total ? '<div class="pn-h"><h2>作品</h2><span class="pn-c">' + works.length + '件</span></div>' : '') + rows +
     '</div></main>';
 }
-/* ---------- 設定メニュー（1.45）：トップ画面のギヤのアイコンから開く。並びと書き方は Tebikae の設定メニューに合わせる ----------
-   配色 → バックアップ → 同期 → 書体と Version（Hongaki と同じ2行）。配色と同期はウェブアプリ版だけ */
+/* ---------- 全体メニュー：作品操作と共通設定を一階層で表示 ---------- */
 function settingsHTML(){return mhead('同期')+settingsSync();}
 const settingsMenu=createWritingSettingsMenu({
   version:()=>VERSION,
-  anchor:()=>document.querySelector('.list-top [data-act="open-settings"]')||document.querySelector('button[aria-label="設定"][data-act="open-settings"]'),
+  anchor:()=>document.getElementById('bSet'),
   locked:ownerLocked,theme:getTheme,setTheme:setTheme,
   backup:exportBackup,restore:()=>document.getElementById('import-file').click(),
   trash:()=>V.showTrash().catch(V.err),rescue:rescueLocal,rescueLabel:'端末データを緊急退避',
   sync:()=>openModal({type:'settings'}),help:()=>openModal({type:'help'})
 });
+document.getElementById('writingSettingsMenu').setAttribute('aria-label','メニュー');
+/* Add work-specific commands without changing the pinned common menu implementation. */
+function prependKouseiMenu(focusFirst=false){
+  const root=document.getElementById('writingSettingsMenu'),anchor=document.getElementById('bSet');
+  if(!anchor||root.hidden||root.querySelector('[data-key="work-list"]'))return;
+  const work=S.view==='work'&&supportedWork(curWork()),fragment=document.createDocumentFragment();
+  for(const item of [['work-list','作品一覧','go-list'],null,['pdf','PDFで書き出す','pdf'],['history','以前の版','open-hist'],null]){
+    if(!item){const d=document.createElement('div');d.className='wsm-separator';d.setAttribute('role','separator');fragment.append(d);continue}
+    const [key,label,act]=item,b=document.createElement('button');
+    b.type='button';b.className='wsm-item';b.dataset.key=key;b.dataset.act=act;
+    b.setAttribute('role','menuitem');b.disabled=!work;
+    const mark=document.createElement('span');mark.className='wsm-check';mark.setAttribute('aria-hidden','true');
+    const text=document.createElement('span');text.className='wsm-label';text.textContent=label;
+    b.append(mark,text);
+    // Use the common leaf hover behavior to close a previously opened submenu.
+    b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')root.querySelector('[data-key="sync"]')?.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'}))});
+    fragment.append(b);
+  }
+  root.prepend(fragment);placeWritingToolbarRoot(root,anchor);
+  if(focusFirst)root.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+}
+function toggleKouseiMenu(byKey){settingsMenu.toggle(byKey);prependKouseiMenu(true)}
+function backKouseiMenu(key){settingsMenu.back(key);prependKouseiMenu()}
 /* 配色（1.45）。選んだものはこの端末だけに記憶する（同期しない） */
 var THEME_KEY = 'kousei-theme';
 function getTheme(){ try{ var t = localStorage.getItem(THEME_KEY); return (t === 'light' || t === 'dark') ? t : 'auto'; }catch(e){ return 'auto'; } }
@@ -4361,11 +4352,12 @@ function renderMaterials(w){
 }
 function renderMaterialDetail(r){
   const id=esc(r.id),imgs=Array.isArray(r.images)?r.images:[];
-  const nav='<div class="kp-nav"><button type="button" class="kp-nb" data-act="material-close">‹ 資料一覧</button><div class="material-nav-actions">'+
+  const nav='<div class="kp-nav"><button type="button" class="kp-nb" data-act="material-close">‹ 資料一覧</button></div>';
+  const actions='<div class="material-nav-actions">'+
     '<button type="button" class="icon-btn" data-act="material-img-add" data-id="'+id+'" aria-label="画像を追加" title="画像を追加">'+ICON.plus+'</button>'+
-    '<button type="button" class="icon-btn card-more" data-act="material-menu" data-id="'+id+'" aria-label="この資料のメニュー" title="メニュー" aria-haspopup="menu" aria-expanded="false">'+ICON.more+'</button></div></div>';
+    '<button type="button" class="icon-btn card-more" data-act="material-menu" data-id="'+id+'" aria-label="この資料のメニュー" title="メニュー" aria-haspopup="menu" aria-expanded="false">'+ICON.more+'</button></div>';
   return '<main class="page gut"><div class="wrap kd-w materials material-detail">'+nav+'<article class="material-editor"><div class="material-heading">'+
-      '<textarea id="rt-'+id+'" class="ta auto material-title" rows="1" data-bind="R:'+id+'|title" aria-label="資料のタイトル" placeholder="タイトル">'+esc(r.title||'')+'</textarea>'+'</div>'+
+      '<textarea id="rt-'+id+'" class="ta auto material-title" rows="1" data-bind="R:'+id+'|title" aria-label="資料のタイトル" placeholder="タイトル">'+esc(r.title||'')+'</textarea>'+actions+'</div>'+
       '<div class="ref-tawrap material-body'+(hasUrl(r.text)?' has-link':'')+'"><textarea id="rb-'+id+'" class="ta auto ref-ta" rows="1" data-bind="R:'+id+'|text" aria-label="資料の本文" placeholder="本文・URL">'+esc(r.text||'')+'</textarea><div class="ref-view">'+linkify(r.text)+'</div></div>'+
       (imgs.length?'<div class="material-images">'+imgs.map(im=>'<button type="button" class="material-image" data-act="material-img-open" data-id="'+id+'" data-v="'+esc(im.id)+'" data-image="'+esc(im.id)+'" data-name="'+esc(im.name||'画像')+'" aria-label="'+esc(im.name||'画像')+'" aria-haspopup="dialog"><span class="material-photo"><span class="missing">画像を読み込み中…</span></span></button>').join('')+'</div>':'')+
       '</article></div></main>';
@@ -4675,7 +4667,7 @@ function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
   if(m.type === 'material-image') return materialImageModalHTML(m);
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「＋新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本</th><td>作品の基本情報を編集</td></tr><tr><th scope="row">人物</th><td>人物を登録し、ドラッグして並べ替え（タッチでは長押し）。人物画像はMac・iPadで追加・表示できる</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">資料</th><td>「＋ 資料を追加」で新規作成。一覧から資料を開いてタイトル・本文を編集し、上部の「＋」で画像を追加、「…」から資料を削除。本文のURLは自動でリンク化し、クリックするとブラウザで開く。画像を押すと拡大・削除できる</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を押して再登録（資料では「画像を選ぶ」）</td></tr><tr><th scope="row">元に戻す</th><td>ツールバーの「元に戻す」「やり直す」のアイコンで編集を戻す・やり直す</td></tr><tr><th scope="row">書き出し</th><td>書類アイコンの「PDFで書き出す」から基本・人物・筋書き・箱書きを選択して出力。資料は対象外</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は同期しない</td></tr><tr><th scope="row">以前の版</th><td>書類アイコンの「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定の「データ管理」→「ゴミ箱」から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定の「バックアップ」からJSON形式で保存・読み込み。作品・履歴・ゴミ箱も保存対象。画像ファイルは対象外</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは、設定の「データ管理」→「端末データを緊急退避」から読み込み済みの作品をJSON形式で退避。履歴・ゴミ箱・画像ファイルは対象外</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「＋新規」から作品の種類・長さなどを設定。左上のメニューの「作品一覧」で一覧へ戻る</td></tr><tr><th scope="row">基本</th><td>作品の基本情報を編集</td></tr><tr><th scope="row">人物</th><td>人物を登録し、ドラッグして並べ替え（タッチでは長押し）。人物画像はMac・iPadで追加・表示できる</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">資料</th><td>「＋ 資料を追加」で新規作成。一覧から資料を開いてタイトル・本文を編集し、資料名の右側の「＋」で画像を追加、「…」から資料を削除。本文のURLは自動でリンク化し、クリックするとブラウザで開く。画像を押すと拡大・削除できる</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を押して再登録（資料では「画像を選ぶ」）</td></tr><tr><th scope="row">元に戻す</th><td>ツールバーの「元に戻す」「やり直す」のアイコンで編集を戻す・やり直す</td></tr><tr><th scope="row">書き出し</th><td>左上のメニューの「PDFで書き出す」から基本・人物・筋書き・箱書きを選択して出力。資料は対象外</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は同期しない</td></tr><tr><th scope="row">以前の版</th><td>左上のメニューの「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>メニューの「データ管理」→「ゴミ箱」から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>メニューの「バックアップ」からJSON形式で保存・読み込み。作品・履歴・ゴミ箱も保存対象。画像ファイルは対象外</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは、メニューの「データ管理」→「端末データを緊急退避」から読み込み済みの作品をJSON形式で退避。履歴・ゴミ箱・画像ファイルは対象外</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4742,7 +4734,7 @@ window.addEventListener('storage',e=>{
  render();
 });
 function render(){
-  closeWorkDocumentMenu();
+  settingsMenu.close();
   if(cardMenu?.el.classList.contains('material-menu-popup'))closeCardMenu();
   var app=document.getElementById('app'),html='';
   paintRescue();
@@ -5047,7 +5039,7 @@ document.addEventListener('click', function(e){
       histReset(); render(); window.scrollTo(0,0);
       histSave(snapOf(id), 'open'); histMark(id); break;
     case 'open-trash': closeModal();V.showTrash().catch(V.err);break;
-    case 'open-hist': closeWorkDocumentMenu(); openHist(S.view === 'work' ? S.workId : null); break;
+    case 'open-hist': settingsMenu.close(); openHist(S.view === 'work' ? S.workId : null); break;
     case 'hist-pick': S.modal.sel = S.modal.sel === Number(v) ? null : Number(v); renderModal(false); break;
     case 'hist-restore': histRestore(Number(v)); break;
     case 'hist-dead': S.modal.back = S.modal.doc && S.works[S.modal.doc] ? S.modal.doc : S.modal.back; S.modal.doc = v; S.modal.sel = null; renderModal(false); break;
@@ -5065,7 +5057,7 @@ document.addEventListener('click', function(e){
       nw.id = nid; nw.title = (src.title || '無題の作品') + '（複製）'; nw.createdAt = Date.now(); delete nw.rev; delete nw.dev;
       S.works[nid] = nw;
       saveWorkSoon(nw); render(); toast('「' + nw.title + '」を作りました'); break;
-    case 'work-menu': toggleWorkDocumentMenu(e.detail===0); break;
+    case 'app-menu': toggleKouseiMenu(e.detail===0); break;
     case 'new-work':
       openModal({type:'new', kind:'single', title:'', len:''}); break;
     case 'nw-kind':
@@ -5077,9 +5069,9 @@ document.addEventListener('click', function(e){
       m.len = KINDS[v].def == null ? '' : KINDS[v].def;
       renderModal(false); break;
     case 'nw-create': createWork(); break;
-    case 'close-modal': {const type=S.modal?.type;closeModal();if(type==='help'||type==='settings')settingsMenu.back(type==='help'?'help':'sync');break;}
+    case 'close-modal': {const type=S.modal?.type;closeModal();if(type==='help'||type==='settings')backKouseiMenu(type==='help'?'help':'sync');break;}
     case 'confirm-ok': var fn = S.modal.onOk; if(fn) fn(); break;
-    case 'open-settings': if(ownerLocked()||!el.matches('[aria-label="設定"]'))openModal({type:'settings'});else settingsMenu.toggle(e.detail===0);break;
+    case 'open-settings': openModal({type:'settings'});break;
     case 'open-help': openModal({type:'help'}); break;
     case 'export': exportBackup(); break;
     case 'rescue': rescueLocal(); break;
@@ -5216,7 +5208,7 @@ document.addEventListener('click', function(e){
       var cg = scOnly(sceneCtx().list).filter(function(x){ return grpSegs(v).indexOf(x.seg) >= 0; });
       copyText(grpName(v) + 'のシーン', smartFull(boxesText(w, cg))); break;
     case 'pdf':
-      closeWorkDocumentMenu(); flushAll();
+      settingsMenu.close(); flushAll();
       var selp = {basic:true, people:true, plot:true, boxes:true};
       openModal({type:'pdf', sel:selp, busy:false, err:''}); break;
     case 'pdf-make': makePdf(); break;

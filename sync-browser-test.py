@@ -272,15 +272,16 @@ with sync_playwright() as p:
     # Pane boundaries match Tebikae; the toolbar keeps its original color.
     colors=ev("()=>{const r=document.documentElement,old=r.getAttribute('data-theme');try{return ['light','dark'].map(theme=>{r.setAttribute('data-theme',theme);const hair=getComputedStyle(r).getPropertyValue('--hair').trim();const pane=[].map((sel)=>{const e=document.querySelector(sel);const p=sel==='#cmts'?'::before':null;const c=getComputedStyle(e,p);return p?c.backgroundColor:c.borderRightColor});const toolbar=null;return {hair,pane,toolbar:toolbar?getComputedStyle(document.querySelector(toolbar)).backgroundColor:null}})}finally{if(old===null)r.removeAttribute('data-theme');else r.setAttribute('data-theme',old)}}")
     assert colors==[{'hair': '#E6E9E9', 'pane': [], 'toolbar': None}, {'hair': '#2C3335', 'pane': [], 'toolbar': None}],colors
-    gear=page.get_by_role('button',name='設定',exact=True)
+    gear=page.get_by_role('button',name='メニュー',exact=True)
     assert gear.locator('svg').evaluate("e=>getComputedStyle(e).width")=='16px'
     gear.click()
-    menu=page.get_by_role('menu',name='設定',exact=True)
+    menu=page.get_by_role('menu',name='メニュー',exact=True)
     menu.wait_for(state='visible')
     assert not page.locator('.common-settings:visible').count()
     assert round(menu.bounding_box()['width'])==276,menu.bounding_box()
     assert abs(menu.bounding_box()['y']-(gear.bounding_box()['y']+gear.bounding_box()['height']+4))<=1
-    assert menu.locator('.wsm-label').all_text_contents()==['配色', 'バックアップ', 'データ管理', '同期', 'ヘルプ']
+    assert menu.locator('.wsm-label').all_text_contents()==['作品一覧', 'PDFで書き出す', '以前の版', '配色', 'バックアップ', 'データ管理', '同期', 'ヘルプ']
+    assert menu.locator('.wsm-item:disabled .wsm-label').all_text_contents()==['作品一覧', 'PDFで書き出す', '以前の版']
     assert menu.locator('.wsm-separator:visible').count()>0
     assert menu.locator('.wsm-separator:visible').evaluate_all("""es=>{const p=document.createElement('span');p.style.color='var(--wu-hair)';document.body.append(p);const color=getComputedStyle(p).color;p.remove();return es.every(e=>{const c=getComputedStyle(e);return c.height==='1px'&&c.backgroundColor===color})}""")
     assert menu.locator('.wsm-version').inner_text()==version_label
@@ -322,7 +323,7 @@ with sync_playwright() as p:
     menu.get_by_role('menuitem',name='ヘルプ',exact=True).click()
     help_table=page.locator('.common-help-table')
     help_table.wait_for(state='visible')
-    assert '設定の「バックアップ」からJSON形式' in help_table.inner_text()
+    assert 'メニューの「バックアップ」からJSON形式' in help_table.inner_text()
     assert re.search(r'Version \d+\.\d+\.\d+',help_table.locator('..').inner_text()) is None
     assert 'PDFの書体：' not in help_table.locator('..').inner_text() and not page.locator('.common-help-license:visible').count()
     help_style=help_table.evaluate("t=>{const p=t.parentElement,a=getComputedStyle(p),h=getComputedStyle(p.querySelector('h2')),first=getComputedStyle(t.querySelector('th')),last=getComputedStyle(t.querySelector('tr:last-child td'));return {width:Math.round(p.getBoundingClientRect().width),padding:a.padding,gap:a.gap,title:h.fontSize,weight:h.fontWeight,line:first.borderBottomWidth,color:first.borderBottomColor,last:last.borderBottomWidth,cellPadding:first.paddingTop}}")
@@ -434,7 +435,7 @@ with sync_playwright() as p:
     load();ev('T.start(null)');ev('T.seed()')
     assert not page.locator('#rescueNotice').is_visible()
     ev('T.showSettings()')
-    page.get_by_role('button',name='設定',exact=True).click()
+    page.get_by_role('button',name='メニュー',exact=True).click()
     page.get_by_role('menuitem',name='データ管理',exact=True).click()
     assert page.get_by_role('menuitem',name='端末データを緊急退避',exact=True).is_visible()
     page.keyboard.press('Escape');page.keyboard.press('Escape')
@@ -502,6 +503,16 @@ with sync_playwright() as p:
         assert ev("()=>matchMedia('(pointer:coarse)').matches")
         ev('T.start(null)');ev('T.seed()')
         ev('T.prepareSettings()')
+        list_pos=page.locator('#bSet').bounding_box()
+        page.locator('button[data-act="open-work"][data-id="w-item"]').click()
+        work_pos=page.locator('#bSet').bounding_box()
+        assert all(abs(list_pos[k]-work_pos[k])<=1 for k in ('x','y','width','height')),(w,list_pos,work_pos)
+        page.locator('#bSet').click()
+        menu=page.get_by_role('menu',name='メニュー',exact=True)
+        assert menu.locator('.wsm-label').all_text_contents()==['作品一覧', 'PDFで書き出す', '以前の版', '配色', 'バックアップ', 'データ管理', '同期', 'ヘルプ']
+        assert not menu.locator('.wsm-item:disabled').count()
+        menu.get_by_role('menuitem',name='作品一覧',exact=True).click()
+        assert page.locator('button[data-act="open-work"][data-id="w-item"]').is_visible()
         page.locator('button[data-act="open-work"][data-id="w-item"]').click()
         assert page.locator('#b-venue').evaluate("e=>getComputedStyle(e).fontSize")==expected
         assert page.locator('#b-len').evaluate("e=>getComputedStyle(e).fontSize")==expected
@@ -532,7 +543,8 @@ with sync_playwright() as p:
             assert page.locator('.materials .pn-c').inner_text()=='0件'
             page.locator('[data-act="material-add"]').click()
             assert page.locator('.material-detail').count()==1 and not page.locator('.material-open,.materials > .pn-h').count()
-            assert page.locator('[data-act=material-img-add]').get_attribute('aria-label')=='画像を追加'
+            assert page.locator('.material-heading [data-act=material-img-add]').get_attribute('aria-label')=='画像を追加'
+            assert page.locator('.material-heading [data-act=material-menu]').count()==1 and not page.locator('.material-detail .kp-nav .material-nav-actions').count()
             assert not page.locator('.material-actions,[data-act=material-delete]').count()
             title=page.locator('.materials .material-title')
             body=page.locator('.materials textarea.ref-ta')
