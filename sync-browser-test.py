@@ -506,6 +506,7 @@ with sync_playwright() as p:
         list_pos=page.locator('#bSet').bounding_box()
         page.locator('button[data-act="open-work"][data-id="w-item"]').click()
         work_pos=page.locator('#bSet').bounding_box()
+        assert page.locator('.work-heading').evaluate("e=>getComputedStyle(e).columnGap")=='8px'
         assert all(abs(list_pos[k]-work_pos[k])<=1 for k in ('x','y','width','height')),(w,list_pos,work_pos)
         page.locator('#bSet').click()
         menu=page.get_by_role('menu',name='メニュー',exact=True)

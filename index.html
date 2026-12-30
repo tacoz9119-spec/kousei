@@ -1834,7 +1834,7 @@ function createWritingSettingsMenu(o){
 /* 作品詳細：広い横画面では、題名・タブ・操作を同じ高さに配置。 */
 :root .topbar-in.work-top{display:grid;grid-template-columns:minmax(0,315px) 288px auto minmax(max-content,1fr);grid-template-areas:"heading tabs tools status";height:54px;min-height:54px;box-sizing:border-box;padding-block:0;gap:0 12px}
 :root .topbar .work-wrap,:root .topbar .list-w{padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
-:root .work-top .work-heading{grid-area:heading;display:flex;align-items:center;gap:16px;min-width:0}
+:root .work-top .work-heading{grid-area:heading;display:flex;align-items:center;gap:8px;min-width:0}
 :root .work-top .wtitle{flex:0 1 auto;font-size:18px;font-weight:400}
 :root .work-top .meta{margin-left:0;font-size:12px;color:var(--muted)}
 :root .work-top .work-status{grid-area:status;justify-self:end;display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
@@ -1858,7 +1858,6 @@ function createWritingSettingsMenu(o){
 /* iPhone等、1行に無理に詰め込めない幅では2行。既存の操作領域は縮めない。 */
 @media(max-width:1049px){
   :root .topbar-in.work-top{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"heading tools status" "tabs tabs tabs";grid-template-rows:54px auto;height:auto;min-height:0;padding-block:0;gap:0 6px}
-  :root .work-top .work-heading{gap:16px}
   :root .work-top .tabs-row{justify-content:space-between}
   :root .work-top .tabs-row::after{display:none}
   :root .work-top .tabs-row .tabs{flex:0 1 288px}
@@ -2359,7 +2358,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.18';
+var VERSION = '1.98.19';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
