@@ -531,6 +531,9 @@ with sync_playwright() as p:
             assert page.locator('.materials .pn-h h2').inner_text()=='資料'
             assert page.locator('.materials .pn-c').inner_text()=='0件'
             page.locator('[data-act="material-add"]').click()
+            assert page.locator('.material-detail').count()==1 and not page.locator('.material-open,.materials > .pn-h').count()
+            assert page.locator('[data-act=material-img-add]').get_attribute('aria-label')=='画像を追加'
+            assert not page.locator('.material-actions,[data-act=material-delete]').count()
             title=page.locator('.materials .material-title')
             body=page.locator('.materials textarea.ref-ta')
             page.wait_for_function("document.activeElement===document.querySelector('.materials .material-title')")
@@ -585,6 +588,28 @@ with sync_playwright() as p:
             assert viewer.get_by_text('画像を削除',exact=True).count()==1
             viewer.get_by_role('button',name='閉じる').click()
             print('PASS: material image-only preview and click-to-open viewer, missing-image actions',flush=True)
+            page.locator('[data-act=material-close]').click()
+            assert page.locator('.materials > .pn-h .pn-c').inner_text()=='1件'
+            assert not page.locator('.material-detail,.material-editor').count()
+            row=page.locator('.material-open')
+            assert row.locator('b').inner_text()=='資料タイトル'
+            assert row.locator('.material-image-count').inner_text()=='1'
+            assert row.locator('.material-preview').inner_text()=='参照 https://example.com'
+            row.click()
+            assert not page.locator('.material-open').count()
+            assert title.input_value()=='資料タイトル' and body.input_value()=='参照 https://example.com'
+            more=page.locator('[data-act=material-menu]')
+            more.click()
+            assert page.get_by_role('menuitem',name='この資料を削除').count()==1
+            page.keyboard.press('Escape')
+            assert not page.locator('.material-menu-popup').count()
+            more.click()
+            page.once('dialog',lambda d:d.accept())
+            # The touch fixture uses a separate context; accepts the explicit delete confirmation.
+            page.get_by_role('menuitem',name='この資料を削除').click()
+            assert page.locator('.materials > .pn-h .pn-c').inner_text()=='0件'
+            assert not page.locator('.material-detail,.material-menu-popup').count()
+            print('PASS: material list/detail navigation, retained content, image count and delete menu',flush=True)
 
         c.close()
     print('PASS: phone and tablet touch input font sizes',flush=True)

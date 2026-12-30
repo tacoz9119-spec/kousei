@@ -569,12 +569,18 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .ref-tawrap.has-link .ref-ta:focus + .ref-view{display:none}
 .ref-view a{pointer-events:auto;color:var(--wu-link);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .material-row{box-sizing:border-box;min-height:40px;padding:8px 12px;border-radius:5px}
-.material-row:not(.material-editor):hover{background:var(--hov)}
-.material-row.material-editor{border-bottom:1px solid var(--hair);border-radius:0}
+.material-row:hover{background:var(--hov)}
 .material-open{display:block;width:100%;padding:0;text-align:left;border:0;background:transparent;color:var(--fg);cursor:pointer}
-.material-open b{display:block;overflow-wrap:anywhere;font-size:14px;font-weight:400;line-height:1.5}
-.material-preview{display:block;margin-top:3px;color:var(--muted);font-size:12px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.material-editor{display:flex;flex-direction:column;gap:10px}
+.material-list-heading{display:flex;align-items:baseline;gap:var(--wu-panel-gap)}
+.material-open b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px;font-weight:500;line-height:1.5}
+.material-image-count{flex:none;display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:13px;line-height:1.5}
+.material-image-count svg{width:14px;height:14px}
+.material-preview{display:block;margin-top:4px;color:var(--muted);font-size:14px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.material-editor{display:flex;flex-direction:column;gap:var(--ko-field-space)}
+.material-detail .kp-nav{height:var(--wu-list-heading-height);margin-bottom:var(--wu-panel-gap)}
+.material-detail .material-nav-actions{display:flex;align-items:center;gap:var(--wu-panel-gap);margin-left:auto}
+.material-detail .material-heading{min-height:var(--wu-list-heading-height);box-sizing:border-box;display:flex;align-items:flex-end;padding:0 2px var(--wu-list-heading-bottom);border-bottom:1px solid var(--fg)}
+@media(pointer:coarse) and (max-width:700px){.material-detail .material-nav-actions .icon-btn{width:44px;height:44px}}
 :root .materials .ta.auto:not(.k0){display:block;width:100%;box-sizing:border-box;height:calc(1.75em + 2px);min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg2);font-size:14px;line-height:1.75;resize:none;overflow:hidden}
 :root .materials .ta.auto.material-title:not(.k0){font-size:18px;font-weight:600;line-height:1.45;height:calc(1.45em + 2px);color:var(--fg)}
 :root .materials .ref-tawrap.has-link .ref-ta:not(:focus){color:transparent}
@@ -588,10 +594,6 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .material-image-viewer img{display:block;max-width:100%;max-height:70dvh;object-fit:contain;margin:0 auto}
 .material-image-viewer .phead h2{min-width:0;overflow-wrap:anywhere}
 .material-image img{display:block;max-width:100%;max-height:380px;object-fit:contain}
-.material-image-name{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.material-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.material-actions .link-btn{font-size:14px}
-.material-actions .danger{color:var(--danger)}
 @media(pointer:coarse) and (max-width:700px){:root .materials .ta.auto:not(.k0),.material-body .ref-view{font-size:16px}.material-row{min-height:44px}.material-open b{font-size:16px}}
 /* Keep five work tabs reachable without growing the header on narrow devices. */
 @media(max-width:700px){.tabs-row .tabs{flex:1 1 0;min-width:0}.tabs-row .tab{padding-inline:12px}}
@@ -1882,7 +1884,7 @@ function createWritingSettingsMenu(o){
 </style>
 <style id="app-visual-style">
 /* UI typography only. The work's editable text retains its existing font and metrics. */
-:root :is(#topbar,.wl,.kp-list,.kp-nav,.pn-h,.ks-h,.kl,.material-open,.material-actions,.modal,.ctx,.empty,.kp-rel){font-family:var(--wu-ui-font);font-feature-settings:"palt"}
+:root :is(#topbar,.wl,.kp-list,.kp-nav,.pn-h,.ks-h,.kl,.material-open,.modal,.ctx,.empty,.kp-rel){font-family:var(--wu-ui-font);font-feature-settings:"palt"}
 :root :is(.kp,.materials) .pn-h .kp-add{color:var(--wu-action)}
 :root :is(.kp,.materials) .pn-h .kp-add:hover{color:var(--wu-action)}
 
@@ -1890,11 +1892,9 @@ function createWritingSettingsMenu(o){
 :root .pn-h{height:var(--wu-list-heading-height);align-items:baseline;gap:var(--wu-panel-gap);padding-top:12px;padding-bottom:var(--wu-list-heading-bottom)}
 :root :is(.wl,.kp-list){padding-top:var(--wu-panel-gap)}
 :root .materials>.pn-h{margin-bottom:var(--wu-panel-gap)}
-:root .material-row.material-editor{border-bottom:0}
-:root .material-row.material-editor:has(+.material-row){border-bottom:1px solid var(--wu-hair)}
 @media(pointer:fine) and (min-width:701px){
-  :root .wl-row,:root .wl-open,:root .kp-list .kp-item,:root .material-row:not(.material-editor){min-height:var(--wu-list-row-desktop)}
-  :root .wl-open,:root .kp-list .kp-item,:root .material-row:not(.material-editor){padding-block:var(--wu-list-row-pad-block);padding-inline:var(--wu-list-row-pad-inline)}
+  :root .wl-row,:root .wl-open,:root .kp-list .kp-item,:root .material-row{min-height:var(--wu-list-row-desktop)}
+  :root .wl-open,:root .kp-list .kp-item,:root .material-row{padding-block:var(--wu-list-row-pad-block);padding-inline:var(--wu-list-row-pad-inline)}
 }
 
 /* Kousei: final page rhythm. Same information hierarchy across current work views. */
@@ -1906,8 +1906,8 @@ function createWritingSettingsMenu(o){
    start immediately below the existing heading, like the other side panels. */
 :root .list-w>.empty:has(>button){padding:24px 0}
 :root .list-w>.empty:has(>button)>p{margin-bottom:var(--wu-panel-gap)}
-:root :is(.list-w,.kp-w)>.empty:not(:has(>button)){padding:var(--wu-panel-gap) 4px 0;text-align:left;color:var(--wu-muted)}
-:root :is(.list-w,.kp-w)>.empty:not(:has(>button))>p{margin:0;font-size:12px;line-height:1.6}
+:root :is(.list-w,.kp-w,.materials)>.empty:not(:has(>button)){padding:var(--wu-panel-gap) 4px 0;text-align:left;color:var(--wu-muted)}
+:root :is(.list-w,.kp-w,.materials)>.empty:not(:has(>button))>p{margin:0;font-size:12px;line-height:1.6}
 /* Basic and person detail: preserve the title sizes, columns and photo geometry. */
 :root .kb-title,:root .ks-h{height:var(--wu-list-heading-height);padding-bottom:var(--wu-list-heading-bottom)}
 :root .kb-core{margin-top:var(--ko-field-space);gap:var(--ko-field-space)}
@@ -1928,10 +1928,8 @@ function createWritingSettingsMenu(o){
 :root .kx .kx-h{height:var(--wu-list-heading-height);align-items:baseline;gap:var(--wu-panel-gap);padding:12px 2px var(--wu-list-heading-bottom)}
 :root .kx-act>.kx-h+.kx-g>.kx-rows,:root .kx-pp+.kx-g>.kx-rows{padding-top:var(--wu-panel-gap)}
 /* All add actions share the accent; destructive, close and navigation actions stay distinct. */
-:root .kp-d :is(.kp-imgadd,[data-act="add-arc"]),:root .kx .kx-add,:root .material-actions [data-act="material-img-add"]{color:var(--wu-action)}
-:root .kp-d :is(.kp-imgadd,[data-act="add-arc"]):hover,:root .kx .kx-add:hover,:root .material-actions [data-act="material-img-add"]:hover{color:var(--wu-action)}
-:root .material-editor{gap:var(--wu-panel-gap)}
-:root .material-actions{gap:var(--ko-field-space)}
+:root .kp-d :is(.kp-imgadd,[data-act="add-arc"]),:root .kx .kx-add{color:var(--wu-action)}
+:root .kp-d :is(.kp-imgadd,[data-act="add-arc"]):hover,:root .kx .kx-add:hover{color:var(--wu-action)}
 :root :is(.kb,.kp,.kpv,.kx,.materials) :is(.in,.ta)::placeholder{color:var(--wu-muted);opacity:.6}
 </style>
 </head>
@@ -2372,7 +2370,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.16';
+var VERSION = '1.98.17';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -2884,7 +2882,7 @@ var S = {
   // Legacy template and episode fields are retained only as opaque backup data.
   templates:{}, works:{}, episodes:{},
   view:'list', listFilter:'all', workId:null, tab:'basic', personId:null,
-  boxFilter:'all',
+  boxFilter:'all', materialWorkId:null, materialListY:0, refId:null,
   modal:null, dl:null
 };
 function curWork(){ return S.works[S.workId] || null; }
@@ -4349,17 +4347,28 @@ function createMaterial(w,id,stamp){
   (w.refs||(w.refs=[])).unshift(r);return r;
 }
 function renderMaterials(w){
-  const list=materialRefs(w);
+  if(S.materialWorkId!==w.id){S.materialWorkId=w.id;S.refId=null;S.materialListY=0}
+  const list=materialRefs(w),r=list.find(x=>x.id===S.refId);
+  if(r)return renderMaterialDetail(r);
+  S.refId=null;
   const rows=list.map(r=>{
     const id=esc(r.id),name=esc(r.title||'無題'),imgs=Array.isArray(r.images)?r.images:[];
-    if(S.refId!==r.id)return '<article class="material-row"><button type="button" class="material-open" data-act="material-open" data-id="'+id+'"><b>'+name+'</b>'+(r.text?'<span class="material-preview">'+esc(String(r.text).replace(/\s+/g,' '))+'</span>':'')+(imgs.length?'<span class="material-image-name">画像 '+imgs.length+'件</span>':'')+'</button></article>';
-    return '<article class="material-row material-editor">'+
-      '<textarea id="rt-'+id+'" class="ta auto material-title" rows="1" data-bind="R:'+id+'|title" aria-label="資料のタイトル" placeholder="タイトル">'+esc(r.title||'')+'</textarea>'+
+    return '<article class="material-row"><button type="button" class="material-open" data-act="material-open" data-id="'+id+'"><span class="material-list-heading"><b>'+name+'</b>'+
+      (imgs.length?'<span class="material-image-count" aria-label="画像 '+imgs.length+'件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>'+imgs.length+'</span>':'')+'</span>'+
+      (r.text?'<span class="material-preview">'+esc(String(r.text).replace(/\s+/g,' '))+'</span>':'')+'</button></article>';
+  }).join('');
+  return '<main class="page gut"><div class="wrap kd-w materials"><div class="pn-h"><h2>資料</h2><span class="pn-c">'+list.length+'件</span><button type="button" class="kp-add" data-act="material-add">＋ 資料を追加</button></div>'+(rows||'<div class="empty"><p>資料はまだありません</p></div>')+'</div></main>';
+}
+function renderMaterialDetail(r){
+  const id=esc(r.id),imgs=Array.isArray(r.images)?r.images:[];
+  const nav='<div class="kp-nav"><button type="button" class="kp-nb" data-act="material-close">‹ 資料一覧</button><div class="material-nav-actions">'+
+    '<button type="button" class="icon-btn" data-act="material-img-add" data-id="'+id+'" aria-label="画像を追加" title="画像を追加">'+ICON.plus+'</button>'+
+    '<button type="button" class="icon-btn card-more" data-act="material-menu" data-id="'+id+'" aria-label="この資料のメニュー" title="メニュー" aria-haspopup="menu" aria-expanded="false">'+ICON.more+'</button></div></div>';
+  return '<main class="page gut"><div class="wrap kd-w materials material-detail">'+nav+'<article class="material-editor"><div class="material-heading">'+
+      '<textarea id="rt-'+id+'" class="ta auto material-title" rows="1" data-bind="R:'+id+'|title" aria-label="資料のタイトル" placeholder="タイトル">'+esc(r.title||'')+'</textarea>'+'</div>'+
       '<div class="ref-tawrap material-body'+(hasUrl(r.text)?' has-link':'')+'"><textarea id="rb-'+id+'" class="ta auto ref-ta" rows="1" data-bind="R:'+id+'|text" aria-label="資料の本文" placeholder="本文・URL">'+esc(r.text||'')+'</textarea><div class="ref-view">'+linkify(r.text)+'</div></div>'+
       (imgs.length?'<div class="material-images">'+imgs.map(im=>'<button type="button" class="material-image" data-act="material-img-open" data-id="'+id+'" data-v="'+esc(im.id)+'" data-image="'+esc(im.id)+'" data-name="'+esc(im.name||'画像')+'" aria-label="'+esc(im.name||'画像')+'" aria-haspopup="dialog"><span class="material-photo"><span class="missing">画像を読み込み中…</span></span></button>').join('')+'</div>':'')+
-      '<div class="material-actions"><button class="link-btn" type="button" data-act="material-img-add" data-id="'+id+'">＋画像</button><button class="link-btn danger" type="button" data-act="material-delete" data-id="'+id+'">削除</button><span class="spacer"></span><button class="link-btn" type="button" data-act="material-close">閉じる</button></div></article>';
-  }).join('');
-  return '<main class="page gut"><div class="wrap kd-w materials"><div class="pn-h"><h2>資料</h2><span class="pn-c">'+list.length+'件</span><button type="button" class="kp-add" data-act="material-add">＋ 資料を追加</button></div>'+rows+'</div></main>';
+      '</article></div></main>';
 }
 function paintMaterialPhotos(root){
   (root||document).querySelectorAll('.material-image').forEach(el=>{
@@ -4666,7 +4675,7 @@ function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
   if(m.type === 'material-image') return materialImageModalHTML(m);
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「＋新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本</th><td>作品の基本情報を編集</td></tr><tr><th scope="row">人物</th><td>人物を登録し、ドラッグして並べ替え（タッチでは長押し）。人物画像はMac・iPadで追加・表示できる</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">資料</th><td>「＋ 資料を追加」でタイトル・本文・画像を登録。本文のURLは自動でリンク化し、クリックするとブラウザで開く。画像を押すと拡大・削除できる</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を押して再登録（資料では「画像を選ぶ」）</td></tr><tr><th scope="row">元に戻す</th><td>ツールバーの「元に戻す」「やり直す」のアイコンで編集を戻す・やり直す</td></tr><tr><th scope="row">書き出し</th><td>書類アイコンの「PDFで書き出す」から基本・人物・筋書き・箱書きを選択して出力。資料は対象外</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は同期しない</td></tr><tr><th scope="row">以前の版</th><td>書類アイコンの「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定の「データ管理」→「ゴミ箱」から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定の「バックアップ」からJSON形式で保存・読み込み。作品・履歴・ゴミ箱も保存対象。画像ファイルは対象外</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは、設定の「データ管理」→「端末データを緊急退避」から読み込み済みの作品をJSON形式で退避。履歴・ゴミ箱・画像ファイルは対象外</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「＋新規」から作品の種類・長さなどを設定</td></tr><tr><th scope="row">基本</th><td>作品の基本情報を編集</td></tr><tr><th scope="row">人物</th><td>人物を登録し、ドラッグして並べ替え（タッチでは長押し）。人物画像はMac・iPadで追加・表示できる</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">資料</th><td>「＋ 資料を追加」で新規作成。一覧から資料を開いてタイトル・本文を編集し、上部の「＋」で画像を追加、「…」から資料を削除。本文のURLは自動でリンク化し、クリックするとブラウザで開く。画像を押すと拡大・削除できる</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を押して再登録（資料では「画像を選ぶ」）</td></tr><tr><th scope="row">元に戻す</th><td>ツールバーの「元に戻す」「やり直す」のアイコンで編集を戻す・やり直す</td></tr><tr><th scope="row">書き出し</th><td>書類アイコンの「PDFで書き出す」から基本・人物・筋書き・箱書きを選択して出力。資料は対象外</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は同期しない</td></tr><tr><th scope="row">以前の版</th><td>書類アイコンの「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>設定の「データ管理」→「ゴミ箱」から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>設定の「バックアップ」からJSON形式で保存・読み込み。作品・履歴・ゴミ箱も保存対象。画像ファイルは対象外</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは、設定の「データ管理」→「端末データを緊急退避」から読み込み済みの作品をJSON形式で退避。履歴・ゴミ箱・画像ファイルは対象外</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -4734,6 +4743,7 @@ window.addEventListener('storage',e=>{
 });
 function render(){
   closeWorkDocumentMenu();
+  if(cardMenu?.el.classList.contains('material-menu-popup'))closeCardMenu();
   var app=document.getElementById('app'),html='';
   paintRescue();
   if(ownerLocked()){
@@ -4810,7 +4820,7 @@ function createWork(){
     S.works[w.id] = w;
     S.tab = 'basic';
   saveWorkSoon(w);
-  S.workId = w.id; S.view = 'work'; S.personId = null; S.boxFilter = 'all'; histReset();
+  S.workId = w.id; S.view = 'work'; S.personId = null; S.boxFilter = 'all'; S.materialWorkId=null; S.refId=null; S.materialListY=0; histReset();
   closeModal(); render(); window.scrollTo(0,0); focusSoon('#b-title');
 }
 
@@ -5033,7 +5043,7 @@ document.addEventListener('click', function(e){
     case 'set-theme': setTheme(v); refreshSettings(); break;
     case 'open-work':
       if(!supportedWork(S.works[id]))break;
-      S.workId = id; S.view = 'work'; S.tab = 'basic'; S.personId = null; S.boxFilter = 'all';
+      S.workId = id; S.view = 'work'; S.tab = 'basic'; S.personId = null; S.boxFilter = 'all'; S.materialWorkId=null; S.refId=null; S.materialListY=0;
       histReset(); render(); window.scrollTo(0,0);
       histSave(snapOf(id), 'open'); histMark(id); break;
     case 'open-trash': closeModal();V.showTrash().catch(V.err);break;
@@ -5125,13 +5135,14 @@ document.addEventListener('click', function(e){
     case 'material-add': {
       if(ownerLocked()||syncWait||!w)break;
       checkpoint();const r=createMaterial(w,'r-'+uid(),Date.now());if(!r){toast('資料を追加できませんでした');break}
-      S.refId=r.id;saveWorkSoon(w);render();focusSoon('#rt-'+r.id);break;
+      S.materialListY=window.scrollY;S.refId=r.id;saveWorkSoon(w);render();window.scrollTo(0,0);focusSoon('#rt-'+r.id);break;
     }
-    case 'material-open': if(materialRef(w,id)){S.refId=id;render()}break;
-    case 'material-close': S.refId=null;render();break;
+    case 'material-open': if(materialRef(w,id)){S.materialListY=window.scrollY;S.refId=id;render();window.scrollTo(0,0)}break;
+    case 'material-close': {const previous=S.refId;flushAll();S.refId=null;render();window.scrollTo(0,S.materialListY||0);const row=[...document.querySelectorAll('[data-act=material-open]')].find(b=>b.dataset.id===previous);if(row)row.focus({preventScroll:true});break;}
+    case 'material-menu': if(cardMenu&&cardMenu.id===id)closeCardMenu();else openCardMenu(el);break;
     case 'material-delete': {
-      const r=materialRef(w,id);if(!r||ownerLocked()||syncWait||!confirm('「'+(r.title||'無題')+'」を削除しますか？'))break;
-      checkpoint();w.refs=w.refs.filter(x=>x!==r);S.refId=null;saveWorkSoon(w);render();toast('資料を削除しました。「元に戻す」で戻せます');break;
+      const r=materialRef(w,id);if(!r||S.refId!==id||ownerLocked()||syncWait||!confirm('「'+(r.title||'無題')+'」を削除しますか？'))break;
+      checkpoint();w.refs=w.refs.filter(x=>x!==r);S.refId=null;saveWorkSoon(w);render();window.scrollTo(0,S.materialListY||0);toast('資料を削除しました。「元に戻す」で戻せます');break;
     }
     case 'material-img-add': materialPick(id);break;
     case 'material-img-open': openMaterialImage(id,v,el);break;
@@ -5224,7 +5235,11 @@ function closeCardMenu(refocus){
 function openCardMenu(btn){
   var id = btn.dataset.id, isRef = btn.dataset.act === 'ref-menu'; closeCardMenu();
   var el = document.createElement('div'); el.className = 'card-menu'; el.setAttribute('role', 'menu');
-  el.innerHTML = isRef
+  const isMaterial=btn.dataset.act==='material-menu';
+  if(isMaterial)el.classList.add('material-menu-popup');
+  el.innerHTML = isMaterial
+    ? '<button type="button" role="menuitem" class="danger" data-act="material-delete" data-id="'+esc(id)+'">'+ICON.trash+'この資料を削除</button>'
+    : isRef
     ? '<button type="button" role="menuitem" data-act="dup-ref" data-id="' + id + '">' + ICON.dup + 'この資料を複製</button>' +
       '<button type="button" role="menuitem" class="danger" data-act="del-ref" data-id="' + id + '">' + ICON.trash + 'この資料を削除</button>'
     : '<button type="button" role="menuitem" data-act="copy-scene" data-id="' + id + '">' + ICON.dup + 'このシーンをコピー</button>' +
