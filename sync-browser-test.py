@@ -721,6 +721,7 @@ with sync_playwright() as p:
     page=c.new_page()
     page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
     load();ev('T.start(null)');ev('T.seed()');ev('T.prepareSettings()')
+    page.locator('button[data-act="open-work"][data-id="w-item"]').click()
     check_person_photo_layout(1440,132)
     page.set_viewport_size({'width':820,'height':820})
     page.locator('[data-act="person-back"]').click()
