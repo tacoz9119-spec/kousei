@@ -62,7 +62,16 @@ function cloudWork(id,body){
 }
 let materialMockBlob=null,materialMockUrl=null,materialStored=false;
 window.T={
- personPhotoLayoutFixture:()=>{const p=curWork().people.find(p=>p.id===S.personId);p.img={id:'fixture-missing-portrait',name:'portrait.png'};render()},
+ personOptionalFixture:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId);delete p.goalsShown;delete p.arcShown;render()},
+ personOptionalState:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId);return {id:p.id,goals:personGoalFields(w).map(f=>personFieldValue(w,p,f)),arc:(w.schema.arc||[]).map(f=>getPath(p,['arc',f.id])),goalVisible:personGoalsVisible(w,p),arcVisible:personArcVisible(p),backup:backupWork(w).people.find(q=>q.id===p.id)}},
+ personOptionalPdf:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId),rows=[],dummy=new Proxy({CW:175,ML:10,C:{muted:''},getY:()=>30,lh:()=>5,head:t=>rows.push(t),cells:a=>rows.push(...a.map(x=>x[0])),row:l=>rows.push(l)},{get:(o,k)=>k in o?o[k]:()=>{}});pdfPeople(dummy,{...w,people:[p]},{});return rows},
+ personPhotoLayoutFixture:mode=>{const p=curWork().people.find(p=>p.id===S.personId),id='fixture-'+mode+'-portrait';
+  if(mode==='none'){delete p.img}else{
+   if(mode==='present'){const tile=document.createElement('canvas');tile.width=12;tile.height=16;tile.getContext('2d').fillRect(0,0,12,16);imgURL[id]=tile.toDataURL('image/png')}
+   p.img={id,name:'portrait.png'}
+  }
+  render()
+ },
  materialPhotoFixture:async ([bytes,fixtureUrl,allowFallback])=>{
   const r=materialRef(curWork(),S.refId),id='i-preview-fixture',blob=new Blob([new Uint8Array(bytes)],{type:'image/png'});
   materialStored=await IMGDB.put(id,blob);
@@ -164,6 +173,121 @@ with sync_playwright() as p:
         page.wait_for_function('window.T && T.ready()',timeout=20000)
     def row(id='w-item'):return ev('T.rows()')[id]
     def meta(id='w-item'):return ev('T.state()')['meta']['works'][id]
+    def check_person_photo_layout(w, photo_width):
+        page.locator('[data-act="tab"][data-v="people"]').click()
+        page.locator('[data-act="add-person"]').click()
+        fields=page.locator('.kp-top > .kp-short > .kp-s')
+        short=page.locator('.kp-top > .kp-short')
+        summary=page.locator('.kp-summary textarea')
+        photo=page.locator('.kp-photo')
+        following=page.locator('.kp-top + .kp-r').first
+        def person_widths():
+            assert fields.locator('.kl').all_text_contents()==['身分・職業','年齢','性別']
+            a,b,d=[x.bounding_box() for x in fields.all()]
+            assert a['width']>b['width'] and a['width']>d['width'] and a['x']<b['x']<d['x'],(w,a,b,d)
+            return [a,b,d]
+        initial_fields=person_widths()
+        initial=short.bounding_box()
+        initial_summary=summary.bounding_box()
+        for mode in ['missing','present']:
+            ev('T.personPhotoLayoutFixture('+json.dumps(mode)+')')
+            if mode=='missing':
+                page.locator('.kp-photo.miss').wait_for(state='attached')
+            else:
+                page.wait_for_function("()=>{const i=document.querySelector('.kp-photo img');return i&&i.complete&&i.naturalWidth>0}")
+            current=person_widths()
+            row=short.bounding_box()
+            sb=summary.bounding_box()
+            assert abs(row['height']-initial['height'])<1,(w,mode,initial,row)
+            assert all(abs(b['height']-a['height'])<1 for a,b in zip(initial_fields,current)),(w,mode,initial_fields,current)
+            if photo_width is None:
+                assert not photo.is_visible() and abs(sb['width']-initial_summary['width'])<1,(w,mode,sb,initial_summary)
+            else:
+                pb=photo.bounding_box()
+                assert abs(pb['width']-photo_width)<1 and abs(pb['height']-photo_width*4/3)<1,(w,mode,pb)
+                assert sb['x']+sb['width']+19<=pb['x'] and sb['width']>=initial_summary['width']*.70,(w,mode,sb,pb)
+                assert following.bounding_box()['y']+1>=pb['y']+pb['height'],(w,mode,pb)
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        # Long text is writable, expands downward and never enters the image area.
+        value='人物の概要を入力します。\n'*8+'末尾'
+        summary.fill(value)
+        assert summary.input_value()==value
+        sb=summary.bounding_box()
+        assert sb['height']>initial_summary['height']*2,(w,sb,initial_summary)
+        assert abs(short.bounding_box()['height']-initial['height'])<1
+        if photo_width is not None:
+            pb=photo.bounding_box()
+            assert sb['x']+sb['width']+19<=pb['x'] and following.bounding_box()['y']+1>=max(pb['y']+pb['height'],sb['y']+sb['height'])
+        # Removing the displayed fixture restores the original full-width layout.
+        ev("T.personPhotoLayoutFixture('none')")
+        assert not photo.count() and abs(summary.bounding_box()['width']-initial_summary['width'])<1
+        assert abs(short.bounding_box()['height']-initial['height'])<1
+        assert summary.input_value()==value
+        print(f'PASS: person short-row height, image sizes, summary text and non-overlap at {w}px',flush=True)
+    def check_person_optional(w):
+        goals=page.locator('section.kp-option:has(h2[id^="goals-h-"])')
+        arc=page.locator('section.kp-option:has(h2[id^="arc-h-"])')
+        addg=page.locator('[data-act="add-goals"]')
+        adda=page.locator('[data-act="add-arc"]')
+        def role(r):page.locator('[data-act="set-role"][data-v="'+r+'"]').click()
+        def state():return ev('T.personOptionalState()')
+        assert addg.is_visible() and adda.is_visible() and goals.count()==arc.count()==0
+        assert page.locator('.kp-summary textarea').get_attribute('placeholder') in [None,'']
+        assert page.locator('.kp-relv').inner_text()=='' and page.locator('#p-alias').get_attribute('placeholder')=='（カンマ区切り）'
+        assert all(x.get_attribute('placeholder') in [None,''] for x in page.locator('.kp-top .kp-short textarea').all())
+        role('main');assert goals.is_visible() and adda.is_visible() and not addg.count()
+        role('major');assert addg.is_visible() and adda.is_visible()
+        addg.click();adda.click()
+        assert goals.locator('.kl').all_text_contents()==['目的','障害']
+        assert arc.locator('.kl').all_text_contents()==['始まりの状態','変化のきっかけ','終わりの状態']
+        assert page.locator('.ka-ar').count()==0
+        vals=['目的の記録','障害の記録','開始','転機','終幕']
+        for i,field in enumerate(goals.locator('textarea').all()+arc.locator('textarea').all()):
+            assert field.get_attribute('rows')=='1' and field.get_attribute('placeholder') in [None,'']
+            field.fill(vals[i])
+        # Capture all coordinates from a single DOM frame. WebKit may scroll
+        # after the last textarea is filled, so separate viewport-relative
+        # bounding_box calls can otherwise report different scroll offsets.
+        for section in [goals,arc]:
+            geometry=section.evaluate("""el=>{
+              const row=el.querySelector('.kp-option-row');
+              return {viewport:innerWidth,direction:getComputedStyle(row).flexDirection,
+                cells:[...row.children].map(c=>{const r=c.getBoundingClientRect();
+                  return {x:r.x,y:r.y,left:getComputedStyle(c).borderLeftWidth}})};
+            }""")
+            a,b=geometry['cells'][:2]
+            if w==390:
+                assert geometry['direction']=='column' and b['y']>a['y'],geometry
+            else:
+                assert geometry['direction']=='row' and abs(b['y']-a['y'])<1 and b['x']>a['x'] and b['left']=='1px',geometry
+        before=state();assert before['goals']==vals[:2] and before['arc']==vals[2:],before
+        assert '目的・障害' in ev('T.personOptionalPdf()') and 'アーク' in ev('T.personOptionalPdf()')
+        goals.locator('[data-act="remove-goals"]').click()
+        arc.locator('[data-act="remove-arc"]').click()
+        assert addg.is_visible() and adda.is_visible() and not goals.count() and not arc.count()
+        hidden=state();assert hidden['goals']==before['goals'] and hidden['arc']==before['arc'] and hidden['backup']['goalsShown'] is False and hidden['backup']['arcShown'] is False
+        assert '目的・障害' not in ev('T.personOptionalPdf()') and 'アーク' not in ev('T.personOptionalPdf()')
+        ev('T.flush()')
+        saved=json.loads(ev('T.rawState()'))['works']['w-item']['people']
+        assert next(x for x in saved if x['id']==hidden['id'])['values']==hidden['backup']['values']
+        assert next(x for x in saved if x['id']==hidden['id'])['arc']==hidden['backup']['arc']
+        role('');assert addg.is_visible() and adda.is_visible()
+        addg.click();adda.click()
+        assert [x.input_value() for x in goals.locator('textarea').all()+arc.locator('textarea').all()]==vals
+        # A previously saved person without the new flags must show their existing values even if no role is assigned.
+        ev('T.personOptionalFixture()')
+        assert goals.is_visible() and arc.is_visible() and state()['goals']==vals[:2] and state()['arc']==vals[2:]
+        # An empty labelled relationship field still enters edit mode on click.
+        rel=page.locator('.kp-relv');rel.click()
+        assert page.locator('.kp-relw textarea').evaluate("e=>document.activeElement===e")
+        # The basic world's two states use ordinary columns instead of arrows; semantic plot hints are retained.
+        page.locator('[data-act="tab"][data-v="basic"]').click()
+        assert page.locator('.ks-states .ks-tc').count()==2 and page.locator('.ka-ar').count()==0
+        assert page.locator('#b-venue').get_attribute('placeholder') in [None,'']
+        assert page.locator('#b-title').get_attribute('placeholder')=='（作品名）'
+        page.locator('[data-act="tab"][data-v="people"]').click()
+        assert page.locator('.kp-d .kp-option').count()==2
+        print(f'PASS: optional sections, hidden data, backup, PDF visibility, blank fields and ordinary world layout at {w}px',flush=True)
     load();ev('T.start(null)');ev('T.seed()');ev('T.push()')
     assert ev('T.body()')=='alpha' and not meta()['dirty'] and meta()['syncFP']
     # Check production choice dialogs rather than matching CSS text.
@@ -654,27 +778,22 @@ with sync_playwright() as p:
             assert not page.locator('.material-detail,.material-menu-popup').count()
             print('PASS: material list/detail navigation, retained content, image count and delete menu',flush=True)
 
-        # Person detail: field order must remain stable with and without an image.
-        page.locator('[data-act="tab"][data-v="people"]').click()
-        page.locator('[data-act="add-person"]').click()
-        fields=page.locator('.kp-top > .kp-short > .kp-s')
-        assert fields.locator('.kl').all_text_contents()==['身分・職業','年齢','性別']
-        def person_widths():
-            a,b,d=[x.bounding_box() for x in fields.all()]
-            assert a['width']>b['width'] and a['width']>d['width'] and a['x']<b['x']<d['x'],(w,a,b,d)
-        person_widths()
-        ev('T.personPhotoLayoutFixture()')
-        assert fields.locator('.kl').all_text_contents()==['身分・職業','年齢','性別']
-        person_widths()
-        photo=page.locator('.kp-photo')
-        if w==390:
-            assert not photo.is_visible()
-        else:
-            pbox=photo.bounding_box(); sbox=page.locator('.kp-top > .kp-short').bounding_box()
-            assert abs(pbox['width']-144)<1 and abs(pbox['height']-192)<1,(w,pbox)
-            assert abs(pbox['y']+pbox['height']-sbox['y']-sbox['height'])<1,(w,pbox,sbox)
-        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
-        print(f'PASS: basic and person field order, compact numeric input, image layout at {w}px',flush=True)
+        # Person detail: actual image, missing image, and no-image geometry.
+        check_person_photo_layout(w, None if w==390 else 132)
+        if w==390:check_person_optional(w)
         c.close()
     print('PASS: phone and tablet touch input font sizes',flush=True)
+    # Desktop pointer and narrower Mac window, using independent mock data.
+    c=browser.new_context(viewport={'width':1440,'height':900},service_workers='block')
+    c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+    page=c.new_page()
+    page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+    load();ev('T.start(null)');ev('T.seed()');ev('T.prepareSettings()')
+    page.locator('button[data-act="open-work"][data-id="w-item"]').click()
+    check_person_photo_layout(1440,132)
+    check_person_optional(1440)
+    page.set_viewport_size({'width':820,'height':820})
+    page.locator('[data-act="person-back"]').click()
+    check_person_photo_layout(820,120)
+    c.close()
     browser.close()
