@@ -2165,6 +2165,92 @@ function createWritingSettingsMenu(o){
 :root[lang] .kx .kx-pp :is(.kx-r,.card.chdiv,.kx-cont){padding-inline:0}
 
 </style>
+<style id="app-spacing-style">
+/* Kousei page spacing. Keep the approved first-heading, type, inline list inset,
+   image layout and toolbar; share the internal rhythm across the work views.
+   An internal heading has no extra top spacer: its preceding section already
+   provides the separation. The common pinned menu CSS remains untouched. */
+:root[lang]{
+ --ko-label-space:6px;
+ --ko-row-pad:8px;
+ --ko-field-space:12px;
+ --ko-section-space:24px;
+ --ko-column-space:12px;
+ --ko-list-min:40px;
+ --ko-list-pad:6px;
+}
+@media(pointer:coarse){
+ :root[lang]{--ko-list-min:44px;--ko-list-pad:8px}
+}
+/* The top list, people and reference list share one row rhythm. Narrow
+   work rows may still wrap, and all touch rows retain at least 44px. */
+:root[lang] :is(.wl-row,.wl-open,.kp-list .kp-item,.materials .material-row){min-height:var(--ko-list-min)}
+:root[lang] :is(.wl-open,.kp-list .kp-item,.materials .material-row){padding-block:var(--ko-list-pad)}
+:root[lang] .materials:not(.material-detail)>.pn-h:has(+.empty){margin-bottom:0}
+/* Detail field labels, ruled rows, column gutters and unruled field groups. */
+:root[lang] :is(.kb,.kp-d) .kl{margin-bottom:var(--ko-label-space)}
+:root[lang] .kp-d .kp-alias label{margin-bottom:0}
+:root[lang] .kb .kb-meta>.kf{padding-block:var(--ko-row-pad)}
+:root[lang] .kb .kb-meta>.kf:not(:first-child){padding-inline-start:var(--ko-column-space)}
+:root[lang] .kb .kb-meta>.kf:not(:last-child){padding-inline-end:var(--ko-column-space)}
+:root[lang] .kb-core{margin-top:var(--ko-field-space);gap:var(--ko-field-space)}
+:root[lang] .kb .ks-f{gap:var(--ko-field-space);padding-top:var(--ko-field-space)}
+:root[lang] .kb .ks-pair{column-gap:var(--ko-section-space)}
+:root[lang] .kb .ks-tc{padding-block:var(--ko-field-space);gap:var(--ko-field-space)}
+:root[lang] .kb .ks-tc+.ks-tc{padding-inline-start:var(--ko-column-space)}
+:root[lang] .kb .ks-tc:not(:last-child){padding-inline-end:var(--ko-column-space)}
+:root[lang] .kb .ks-tri.ks-states .ks-tc{padding-bottom:0}
+:root[lang] .kp-d .kp-alias{padding-block:var(--ko-row-pad)}
+:root[lang] .kp-d .kp-s,:root[lang] .kp-d .kp-r{padding-block:var(--ko-row-pad)}
+:root[lang] .kp-d .kp-s:not(:first-child){padding-inline-start:var(--ko-column-space)}
+:root[lang] .kp-d .kp-s:not(:last-child){padding-inline-end:var(--ko-column-space)}
+:root[lang] .kp-d .kp-s:last-child{padding-inline-end:0}
+/* There is no trailing row padding before a separated section or action.
+   Keep the thin boundary between adjacent basic fields. */
+:root[lang] .kp-d :is(.kp-r,.kp-short:not(.kp-option-row)):has(+.kp-arc,+.kp-option-actions,+div:last-child>.kp-del){padding-bottom:0}
+:root[lang] .kp-d .kp-short:not(.kp-option-row):has(+.kp-arc,+.kp-option-actions,+div:last-child>.kp-del)>.kp-s{padding-bottom:0}
+:root[lang] .kp-d .kp-option-row>.kp-s{padding-top:var(--ko-field-space);padding-bottom:0}
+:root[lang] .kp-d .kp-option-actions{gap:var(--ko-field-space)}
+:root[lang] .kp-d .kp-del{margin-top:var(--ko-section-space)}
+/* Shared section rhythm: only the leading page heading keeps its fixed
+   common 43px height. Subsequent headings use their natural line-height. */
+:root[lang] :is(.kb .ks,.kp-d .kp-arc,.kp-d .kp-option-actions,.kpv-act+.kpv-act,.kx-act+.kx-act){margin-top:var(--ko-section-space)}
+:root[lang] :is(.kb .ks-h,.kp-d .kp-arc>.pn-h,.kpv-act+.kpv-act>.pn-h,.kx .kx-act+.kx-act>.kx-h){
+ height:auto;min-height:0;padding-top:0;padding-bottom:var(--wu-list-heading-bottom)
+}
+/* Plot and scene fields: same leading 12px inset below a rule, PP/MP
+   retain their special horizontal indent and marker. */
+:root[lang] :is(.kpv-sub,.kpv-pp,.kx .kx-pp){margin-top:var(--ko-field-space)}
+:root[lang] .kpv .kpv-pp .ta.auto.kpv-pta:not(.k0){margin-top:var(--ko-label-space)}
+:root[lang] .kpv .kpv-hook .ta.auto.kpv-pta:not(.k0){margin-top:0}
+:root[lang] .kx :is(.kx-r,.card.chdiv){min-height:var(--ko-list-min);padding-block:var(--ko-list-pad)}
+:root[lang] .kx .kx-act>.kx-h+.kx-g>.kx-rows,
+:root[lang] .kx .kx-pp+.kx-g>.kx-rows{padding-top:calc(var(--ko-field-space) - var(--ko-list-pad))}
+:root[lang] .kx .kx-ph{min-height:0}
+:root[lang] .kx-pp>.kx-rows{padding-top:0}
+:root[lang] .kx .kx-b{gap:var(--ko-label-space)}
+:root[lang] .kx .kx-ch{margin-top:var(--ko-field-space)}
+:root[lang] .kx .kx-rows>.kx-ch:first-child{margin-top:0}
+/* Materials detail shares the same header-to-body and image spacing. */
+:root[lang] .material-editor,:root[lang] .material-images{gap:var(--ko-field-space)}
+@media(max-width:640px){
+ /* Column stacks keep their existing borders and do not add both a grid gap
+    and cell padding. The person/photo row keeps its narrow-screen geometry. */
+ :root[lang] .kb .kb-meta>.kf.kb-venue{padding-inline:0}
+ :root[lang] .kb .kb-meta>.kf.kb-lenf{padding-inline-end:0}
+ :root[lang] .kb .ks-tri{padding-block:0;row-gap:0}
+ :root[lang] .kb .ks-tri .ks-tc{padding:var(--ko-row-pad) 0}
+ :root[lang] .kb .ks-tri .ks-tc:first-child{padding-top:var(--ko-field-space)}
+ :root[lang] .kb .ks-tri.ks-states .ks-tc{padding-block:var(--ko-row-pad)}
+ :root[lang] .kb .ks-tri.ks-states .ks-tc:first-child{padding-top:var(--ko-field-space)}
+ :root[lang] .kb .ks-tri.ks-states .ks-tc:last-child{padding-bottom:0}
+ :root[lang] .kp-d .kp-short.kp-pair>.kp-s{padding-inline:0;padding-block:var(--ko-row-pad)}
+ :root[lang] .kp-d .kp-option-row>.kp-s:first-child{padding-top:var(--ko-field-space)}
+ :root[lang] .kp-d .kp-option-row>.kp-s:last-child{padding-bottom:0}
+ :root[lang] .kp-d .kp-top>.kp-short>.kp-s:not(:first-child){padding-inline-start:10px}
+ :root[lang] .kp-d .kp-top>.kp-short>.kp-s:not(:last-child){padding-inline-end:10px}
+}
+</style>
 </head>
 <body>
 
@@ -2598,7 +2684,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.25';
+var VERSION = '1.98.26';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
