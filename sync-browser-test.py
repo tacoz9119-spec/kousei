@@ -517,6 +517,16 @@ with sync_playwright() as p:
         page.locator('button[data-act="open-work"][data-id="w-item"]').click()
         assert page.locator('#b-venue').evaluate("e=>getComputedStyle(e).fontSize")==expected
         assert page.locator('#b-len').evaluate("e=>getComputedStyle(e).fontSize")==expected
+        assert page.locator('.work-top .wtitle').evaluate("e=>[getComputedStyle(e).fontSize,getComputedStyle(e).fontWeight]")==['18px','300']
+        assert page.locator('#b-venue').evaluate("e=>getComputedStyle(e).fontWeight")=='300'
+        page.locator('[data-act="tab"][data-v="plot"]').click()
+        assert page.locator('#pl-a1').get_attribute('rows')=='1'
+        assert page.locator('#pl-a1').get_attribute('placeholder').startswith('（セットアップ：')
+        assert page.locator('#pl-pp1').get_attribute('placeholder').startswith('（')
+        assert page.locator('#pl-a1').evaluate("e=>[getComputedStyle(e).fontSize,getComputedStyle(e).fontWeight]")==['16px','300']
+        assert page.locator('.kpv-act .pn-h h2').first.evaluate("e=>[getComputedStyle(e).fontSize,getComputedStyle(e).fontWeight]")==['16px','400']
+        assert page.locator('.kpv-act .kpv-r').first.evaluate("e=>getComputedStyle(e).fontSize")=='14px'
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         # Check actual layout, not just the presence of the count text.
         for tab,sel,label,count in [('people','.kp-w > .pn-h','人物','0人'),
                                     ('materials','.materials > .pn-h','資料','0件')]:
@@ -611,7 +621,7 @@ with sync_playwright() as p:
             # C: title, excerpt and count share one baseline; the excerpt is limited to one line.
             assert row.evaluate("e=>getComputedStyle(e).display")== 'grid'
             assert row.locator('.material-preview').evaluate("e=>[getComputedStyle(e).whiteSpace,getComputedStyle(e).fontSize]")==['nowrap','16px']
-            assert row.locator('b').evaluate("e=>getComputedStyle(e).fontSize")== '17px'
+            assert row.locator('b').evaluate("e=>[getComputedStyle(e).fontSize,getComputedStyle(e).fontWeight]")== ['16px','400']
             row.click()
             assert not page.locator('.material-open').count()
             assert title.input_value()=='資料タイトル' and body.input_value()=='参照 https://example.com'
