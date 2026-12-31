@@ -1285,14 +1285,13 @@ body.is-dragging .kx-r[data-id],body.is-dragging .kp-item{cursor:grabbing}
 /* 1.70：箱書きの行のドラッグ。持ち上げた行は面の色で、薄い影だけ付ける */
 :root .kx .kx-r.drag-lift{box-shadow:0 6px 20px rgba(0,0,0,.14)}
 :root .kx .kx-r.drag-lift .ta{background:transparent}
-/* 人物画像は3:4のまま、本文の文字サイズに合わせて拡大。下端と短い項目の行の線をそろえる。 */
-.kp-top.has-img{--ko-photo-width:144px;display:grid;grid-template-columns:minmax(0,1fr) var(--ko-photo-width);grid-template-rows:auto 1fr;grid-template-areas:"a p" "s p";column-gap:20px;align-items:start}
-.kp-top.has-img > .kp-l{grid-area:a;min-width:0}
-.kp-top.has-img > .kp-short{grid-area:s;align-self:stretch}
+/* 人物画像は3:4のまま右側の専用領域に置く。短い項目の高さには影響させず、必要なら概要の横まで使う。 */
+.kp-top.has-img{--ko-photo-width:132px;--ko-photo-gap:20px;position:relative;box-sizing:border-box;padding-right:calc(var(--ko-photo-width) + var(--ko-photo-gap));min-height:calc(var(--ko-photo-width) * 4 / 3)}
 .kp-top > .kp-short > .kp-s{flex:1 1 0}
 .kp-top > .kp-short > .kp-s:is(.fw-fill,.fw-M){flex:3 1 0}
-.kp-photo{grid-area:p;display:block;width:100%;height:calc(var(--ko-photo-width) * 4 / 3);aspect-ratio:3/4;align-self:end;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--sunken);cursor:pointer}
-@media (max-width:900px){.kp-top.has-img{--ko-photo-width:132px}}
+.kp-photo{position:absolute;top:0;right:0;display:block;width:var(--ko-photo-width);height:calc(var(--ko-photo-width) * 4 / 3);aspect-ratio:3/4;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--sunken);cursor:pointer}
+@media (max-width:900px){.kp-top.has-img{--ko-photo-width:120px}}
+@media (max-width:640px){.kp-top.has-img{--ko-photo-width:96px;--ko-photo-gap:12px}}
 @media (max-width:640px){.kp-top > .kp-short > .kp-s{padding-left:10px;padding-right:10px}.kp-top > .kp-short > .kp-s:first-child{padding-left:0}.kp-top > .kp-short > .kp-s:last-child{padding-right:0}}
 .kp-photo img{display:block;width:100%;height:100%;object-fit:cover}
 .kp-photo.miss{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;padding:8px;background:transparent;border:1px dashed var(--line2);color:var(--muted);font-size:14px;line-height:1.5;text-align:center;word-break:break-all}
@@ -1302,7 +1301,7 @@ body.is-dragging .kx-r[data-id],body.is-dragging .kp-item{cursor:grabbing}
 /* iPhone では人物画像も「＋ 画像」も出さない */
 @media (pointer:coarse) and (max-width:700px){
   .kp-photo,.kp-imgadd{display:none!important}
-  .kp-top.has-img{display:block}
+  .kp-top.has-img{padding-right:0;min-height:0}
 }
 /* 人物：通称の行（見出しのすぐ下に1行。項目名と中身を横に並べる） */
 .kp-alias{display:flex;align-items:baseline;gap:2px;padding:10px 0;border-bottom:1px solid var(--hair)}
@@ -1389,15 +1388,13 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
   .kp-pair .kp-s,.kp-pair .kp-s:first-child{padding-left:0;border-left:0}
   .kp-pair .kp-s + .kp-s{border-top:1px solid var(--hair)}
 }
-/* 1.87：人物詳細の間隔をそろえる。線で区切った各行は上下とも14px／アークの見出しの上34px（基本画面の見出しと同じ）／人物の一覧の線から名前まで28px。
-   画像があるときは、画像の下の端と年齢などの行の線がそろうよう、その行の下を少し広げる */
+/* 人物詳細の間隔をそろえる。短い項目は画像の有無によらず同じ余白とする。 */
 :root .kp-nav{margin-bottom:8px}
 :root .kp-alias{padding:9px 0 8px}
 :root .kp-s{padding-top:12px;padding-bottom:8px}
 :root .kp-r{padding:12px 0 8px}
 :root .kp-arc{margin-top:20px}
 :root .kp-arc .ka-c{padding-top:12px}
-:root .kp-top.has-img .kp-s{padding-bottom:12px}
 @media (max-width:640px){ :root .kp-nav{margin-bottom:8px} }
 #rescueNotice[hidden]{display:none!important}
 #rescueNotice{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:max(12px,env(safe-area-inset-left,0px));z-index:45;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid var(--danger);border-radius:8px;color:var(--danger);background:var(--surface);font-size:14px}
@@ -2598,7 +2595,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.23';
+var VERSION = '1.98.24';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -4381,7 +4378,9 @@ function renderPersonDetail(w, p){
   };
   var pf = pfFor(w, p), k = shortCount(pf), short = orderedPersonShort(pf.slice(0, k));
   var shortHTML = short.length ? '<div class="kp-short">' + short.map(function(f){ return '<div class="kp-s ' + fwClass(f.w) + '">' + cell(f) + '</div>'; }).join('') + '</div>' : '';
-  var restHTML = pairRows(pf.slice(k), function(a, b){ return '<div class="kp-short kp-pair"><div class="kp-s">' + cell(a) + '</div><div class="kp-s">' + cell(b) + '</div></div>'; }, function(f){ return '<div class="kp-r">' + cell(f) + '</div>'; });
+  var rest = pf.slice(k);
+  var summaryHTML = rest.length && isSummary(rest[0]) ? '<div class="kp-r kp-summary">' + cell(rest.shift()) + '</div>' : '';
+  var restHTML = pairRows(rest, function(a, b){ return '<div class="kp-short kp-pair"><div class="kp-s">' + cell(a) + '</div><div class="kp-s">' + cell(b) + '</div></div>'; }, function(f){ return '<div class="kp-r">' + cell(f) + '</div>'; });
   var nav = '<div class="kp-nav"><button type="button" class="kp-nb" data-act="person-back">‹ 人物の一覧</button><span class="kp-step">' +
     '<button type="button" class="kp-nb" data-act="person-step" data-v="-1"' + (prev ? ' aria-label="前の人物（' + esc(prev.name || '名前未設定') + '）"' : ' disabled') + '>‹ 前</button>' +
     '<button type="button" class="kp-nb" data-act="person-step" data-v="1"' + (next ? ' aria-label="次の人物（' + esc(next.name || '名前未設定') + '）"' : ' disabled') + '>次 ›</button></span></div>';
@@ -4406,10 +4405,10 @@ function renderPersonDetail(w, p){
   }
   /* 通称：見出しのすぐ下の1行。「通称：」のあとに、カンマで区切って書く */
   var alias = '<div class="kp-alias"><label for="p-alias">通称：</label>' + inputFor('P:' + p.id + '|alias', p.alias || '', 'line', 'p-alias', ' placeholder="カンマで区切って書く"') + '</div>';
-  /* 1.77：画像。Mac・iPad では右端に縦長で置き、名前・通称・年齢などの行をその手前までにする。iPhone では出さない */
+  /* 画像。Mac・iPad では名前から概要までの右側に専用領域を確保し、iPhone では出さない。 */
   var photo = p.img ? '<button type="button" class="kp-photo" data-act="img-click" data-id="' + p.id + '" data-pid="' + p.id + '" data-img="' + esc(p.img.id) + '" data-name="' + esc(p.img.name || '画像') + '"></button>' : '';
   if(!p.img) alias = alias.replace(/<\/div>$/, '<button type="button" class="kp-imgadd" data-act="img-add" data-id="' + p.id + '">＋ 画像</button></div>');
-  var top = '<div class="kp-top' + (p.img ? ' has-img' : '') + '"><div class="kp-l">' + head + alias + '</div>' + photo + shortHTML + '</div>';
+  var top = '<div class="kp-top' + (p.img ? ' has-img' : '') + '"><div class="kp-l">' + head + alias + '</div>' + photo + shortHTML + summaryHTML + '</div>';
   return '<main class="page gut kp kp-d"><div class="wrap kp-w">' + nav + top + restHTML + arc +
     '<div><button type="button" class="kp-del" data-act="delete-person" data-id="' + p.id + '">この人物を削除</button></div></div></main>';
 }

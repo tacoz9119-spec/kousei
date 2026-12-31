@@ -62,7 +62,13 @@ function cloudWork(id,body){
 }
 let materialMockBlob=null,materialMockUrl=null,materialStored=false;
 window.T={
- personPhotoLayoutFixture:()=>{const p=curWork().people.find(p=>p.id===S.personId);p.img={id:'fixture-missing-portrait',name:'portrait.png'};render()},
+ personPhotoLayoutFixture:mode=>{const p=curWork().people.find(p=>p.id===S.personId),id='fixture-'+mode+'-portrait';
+  if(mode==='none'){delete p.img}else{
+   if(mode==='present'){const tile=document.createElement('canvas');tile.width=12;tile.height=16;tile.getContext('2d').fillRect(0,0,12,16);imgURL[id]=tile.toDataURL('image/png')}
+   p.img={id,name:'portrait.png'}
+  }
+  render()
+ },
  materialPhotoFixture:async ([bytes,fixtureUrl,allowFallback])=>{
   const r=materialRef(curWork(),S.refId),id='i-preview-fixture',blob=new Blob([new Uint8Array(bytes)],{type:'image/png'});
   materialStored=await IMGDB.put(id,blob);
@@ -164,6 +170,57 @@ with sync_playwright() as p:
         page.wait_for_function('window.T && T.ready()',timeout=20000)
     def row(id='w-item'):return ev('T.rows()')[id]
     def meta(id='w-item'):return ev('T.state()')['meta']['works'][id]
+    def check_person_photo_layout(w, photo_width):
+        page.locator('[data-act="tab"][data-v="people"]').click()
+        page.locator('[data-act="add-person"]').click()
+        fields=page.locator('.kp-top > .kp-short > .kp-s')
+        short=page.locator('.kp-top > .kp-short')
+        summary=page.locator('.kp-summary textarea')
+        photo=page.locator('.kp-photo')
+        following=page.locator('.kp-top + .kp-r').first
+        def person_widths():
+            assert fields.locator('.kl').all_text_contents()==['身分・職業','年齢','性別']
+            a,b,d=[x.bounding_box() for x in fields.all()]
+            assert a['width']>b['width'] and a['width']>d['width'] and a['x']<b['x']<d['x'],(w,a,b,d)
+            return [a,b,d]
+        initial_fields=person_widths()
+        initial=short.bounding_box()
+        initial_summary=summary.bounding_box()
+        for mode in ['missing','present']:
+            ev('T.personPhotoLayoutFixture('+json.dumps(mode)+')')
+            if mode=='missing':
+                page.locator('.kp-photo.miss').wait_for(state='attached')
+            else:
+                page.wait_for_function("()=>{const i=document.querySelector('.kp-photo img');return i&&i.complete&&i.naturalWidth>0}")
+            current=person_widths()
+            row=short.bounding_box()
+            sb=summary.bounding_box()
+            assert abs(row['height']-initial['height'])<1,(w,mode,initial,row)
+            assert all(abs(b['height']-a['height'])<1 for a,b in zip(initial_fields,current)),(w,mode,initial_fields,current)
+            if photo_width is None:
+                assert not photo.is_visible() and abs(sb['width']-initial_summary['width'])<1,(w,mode,sb,initial_summary)
+            else:
+                pb=photo.bounding_box()
+                assert abs(pb['width']-photo_width)<1 and abs(pb['height']-photo_width*4/3)<1,(w,mode,pb)
+                assert sb['x']+sb['width']+19<=pb['x'] and sb['width']>=initial_summary['width']*.70,(w,mode,sb,pb)
+                assert following.bounding_box()['y']+1>=pb['y']+pb['height'],(w,mode,pb)
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        # Long text is writable, expands downward and never enters the image area.
+        value='人物の概要を入力します。\n'*8+'末尾'
+        summary.fill(value)
+        assert summary.input_value()==value
+        sb=summary.bounding_box()
+        assert sb['height']>initial_summary['height']*2,(w,sb,initial_summary)
+        assert abs(short.bounding_box()['height']-initial['height'])<1
+        if photo_width is not None:
+            pb=photo.bounding_box()
+            assert sb['x']+sb['width']+19<=pb['x'] and following.bounding_box()['y']+1>=max(pb['y']+pb['height'],sb['y']+sb['height'])
+        # Removing the displayed fixture restores the original full-width layout.
+        ev("T.personPhotoLayoutFixture('none')")
+        assert not photo.count() and abs(summary.bounding_box()['width']-initial_summary['width'])<1
+        assert abs(short.bounding_box()['height']-initial['height'])<1
+        assert summary.input_value()==value
+        print(f'PASS: person short-row height, image sizes, summary text and non-overlap at {w}px',flush=True)
     load();ev('T.start(null)');ev('T.seed()');ev('T.push()')
     assert ev('T.body()')=='alpha' and not meta()['dirty'] and meta()['syncFP']
     # Check production choice dialogs rather than matching CSS text.
@@ -654,27 +711,19 @@ with sync_playwright() as p:
             assert not page.locator('.material-detail,.material-menu-popup').count()
             print('PASS: material list/detail navigation, retained content, image count and delete menu',flush=True)
 
-        # Person detail: field order must remain stable with and without an image.
-        page.locator('[data-act="tab"][data-v="people"]').click()
-        page.locator('[data-act="add-person"]').click()
-        fields=page.locator('.kp-top > .kp-short > .kp-s')
-        assert fields.locator('.kl').all_text_contents()==['身分・職業','年齢','性別']
-        def person_widths():
-            a,b,d=[x.bounding_box() for x in fields.all()]
-            assert a['width']>b['width'] and a['width']>d['width'] and a['x']<b['x']<d['x'],(w,a,b,d)
-        person_widths()
-        ev('T.personPhotoLayoutFixture()')
-        assert fields.locator('.kl').all_text_contents()==['身分・職業','年齢','性別']
-        person_widths()
-        photo=page.locator('.kp-photo')
-        if w==390:
-            assert not photo.is_visible()
-        else:
-            pbox=photo.bounding_box(); sbox=page.locator('.kp-top > .kp-short').bounding_box()
-            assert abs(pbox['width']-144)<1 and abs(pbox['height']-192)<1,(w,pbox)
-            assert abs(pbox['y']+pbox['height']-sbox['y']-sbox['height'])<1,(w,pbox,sbox)
-        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
-        print(f'PASS: basic and person field order, compact numeric input, image layout at {w}px',flush=True)
+        # Person detail: actual image, missing image, and no-image geometry.
+        check_person_photo_layout(w, None if w==390 else 132)
         c.close()
     print('PASS: phone and tablet touch input font sizes',flush=True)
+    # Desktop pointer and narrower Mac window, using independent mock data.
+    c=browser.new_context(viewport={'width':1440,'height':900},service_workers='block')
+    c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url) else r.abort())
+    page=c.new_page()
+    page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
+    load();ev('T.start(null)');ev('T.seed()');ev('T.prepareSettings()')
+    check_person_photo_layout(1440,132)
+    page.set_viewport_size({'width':820,'height':820})
+    page.locator('[data-act="person-back"]').click()
+    check_person_photo_layout(820,120)
+    c.close()
     browser.close()
