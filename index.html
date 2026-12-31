@@ -1285,12 +1285,12 @@ body.is-dragging .kx-r[data-id],body.is-dragging .kp-item{cursor:grabbing}
 /* 1.70：箱書きの行のドラッグ。持ち上げた行は面の色で、薄い影だけ付ける */
 :root .kx .kx-r.drag-lift{box-shadow:0 6px 20px rgba(0,0,0,.14)}
 :root .kx .kx-r.drag-lift .ta{background:transparent}
-/* 人物画像は3:4のまま右側の専用領域に置く。短い項目の高さには影響させず、必要なら概要の横まで使う。 */
-.kp-top.has-img{--ko-photo-width:132px;--ko-photo-gap:20px;position:relative;box-sizing:border-box;padding-right:calc(var(--ko-photo-width) + var(--ko-photo-gap));min-height:calc(var(--ko-photo-width) * 4 / 3)}
+/* 人物画像は名前・通称・短い項目の右側だけに置く。概要の幅と行の高さを変えない。 */
+.kp-top.has-img{--ko-photo-width:120px;--ko-photo-gap:20px;position:relative;box-sizing:border-box;padding-right:calc(var(--ko-photo-width) + var(--ko-photo-gap))}
 .kp-top > .kp-short > .kp-s{flex:1 1 0}
 .kp-top > .kp-short > .kp-s:is(.fw-fill,.fw-M){flex:3 1 0}
-.kp-photo{position:absolute;top:0;right:0;display:block;width:var(--ko-photo-width);height:calc(var(--ko-photo-width) * 4 / 3);aspect-ratio:3/4;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--sunken);cursor:pointer}
-@media (max-width:900px){.kp-top.has-img{--ko-photo-width:120px}}
+.kp-photo{position:absolute;top:0;right:0;display:block;width:var(--ko-photo-width);height:calc(var(--ko-photo-width) * 4 / 3);max-height:100%;aspect-ratio:3/4;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--sunken);cursor:pointer}
+@media (max-width:900px){.kp-top.has-img{--ko-photo-width:108px}}
 @media (max-width:640px){.kp-top.has-img{--ko-photo-width:96px;--ko-photo-gap:12px}}
 @media (max-width:640px){.kp-top > .kp-short > .kp-s{padding-left:10px;padding-right:10px}.kp-top > .kp-short > .kp-s:first-child{padding-left:0}.kp-top > .kp-short > .kp-s:last-child{padding-right:0}}
 .kp-photo img{display:block;width:100%;height:100%;object-fit:cover}
@@ -1301,7 +1301,7 @@ body.is-dragging .kx-r[data-id],body.is-dragging .kp-item{cursor:grabbing}
 /* iPhone では人物画像も「＋ 画像」も出さない */
 @media (pointer:coarse) and (max-width:700px){
   .kp-photo,.kp-imgadd{display:none!important}
-  .kp-top.has-img{padding-right:0;min-height:0}
+  .kp-top.has-img{padding-right:0}
 }
 /* 人物：通称の行（見出しのすぐ下に1行。項目名と中身を横に並べる） */
 .kp-alias{display:flex;align-items:baseline;gap:2px;padding:10px 0;border-bottom:1px solid var(--hair)}
@@ -2598,7 +2598,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.24';
+var VERSION = '1.98.25';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -4425,10 +4425,10 @@ function renderPersonDetail(w, p){
   if(actions.length) extra += '<div class="kp-option-actions">'+actions.join('')+'</div>';
   /* 通称：見出しのすぐ下の1行。「通称：」のあとに、カンマ区切りで入力 */
   var alias = '<div class="kp-alias"><label for="p-alias">通称：</label>' + inputFor('P:' + p.id + '|alias', p.alias || '', 'line', 'p-alias', ' placeholder="カンマ区切り"') + '</div>';
-  /* 画像。Mac・iPad では名前から概要までの右側に専用領域を確保し、iPhone では出さない。 */
+  /* 画像。Mac・iPad では名前から短い項目までの右側に置き、概要は全幅とする。iPhone では出さない。 */
   var photo = p.img ? '<button type="button" class="kp-photo" data-act="img-click" data-id="' + p.id + '" data-pid="' + p.id + '" data-img="' + esc(p.img.id) + '" data-name="' + esc(p.img.name || '画像') + '"></button>' : '';
   if(!p.img) alias = alias.replace(/<\/div>$/, '<button type="button" class="kp-imgadd" data-act="img-add" data-id="' + p.id + '">＋ 画像</button></div>');
-  var top = '<div class="kp-top' + (p.img ? ' has-img' : '') + '"><div class="kp-l">' + head + alias + '</div>' + photo + shortHTML + summaryHTML + '</div>';
+  var top = '<div class="kp-top' + (p.img ? ' has-img' : '') + '"><div class="kp-l">' + head + alias + '</div>' + photo + shortHTML + '</div>' + summaryHTML;
   return '<main class="page gut kp kp-d"><div class="wrap kp-w">' + nav + top + restHTML + extra +
     '<div><button type="button" class="kp-del" data-act="delete-person" data-id="' + p.id + '">この人物を削除</button></div></div></main>';
 }
