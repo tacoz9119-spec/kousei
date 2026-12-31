@@ -973,11 +973,11 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 /* 基本 */
 .kb-w{max-width:880px;padding-top:14px;padding-bottom:0}
 :root .kb .kb-title .in{height:auto;font-size:18px;font-weight:var(--ko-emphasis);line-height:1.45;color:var(--fg)}
-.kb-meta{display:grid;grid-template-columns:3fr 2fr 1.4fr;margin-top:18px;border-top:1px solid var(--fg);border-bottom:1px solid var(--hair)}
+.kb-meta{display:grid;grid-template-columns:minmax(0,2fr) minmax(156px,1fr) minmax(0,3fr);margin-top:18px;border-top:1px solid var(--fg);border-bottom:1px solid var(--hair)}
 .kb-meta > .kf{padding:12px 16px 8px;border-left:1px solid var(--hair)}
 .kb-meta > .kf:first-child{padding-left:0;border-left:0}
-.kb-len{display:flex;align-items:center;gap:6px}
-:root .kb .kb-num{width:5.5em;flex:none}
+.kb-len{display:flex;align-items:center;gap:4px}
+:root .kb .kb-num{width:calc(var(--ko-num-cols,3) * 1ch + 2px);min-width:0;flex:0 1 auto;font-variant-numeric:tabular-nums}
 :root .kb .unit-sel{height:calc(1.75em + 2px);width:auto;min-width:0;padding:0 18px 0 0;border:0;background-color:transparent;color:var(--muted);font-size:14px}
 .kb-core{display:flex;flex-direction:column;gap:20px;margin-top:30px}
 .ks{margin-top:34px;min-width:0}
@@ -1039,9 +1039,9 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
   :root .kb .in,:root .kb .ta,:root .kp .in,:root .kp .ta{font-size:16px}
   :root .kb .kb-title .in{font-size:18px}
   .kb-w{padding-top:6px}
-  .kb-meta{grid-template-columns:2fr 1fr;margin-top:14px}
-  .kb-meta > .kf.kb-venue{grid-column:1 / -1;border-bottom:1px solid var(--hair)}
-  .kb-meta > .kf:nth-child(2){padding-left:0;border-left:0}
+  .kb-meta{grid-template-columns:minmax(0,2fr) minmax(148px,1fr);margin-top:14px}
+  .kb-meta > .kf.kb-lenf{padding-right:0}
+  .kb-meta > .kf.kb-venue{grid-column:1 / -1;border-top:1px solid var(--hair);border-left:0;padding-left:0;padding-right:0}
   .kb-core{margin-top:24px}
   .ks{margin-top:26px}
   .ks-pair{display:block}
@@ -1285,15 +1285,15 @@ body.is-dragging .kx-r[data-id],body.is-dragging .kp-item{cursor:grabbing}
 /* 1.70：箱書きの行のドラッグ。持ち上げた行は面の色で、薄い影だけ付ける */
 :root .kx .kx-r.drag-lift{box-shadow:0 6px 20px rgba(0,0,0,.14)}
 :root .kx .kx-r.drag-lift .ta{background:transparent}
-/* 1.77：人物の画像。右端に幅120px・高さ160px（3:4）。画像のないときは通称の行の右端に「＋ 画像」 */
-.kp-top.has-img{display:grid;grid-template-columns:minmax(0,1fr) 120px;grid-template-areas:"a p" "s p";column-gap:20px;align-items:start}
+/* 人物画像は3:4のまま、本文の文字サイズに合わせて拡大。下端と短い項目の行の線をそろえる。 */
+.kp-top.has-img{--ko-photo-width:144px;display:grid;grid-template-columns:minmax(0,1fr) var(--ko-photo-width);grid-template-rows:auto 1fr;grid-template-areas:"a p" "s p";column-gap:20px;align-items:start}
 .kp-top.has-img > .kp-l{grid-area:a;min-width:0}
-.kp-top.has-img > .kp-short{grid-area:s}
-/* 1.80：画像を入れても、年齢・性別の欄は画像がないときと同じ幅のまま。縮むのは身分・職業の欄だけ
-   （行の幅は画像の分の140px短くなるので、画像がないときの行の幅＝100%＋140px を元に、同じ割合で幅を決める） */
-.kp-top.has-img .kp-s:not(.fw-fill):not(.fw-M){flex:none;box-sizing:border-box;width:min(176px, calc((100% + 140px) * .2))}
-.kp-top.has-img .kp-s:not(.fw-fill):not(.fw-M) + .kp-s:not(.fw-fill):not(.fw-M){width:min(191px, calc((100% + 140px) * .2 + 15px))}
-.kp-photo{grid-area:p;display:block;width:120px;height:160px;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--sunken);cursor:pointer}
+.kp-top.has-img > .kp-short{grid-area:s;align-self:stretch}
+.kp-top > .kp-short > .kp-s{flex:1 1 0}
+.kp-top > .kp-short > .kp-s:is(.fw-fill,.fw-M){flex:3 1 0}
+.kp-photo{grid-area:p;display:block;width:100%;height:calc(var(--ko-photo-width) * 4 / 3);aspect-ratio:3/4;align-self:end;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--sunken);cursor:pointer}
+@media (max-width:900px){.kp-top.has-img{--ko-photo-width:132px}}
+@media (max-width:640px){.kp-top > .kp-short > .kp-s{padding-left:10px;padding-right:10px}.kp-top > .kp-short > .kp-s:first-child{padding-left:0}.kp-top > .kp-short > .kp-s:last-child{padding-right:0}}
 .kp-photo img{display:block;width:100%;height:100%;object-fit:cover}
 .kp-photo.miss{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;padding:8px;background:transparent;border:1px dashed var(--line2);color:var(--muted);font-size:14px;line-height:1.5;text-align:center;word-break:break-all}
 .kp-photo.miss b{font-weight:var(--ko-regular);color:var(--fg2)}
@@ -1303,7 +1303,6 @@ body.is-dragging .kx-r[data-id],body.is-dragging .kp-item{cursor:grabbing}
 @media (pointer:coarse) and (max-width:700px){
   .kp-photo,.kp-imgadd{display:none!important}
   .kp-top.has-img{display:block}
-  .kp-top.has-img .kp-s:not(.fw-fill):not(.fw-M),.kp-top.has-img .kp-s:not(.fw-fill):not(.fw-M) + .kp-s:not(.fw-fill):not(.fw-M){flex:1;width:auto}
 }
 /* 人物：通称の行（見出しのすぐ下に1行。項目名と中身を横に並べる） */
 .kp-alias{display:flex;align-items:baseline;gap:2px;padding:10px 0;border-bottom:1px solid var(--hair)}
@@ -1360,7 +1359,6 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
   :root .kx .kx-r{grid-template-columns:64px minmax(0,1fr);column-gap:10px;padding:8px 6px 8px 22px}
   :root .kx .kx-pp .kx-r{grid-template-columns:48px minmax(0,1fr)}
   :root .kx .kx-r.kx-ch{grid-template-columns:minmax(0,1fr)}
-  :root .kb .kb-num{width:3.5em}
 }
 /* iPhone で入力欄を16pxにそろえる決まり（拡大を防ぐ）より、大きく見せる欄を優先する */
 @media (pointer:coarse) and (max-width:700px),(pointer:coarse) and (max-height:500px){
@@ -2600,7 +2598,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.22';
+var VERSION = '1.98.23';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -2640,6 +2638,9 @@ function U(w){ return UNITS[unitOf(w)].label; }
 function lenMax(w){ return UNITS[unitOf(w)].max; }
 /* 作品の長さを表す語：1.70 から脚本も小説も「長さ」 */
 function lenWord(w){ return '長さ'; }
+/* 入力済みの桁数に合わせる。入力値を変えず、表示幅だけを更新。 */
+function lenInputCols(value){ return Math.min(8, Math.max(3, String(value == null ? '' : value).length + 1)); }
+function fitBasicLength(el){ el.style.setProperty('--ko-num-cols', lenInputCols(el.value)); }
 function unitSel(id, unit, extra, kind){
   var l = unitList(kind), cur = l.indexOf(unit) >= 0 ? unit : l[0];
   return '<label class="sr" for="' + id + '">単位</label><select id="' + id + '" class="sel unit-sel"' + (extra || '') + '>' +
@@ -2875,6 +2876,11 @@ function migPerson24(sch){
    ・年齢・性別・身分・職業の行より下の欄は、左右に並べず1列にする */
 function isRel(f){ return !!f && (f.id === 'f16relmain' || f.label === '他の人物との関係'); }
 function isJob(f){ return !!f && (f.label === '職業' || f.label === '身分・職業'); }
+/* 表示順だけを変え、既存のスキーマと入力値のIDは保持する。 */
+function orderedPersonShort(fields){
+  function rank(f){ return isJob(f) ? 0 : f.label === '年齢' ? 1 : f.label === '性別' ? 2 : 3; }
+  return fields.slice().sort(function(a,b){ return rank(a) - rank(b); });
+}
 /* 1.70：基本のメモは1つの欄にする。「作品の背景・イメージなど」と「類似作品・参考にした作品」の中身を、
    背景・イメージ → 空行 → 類似作品 の順につないで1つ目の欄へ移し、2つ目の欄は外す。メモの見出しは残す */
 function migBasic28(sch, w){
@@ -3944,6 +3950,7 @@ function setPath(root, path, val){
 function getPath(root, path){ var o = root; for(var i=0;i<path.length;i++){ if(o == null) return ''; o = o[path[i]]; } return o == null ? '' : o; }
 
 document.addEventListener('input', function(e){
+  if(e.target.id === 'b-len') fitBasicLength(e.target);
   var el = e.target.closest && e.target.closest('[data-bind]'); if(!el) return;
   var r = resolve(el.dataset.bind); if(!r.root) return;
   if(el.dataset.bind.indexOf('T:') !== 0) textCheckpoint(el.dataset.bind);
@@ -4213,9 +4220,9 @@ function renderBasic(w){
   /* ログラインのあるまとまり（作品の核）は、見出しを付けずにタイトルのすぐ下へ */
   var isCore = function(g){ return g.fields.some(function(f){ return f.label === 'ログライン'; }); };
   var core = groups.filter(isCore), rest = groups.filter(function(g){ return !isCore(g); });
-  var len = kField(lenWord(w), '<div class="kb-len"><input id="b-len" class="in kb-num" type="text" inputmode="numeric" data-change="w-len" value="' + w.length + '">' + unitSel('b-unit', w.unit, ' data-change="w-unit"', w.kind) + '</div>', 'b-len', 'kb-lenf');
-  var meta = '<div class="kb-meta">' + kField('掲載先・応募先', inputFor('W|venue', w.venue || '', 'line', 'b-venue', ' placeholder="書く"'), 'b-venue', 'kb-venue') +
-    sch.slice(0, headEnd).map(function(f){ return cell(f); }).join('') + len + '</div>';
+  var len = kField(lenWord(w), '<div class="kb-len"><input id="b-len" class="in kb-num" type="text" inputmode="numeric" data-change="w-len" style="--ko-num-cols:' + lenInputCols(w.length) + '" value="' + w.length + '">' + unitSel('b-unit', w.unit, ' data-change="w-unit"', w.kind) + '</div>', 'b-len', 'kb-lenf');
+  var meta = '<div class="kb-meta">' + sch.slice(0, headEnd).map(function(f){ return cell(f); }).join('') + len +
+    kField('掲載先・応募先', inputFor('W|venue', w.venue || '', 'line', 'b-venue', ' placeholder="書く"'), 'b-venue', 'kb-venue') + '</div>';
   var coreHTML = core.map(function(g){
     return '<div class="kb-core">' + g.fields.map(function(f){ return cell(f, f.label === 'ログライン' ? 'kb-log' : ''); }).join('') + '</div>';
   }).join('');
@@ -4372,7 +4379,7 @@ function renderPersonDetail(w, p){
     if(isRel(f)) ctl = '<div class="kp-relw"><div class="kp-relv">' + relViewHTML(w, p, getPath(p, ['values', f.id])) + '</div>' + ctl.replace('<textarea ', '<textarea data-rel="' + p.id + '" ') + '</div>';
     return kField(bf ? f.label + '（基本画面と連動）' : f.label, ctl, 'pv-' + f.id, '');
   };
-  var pf = pfFor(w, p), k = shortCount(pf), short = pf.slice(0, k);
+  var pf = pfFor(w, p), k = shortCount(pf), short = orderedPersonShort(pf.slice(0, k));
   var shortHTML = short.length ? '<div class="kp-short">' + short.map(function(f){ return '<div class="kp-s ' + fwClass(f.w) + '">' + cell(f) + '</div>'; }).join('') + '</div>' : '';
   var restHTML = pairRows(pf.slice(k), function(a, b){ return '<div class="kp-short kp-pair"><div class="kp-s">' + cell(a) + '</div><div class="kp-s">' + cell(b) + '</div></div>'; }, function(f){ return '<div class="kp-r">' + cell(f) + '</div>'; });
   var nav = '<div class="kp-nav"><button type="button" class="kp-nb" data-act="person-back">‹ 人物の一覧</button><span class="kp-step">' +
@@ -5254,8 +5261,8 @@ document.addEventListener('change', function(e){
     checkpoint(); if(nu === 'min') delete w.unit; else w.unit = nu; saveWorkSoon(w); render(); focusSoon('#b-unit');
   } else if(a === 'w-len'){
     var wl = toInt(el.value, 1, lenMax(w));
-    if(!wl){ el.value = w.length; toast(lenWord(w) + 'は1〜' + lenMax(w) + 'の数字（' + U(w) + '）で入力してください'); return; }
-    el.value = wl;
+    if(!wl){ el.value = w.length; fitBasicLength(el); toast(lenWord(w) + 'は1〜' + lenMax(w) + 'の数字（' + U(w) + '）で入力してください'); return; }
+    el.value = wl; fitBasicLength(el);
     if(wl === w.length) return;
     checkpoint(); w.length = wl; saveWorkSoon(w);
     var mt = document.querySelector('.topbar .meta'); if(mt) mt.textContent = workMeta(w);
@@ -5896,8 +5903,8 @@ async function ensurePdfDeps(){
    ・色は明るい画面の色（本文 #1D2224、項目名 #5C6668、細い線 #DEE2E3、見出しの線は本文と同じ濃い色、プロットポイントは赤）
    ・見出しは「列の頭」：太字の文字の下に濃い線。大きな題名は作品名だけ
    ・項目名は小さな灰色の文字で、中身の上に置く。書いていない欄は「—」
-   ・基本は画面と同じ並び（題名 → 掲載先・ジャンル・長さの行 → ログライン・テーマ → 舞台と主人公を左右 → メモ）
-   ・人物は1人ずつ、名前の見出し・通称・年齢｜性別｜身分・職業の行・そのほかの欄
+   ・基本は画面と同じ並び（題名 → ジャンル・長さ・掲載先の行 → ログライン・テーマ → 舞台と主人公を左右 → メモ）
+   ・人物は1人ずつ、名前の見出し・通称・身分・職業｜年齢｜性別の行・そのほかの欄
    ・筋書きと箱書きは三幕の見出しの下に並べ、プロットポイントは左に赤い線を引いたまとまり
    ・日本語のフォントは1つの太さしかないため、太字は文字の輪郭を細くなぞって作る */
 var NOHEAD = '、。，．・：；？！ー－）」』】〕〉》｝］ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ…‥,.)';
@@ -5979,7 +5986,7 @@ function pdfWriter(doc){
       put(t, ML + 0.4, y, 18, C.fg, true); put('出力日 ' + date, PW - MR, y + 3, 7.5, C.muted, false, 'right');
       y += lh(18) + 0.4; hline(ML, PW - MR, y, C.dark, 0.35); y += 0.1;
     },
-    /* 横に並べる短い項目（掲載先・ジャンル・長さ、年齢・性別・身分・職業）。間に細い縦線、下に細い線 */
+    /* 横に並べる短い項目（ジャンル・長さ・掲載先、身分・職業・年齢・性別）。間に細い縦線、下に細い線 */
     /* 1.87：pp＝[上の空き, 下の空き, 下の線の最低の位置]（省くと上下とも3mm） */
     cells:function(list, ratios, width, pp){
       var CWx = width || CW, pt = pp ? pp[0] : 3, pb = pp ? pp[1] : 3, minY = pp && pp[2] || 0;
@@ -6071,8 +6078,8 @@ function pdfBasic(P, w){
   var sch = w.schema.basic || [], headEnd = 0;
   while(headEnd < sch.length && !isHead(sch[headEnd])) headEnd++;
   var lenStr = w.length + U(w);
-  var cells = [['掲載先・応募先', w.venue]].concat(sch.slice(0, headEnd).map(function(f){ return [f.label, getPath(w, ['basic', f.id])]; }), [[lenWord(w), lenStr]]);
-  var ratios = cells.map(function(c, i){ return i === 0 ? 3 : i === cells.length - 1 ? 1.4 : 2; });
+  var cells = sch.slice(0, headEnd).map(function(f){ return [f.label, getPath(w, ['basic', f.id])]; }).concat([[lenWord(w), lenStr], ['掲載先・応募先', w.venue]]);
+  var ratios = cells.map(function(c, i){ return i === cells.length - 1 ? 3 : i === cells.length - 2 ? 1.2 : 2; });
   P.cells(cells, ratios);
   var groups = [], cur = null;
   sch.slice(headEnd).forEach(function(f){ if(isHead(f)){ cur = {h:f, fields:[]}; groups.push(cur); return; } if(!cur){ cur = {h:null, fields:[]}; groups.push(cur); } cur.fields.push(f); });
@@ -6157,7 +6164,7 @@ async function pdfPhotos(w){
 function pdfPeople(P, w, photos){
   if(!w.people.length){ P.text('人物はまだ登録されていません。', {color:P.C.muted}); return; }
   sortPeople(w.people).forEach(function(p, idx){
-    var pf = pfFor(w, p), k = shortCount(pf), short = pf.slice(0, k);
+    var pf = pfFor(w, p), k = shortCount(pf), short = orderedPersonShort(pf.slice(0, k));
     /* 名前の見出しが、ページの下に1人だけ取り残されないよう、見出しから年齢などの行までをまとめて次のページへ送る */
     P.need(70);
     /* ページの頭に来たときは、上の空きを詰める */

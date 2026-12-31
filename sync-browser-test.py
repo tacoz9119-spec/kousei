@@ -62,6 +62,7 @@ function cloudWork(id,body){
 }
 let materialMockBlob=null,materialMockUrl=null,materialStored=false;
 window.T={
+ personPhotoLayoutFixture:()=>{const p=curWork().people.find(p=>p.id===S.personId);p.img={id:'fixture-missing-portrait',name:'portrait.png'};render()},
  materialPhotoFixture:async ([bytes,fixtureUrl,allowFallback])=>{
   const r=materialRef(curWork(),S.refId),id='i-preview-fixture',blob=new Blob([new Uint8Array(bytes)],{type:'image/png'});
   materialStored=await IMGDB.put(id,blob);
@@ -517,6 +518,19 @@ with sync_playwright() as p:
         page.locator('button[data-act="open-work"][data-id="w-item"]').click()
         assert page.locator('#b-venue').evaluate("e=>getComputedStyle(e).fontSize")==expected
         assert page.locator('#b-len').evaluate("e=>getComputedStyle(e).fontSize")==expected
+        assert page.locator('.kb-meta > .kf > .kl').all_text_contents()==['ジャンル','長さ','掲載先・応募先']
+        g,l,v=[x.bounding_box() for x in page.locator('.kb-meta > .kf').all()]
+        assert abs(g['y']-l['y'])<1,(w,g,l)
+        if w==390:
+            assert v['y']>g['y'] and abs(v['x']-g['x'])<1 and abs(v['width']-g['width']-l['width'])<1,(w,g,l,v)
+        else:
+            assert abs(g['y']-v['y'])<1 and v['width']>g['width']>l['width'],(w,g,l,v)
+        widths=page.locator('#b-len').evaluate("""e=>{
+            const old=e.value, size=()=>e.getBoundingClientRect().width, update=v=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return size()};
+            const before=size(), long=update('2000000'), after=update(old);
+            return [before,long,after,e.value];
+        }""")
+        assert widths[1]>widths[0]+10 and abs(widths[2]-widths[0])<1 and widths[3]=='20',(w,widths)
         assert page.locator('.work-top .wtitle').evaluate("e=>[getComputedStyle(e).fontSize,getComputedStyle(e).fontWeight]")==['18px','300']
         assert page.locator('#b-venue').evaluate("e=>getComputedStyle(e).fontWeight")=='300'
         assert page.locator('#b-title').evaluate("e=>[getComputedStyle(e).fontSize,getComputedStyle(e).fontWeight]")==['18px','400']
@@ -640,6 +654,27 @@ with sync_playwright() as p:
             assert not page.locator('.material-detail,.material-menu-popup').count()
             print('PASS: material list/detail navigation, retained content, image count and delete menu',flush=True)
 
+        # Person detail: field order must remain stable with and without an image.
+        page.locator('[data-act="tab"][data-v="people"]').click()
+        page.locator('[data-act="add-person"]').click()
+        fields=page.locator('.kp-top > .kp-short > .kp-s')
+        assert fields.locator('.kl').all_text_contents()==['身分・職業','年齢','性別']
+        def person_widths():
+            a,b,d=[x.bounding_box() for x in fields.all()]
+            assert a['width']>b['width'] and a['width']>d['width'] and a['x']<b['x']<d['x'],(w,a,b,d)
+        person_widths()
+        ev('T.personPhotoLayoutFixture()')
+        assert fields.locator('.kl').all_text_contents()==['身分・職業','年齢','性別']
+        person_widths()
+        photo=page.locator('.kp-photo')
+        if w==390:
+            assert not photo.is_visible()
+        else:
+            pbox=photo.bounding_box(); sbox=page.locator('.kp-top > .kp-short').bounding_box()
+            assert abs(pbox['width']-144)<1 and abs(pbox['height']-192)<1,(w,pbox)
+            assert abs(pbox['y']+pbox['height']-sbox['y']-sbox['height'])<1,(w,pbox,sbox)
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        print(f'PASS: basic and person field order, compact numeric input, image layout at {w}px',flush=True)
         c.close()
     print('PASS: phone and tablet touch input font sizes',flush=True)
     browser.close()
