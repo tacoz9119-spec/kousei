@@ -2178,9 +2178,12 @@ function createWritingSettingsMenu(o){
  --ko-column-space:12px;
  --ko-list-min:40px;
  --ko-list-pad:6px;
+ --ko-scene-min:42px;
+ --ko-scene-pad:7px;
+ --ko-point-min:36px;
 }
 @media(pointer:coarse){
- :root[lang]{--ko-list-min:44px;--ko-list-pad:8px}
+ :root[lang]{--ko-list-min:44px;--ko-list-pad:8px;--ko-scene-min:44px;--ko-scene-pad:8px;--ko-point-min:44px}
 }
 /* The top list, people and reference list share one row rhythm. Narrow
    work rows may still wrap, and all touch rows retain at least 44px. */
@@ -2219,15 +2222,21 @@ function createWritingSettingsMenu(o){
  height:auto;min-height:0;padding-top:0;padding-bottom:var(--wu-list-heading-bottom)
 }
 /* Plot and scene fields: same leading 12px inset below a rule, PP/MP
-   retain their special horizontal indent and marker. */
+   retain their special horizontal indent and marker. Include padding in
+   the scene row height (42px desktop, 44px touch), not on top of it.
+   The point starts one field gap after the preceding text, and the last
+   scene has no additional bottom padding. */
 :root[lang] :is(.kpv-sub,.kpv-pp,.kx .kx-pp){margin-top:var(--ko-field-space)}
 :root[lang] .kpv .kpv-pp .ta.auto.kpv-pta:not(.k0){margin-top:var(--ko-label-space)}
 :root[lang] .kpv .kpv-hook .ta.auto.kpv-pta:not(.k0){margin-top:0}
-:root[lang] .kx :is(.kx-r,.card.chdiv){min-height:var(--ko-list-min);padding-block:var(--ko-list-pad)}
+:root[lang] .kx :is(.kx-r,.card.chdiv){box-sizing:border-box;min-height:var(--ko-scene-min);padding-block:var(--ko-scene-pad)}
 :root[lang] .kx .kx-act>.kx-h+.kx-g>.kx-rows,
-:root[lang] .kx .kx-pp+.kx-g>.kx-rows{padding-top:calc(var(--ko-field-space) - var(--ko-list-pad))}
+:root[lang] .kx .kx-pp+.kx-g>.kx-rows{padding-top:calc(var(--ko-field-space) - var(--ko-scene-pad))}
+:root[lang] .kx .kx-pp{margin-top:calc(var(--ko-field-space) - var(--ko-scene-pad))}
 :root[lang] .kx .kx-ph{min-height:0}
 :root[lang] .kx-pp>.kx-rows{padding-top:0}
+:root[lang] .kx .kx-pp .kx-r:first-child{padding-top:var(--ko-label-space)}
+:root[lang] .kx .kx-pp .kx-r:last-child{min-height:var(--ko-point-min);padding-bottom:0}
 :root[lang] .kx .kx-b{gap:var(--ko-label-space)}
 :root[lang] .kx .kx-ch{margin-top:var(--ko-field-space)}
 :root[lang] .kx .kx-rows>.kx-ch:first-child{margin-top:0}
@@ -2684,7 +2693,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.26';
+var VERSION = '1.98.27';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
