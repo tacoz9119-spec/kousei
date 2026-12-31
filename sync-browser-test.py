@@ -74,6 +74,14 @@ window.T={
   w.refs=[{id:'spacingR1',kind:'material-v1',title:'資料1',text:'資料の説明',images:[]},{id:'spacingR2',kind:'material-v1',title:'資料2',text:'',images:[]}];
   render()
  },
+ materialOrderFixture:()=>{
+  const w=curWork();
+  w.refs=[{id:'r-mat-a',kind:'material-v1',title:'資料A',text:'本文A',images:[{id:'img-a',name:'a.png'}],updated:1},
+    {id:'r-legacy',title:'旧資料',text:'残す',cat:'old'},
+    {id:'r-mat-b',kind:'material-v1',title:'資料B',text:'本文B',images:[],updated:2},
+    {id:'r-mat-c',kind:'material-v1',title:'資料C',text:'本文C',images:[],updated:3}];
+  S.refId=null;saveWorkSoon(w);histReset();render();
+ },
  personOptionalFixture:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId);delete p.goalsShown;delete p.arcShown;render()},
  personOptionalState:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId);return {id:p.id,goals:personGoalFields(w).map(f=>personFieldValue(w,p,f)),arc:(w.schema.arc||[]).map(f=>getPath(p,['arc',f.id])),goalVisible:personGoalsVisible(w,p),arcVisible:personArcVisible(p),backup:backupWork(w).people.find(q=>q.id===p.id)}},
  personOptionalPdf:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId),rows=[],dummy=new Proxy({CW:175,ML:10,C:{muted:''},getY:()=>30,lh:()=>5,head:t=>rows.push(t),cells:a=>rows.push(...a.map(x=>x[0])),row:l=>rows.push(l)},{get:(o,k)=>k in o?o[k]:()=>{}});pdfPeople(dummy,{...w,people:[p]},{});return rows},
@@ -272,6 +280,54 @@ with sync_playwright() as p:
         assert ev('document.documentElement.scrollWidth<=innerWidth+1')
         tab('basic')
         print('PASS: common first-line alignment and internal spacing across work pages at '+str(ev('innerWidth'))+'px',flush=True)
+    def check_material_order(touch):
+        page.locator('[data-act=tab][data-v=materials]').click()
+        ev('T.materialOrderFixture()')
+        rows=page.locator('.material-open')
+        ids=lambda:rows.evaluate_all("es=>es.map(e=>e.dataset.id)")
+        a,b,cid='r-mat-a','r-mat-b','r-mat-c'
+        initial=[a,b,cid]
+        assert ids()==initial
+        original=ev('T.rows()')['w-item']['refs']
+        by_id={r['id']:r for r in original}
+        assert rows.first.get_attribute('aria-keyshortcuts')=='ArrowUp ArrowDown'
+        def verify(order):
+            assert ids()==order and not page.locator('.material-detail,.drag-lift,.drag-ph').count()
+            current=ev('T.rows()')['w-item']['refs']
+            assert current[1]==by_id['r-legacy'] and {r['id']:r for r in current}==by_id,current
+        start=rows.first.bounding_box();end=rows.last.bounding_box()
+        x=start['x']+start['width']/2;y=start['y']+start['height']/2;target=end['y']+end['height']*.8
+        if touch:
+            # Dispatch hold/motion through the actual touch listeners (works in both engines).
+            def event(kind,px,py):
+                ev("""([kind,x,y])=>{const el=document.querySelector('.material-row.drag-lift .material-open')||document.querySelector('.material-open');
+                  const t={identifier:1,clientX:x,clientY:y,target:el},e=new Event(kind,{bubbles:true,cancelable:true});
+                  Object.defineProperties(e,{touches:{value:kind==='touchend'||kind==='touchcancel'?[]:[t]},changedTouches:{value:[t]}});
+                  el.dispatchEvent(e)}""",[kind,px,py])
+            event('touchstart',x,y);event('touchmove',x,y+20);page.wait_for_timeout(450)
+            assert not page.locator('.drag-lift').count()
+            event('touchend',x,y+20);verify(initial)
+            event('touchstart',x,y);page.locator('.material-row.drag-lift').wait_for()
+            event('touchcancel',x,y);verify(initial)
+            event('touchstart',x,y);page.locator('.material-row.drag-lift').wait_for()
+            event('touchmove',x,target);event('touchend',x,target)
+        else:
+            page.mouse.move(x,y);page.mouse.down();page.mouse.move(x,target);page.locator('.material-row.drag-lift').wait_for();page.mouse.up()
+        verify([b,cid,a])
+        page.locator('#btn-undo').click();verify(initial)
+        page.locator('#btn-redo').click();verify([b,cid,a])
+        rows.last.focus();page.keyboard.press('ArrowUp');verify([b,a,cid])
+        # Save through the existing local persistence path; order is part of refs.
+        ev('T.flush()')
+        durable=json.loads(ev('T.rawState()'))['works']['w-item']['refs']
+        assert [r['id'] for r in durable]==[b,'r-legacy',a,cid]
+        assert {r['id']:r for r in durable}==by_id,durable
+        # A normal short tap/click still opens the chosen document.
+        if touch: rows.first.tap()
+        else: rows.first.click()
+        assert page.locator('.material-title').input_value()=='資料B'
+        page.locator('[data-act=material-close]').click();verify([b,a,cid])
+        print('PASS: material order, touch/mouse drag, undo/redo, keyboard, persistence and ordinary navigation',flush=True)
     def check_person_photo_layout(w, photo_width):
         page.locator('[data-act="tab"][data-v="people"]').click()
         page.locator('[data-act="add-person"]').click()
@@ -919,6 +975,7 @@ with sync_playwright() as p:
             assert page.locator('.materials > .pn-h .pn-c').inner_text()=='0件'
             assert not page.locator('.material-detail,.material-menu-popup').count()
             print('PASS: material list/detail navigation, retained content, image count and delete menu',flush=True)
+            check_material_order(True)
 
         # Person detail: actual image, missing image, and no-image geometry.
         check_person_photo_layout(w, None if w==390 else 120)
@@ -934,6 +991,7 @@ with sync_playwright() as p:
     assert abs(page.locator('.wl-row').first.bounding_box()['height']-36)<1
     page.locator('button[data-act="open-work"][data-id="w-item"]').click()
     check_work_spacing()
+    check_material_order(False)
     check_person_photo_layout(1440,120)
     check_person_optional(1440)
     page.set_viewport_size({'width':820,'height':820})
