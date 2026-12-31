@@ -67,7 +67,7 @@ button{cursor:pointer}
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bar);border-bottom:1px solid var(--line)}
 .topbar-in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:12px}
 .spacer{flex:1}
-.wtitle{margin:0;font-family:var(--f-title);font-size:20px;font-weight:var(--ko-emphasis);line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.wtitle{margin:0;font-family:var(--f-title);font-size:18px;font-weight:var(--ko-emphasis);line-height:1.3;min-width:0;overflow-wrap:anywhere}
 .meta{font-size:14px;color:var(--muted)}
 .status{font-size:14px;color:var(--muted);white-space:nowrap}
 .status.err{color:var(--danger)}
@@ -131,7 +131,7 @@ button{cursor:pointer}
 
 /* list */
 .list-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.list-head h1{margin:0;font-size:20px}
+.list-head h1{margin:0;font-size:18px}
 .wl-cols,.work-open{display:grid;grid-template-columns:minmax(0,1fr) 130px 110px 120px;gap:12px;align-items:center}
 .wl-cols{padding:0 64px 6px 24px;font-size:14px;color:var(--muted)}
 .work-rows{display:flex;flex-direction:column;gap:10px}
@@ -230,7 +230,7 @@ button{cursor:pointer}
 .chip{height:30px;padding:0 12px;border-radius:8px;background:var(--accent-weak);color:var(--accent-strong);font-size:14px;font-weight:var(--ko-emphasis);display:inline-flex;align-items:center}
 .chips .none{font-size:14px;color:var(--muted)}
 .ep-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:14px}
-.ep-head h2{margin:0;font-size:20px}
+.ep-head h2{margin:0;font-size:18px}
 .ep-head span{color:var(--fg2)}
 
 /* templates */
@@ -239,7 +239,7 @@ button{cursor:pointer}
 /* modal & toast */
 .overlay{position:fixed;inset:0;z-index:50;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(40px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .modal{width:100%;max-width:640px;background:var(--surface);border-radius:8px;padding:28px 30px;display:flex;flex-direction:column;gap:20px;box-shadow:0 18px 48px var(--shadow);box-sizing:border-box}
-.modal h2{margin:0;font-size:20px}
+.modal h2{margin:0;font-size:18px}
 .modal p{margin:0;color:var(--fg2)}
 .modal-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .kind-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -304,7 +304,7 @@ label.btn{box-sizing:border-box}
 .f-len{flex:0 0 auto;min-width:96px}
 .f-len .readout{white-space:nowrap}
 .stack{gap:16px}
-.list-head h1{font-size:20px}
+.list-head h1{font-size:18px}
 .wl-cols{font-size:14px}
 .work-open{min-height:54px;font-size:14px}
 .work-open .wt{font-size:16px}
@@ -1163,7 +1163,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 :root .kr .ta.auto:not(.k0){display:block;width:100%;box-sizing:border-box;height:calc(1.85em + 2px);min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg);font-size:14px;line-height:1.85;resize:none;overflow:hidden}
 :root .kr .ta:focus{outline:none;background:transparent;box-shadow:none}
 :root .kr ::placeholder{color:var(--muted);opacity:.5}
-:root .kr .kr-title.ta.auto:not(.k0){font-size:20px;font-weight:var(--ko-emphasis);line-height:1.45;height:calc(1.45em + 2px)}
+:root .kr .kr-title.ta.auto:not(.k0){font-size:18px;font-weight:var(--ko-emphasis);line-height:1.45;height:calc(1.45em + 2px)}
 .kr-tw{margin-top:10px}
 :root .kr .kr-tw .ref-view{padding:0;border:0;font-size:14px;line-height:1.85}
 .kr-olgo{margin-top:14px;padding:0;border:0;background:transparent;color:var(--muted);font-size:14px}
@@ -1208,7 +1208,7 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .kr-dh{height:auto;padding-bottom:8px}
   .kr-in{padding:12px 0 24px}
   :root .kr .ta.auto:not(.k0){font-size:16px}
-  :root .kr .kr-title.ta.auto:not(.k0){font-size:20px}
+  :root .kr .kr-title.ta.auto:not(.k0){font-size:18px}
   :root .kr .kr-tw .ref-view{font-size:16px}
 }
 /* iPad の縦など（641〜1100px）：カテゴリは見出しの列の上に横に並べ、見出しと中身の2列にする */
@@ -1367,7 +1367,7 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
   /* 入力欄を16pxにそろえる決まりは詳細度が高いので、ID と重ねた指定で上回る */
   :root #b-title,:root #p-name{font-size:18px!important}
   :root .materials textarea.material-title{font-size:18px!important}
-  :root .kr .kr-title{font-size:20px!important}
+  :root .kr .kr-title{font-size:18px!important}
 }
 /* 1.86：基本画面の間隔をそろえて詰める。
    線の下から最初の行まで20px（ログライン・世界観・始まりの状態・メモ）／同じまとまりの行と行の間18px／見出しの上34px。iPhoneも同じ */
@@ -1466,10 +1466,10 @@ body.is-dragging .kx .kx-rows:empty{min-height:30px}
 :root :is(.ov,.overlay,.scrim,#scrim):has(> :is(.sheet,.modal,.panel,.dlg) > .common-help-table){padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
 :root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel):has(>.common-help-table){display:flex;flex-direction:column;box-sizing:border-box;width:min(960px,100%);max-width:960px;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - max(24px,env(safe-area-inset-bottom,0px)));overflow-y:auto;padding:20px;gap:12px;border:0;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.18)}
 :root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel):has(>.common-help-table) > :is(.phead,.top,.shead),:root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel):has(>.common-help-table) .shead{display:flex;width:100%;flex:0 0 auto;min-height:32px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;margin:0;padding:0;border:0}
-:root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel):has(>.common-help-table) h2{margin:0;padding:0;border:0;font:var(--ko-regular) 18px/1.45 var(--wu-ui-font);color:var(--fg,var(--ink,CanvasText))}
+:root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel):has(>.common-help-table) h2{margin:0;padding:0;border:0;font:var(--ko-emphasis) 18px/1.45 var(--wu-ui-font);color:var(--fg,var(--ink,CanvasText))}
 :root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel):has(>.common-help-table) button[aria-label="閉じる"]{width:32px;height:32px;min-width:32px;min-height:32px;flex:0 0 32px;padding:0;margin:0;border:0;background:transparent;color:var(--muted,GrayText);border-radius:4px;display:inline-flex;align-items:center;justify-content:center}
 :root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel):has(>.common-help-table) button[aria-label="閉じる"]:hover{background:var(--pill,var(--hov,var(--sunken,rgba(128,128,128,.12))))}
-:root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel) > .common-help-table{flex:0 0 auto;width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;border:0; font:var(--ko-regular) 14px/1.6 var(--wu-ui-font);font-feature-settings:normal;color:var(--fg,var(--ink,CanvasText))}
+:root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel) > .common-help-table{flex:0 0 auto;width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;border:0; font:var(--ko-regular) 16px/1.6 var(--wu-ui-font);font-feature-settings:normal;color:var(--fg,var(--ink,CanvasText))}
 :root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel) > .common-help-table :is(th,td){font:inherit;vertical-align:top;text-align:left;padding:9px 0;border:0;border-bottom:1px solid var(--hair);white-space:normal;overflow-wrap:anywhere;word-break:normal}
 :root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel) > .common-help-table th{width:180px;padding-right:12px;color:var(--muted,GrayText)}
 @media(max-width:600px){:root :is(.sheet.panel,.modal,.dlg.help,#helpPanel .panel) > .common-help-table th{width:34%}}
@@ -1973,13 +1973,13 @@ function createWritingSettingsMenu(o){
 :root[lang] :is(.kb,.kp,.kpv,.kx,.materials) :is(.in,.ta):not(.k0),
 :root[lang] :is(.material-body .ref-view,.kp-relv,.kv){font-size:16px;color:var(--fg);font-weight:var(--ko-regular)}
 :root[lang] :is(.kb,.kp) :is(.kb-title,.kp-name) .in,
-:root[lang] .materials .ta.auto.material-title:not(.k0){font-size:20px!important;font-weight:var(--ko-emphasis);line-height:1.45}
+:root[lang] .materials .ta.auto.material-title:not(.k0){font-size:18px!important;font-weight:var(--ko-emphasis);line-height:1.45}
 :root[lang] :is(.kx-chl .ch-no,.kx .kx-chl .ch-title){font-size:16px;font-weight:var(--ko-emphasis)}
 :root[lang] :is(.kp-nb,.kp-role button,.kp-link,.kp .pn-h .kp-add,.materials .pn-h .kp-add,.kx .kx-add,.empty p){font-size:16px}
 :root[lang] :is(.modal h2,.ep-head h2){font-size:18px;font-weight:var(--ko-emphasis)}
 :root[lang] :is(.modal p,.modal .small,.modal label,.writing-settings-menu .wsm-item,.modal .common-help-table){font-size:16px;font-weight:var(--ko-regular)}
 :root[lang] :is(.modal .pgroup h3,.modal.settings h3){font-size:16px;font-weight:var(--ko-emphasis)}
-:root[lang] .modal:has(>.common-help-table) h2{font-weight:var(--ko-regular)}
+:root[lang] .modal:has(>.common-help-table) h2{font-weight:var(--ko-emphasis)}
 :root[lang] :is(.common-help-license,.wsm-version){font-size:14px}
 :root[lang] :is(.kb,.kp,.kpv,.kx,.materials) :is(.in,.ta)::placeholder{opacity:.75}
 @media(pointer:coarse) and (max-width:700px){
@@ -1997,7 +1997,7 @@ function createWritingSettingsMenu(o){
  font-size:16px;font-weight:var(--ko-regular);line-height:1.75;color:var(--fg)
 }
 :root[lang] :is(.kb .kb-title .in,.kp-d .kp-name .in,.materials .ta.auto.material-title:not(.k0)){
- font-size:20px!important;font-weight:var(--ko-emphasis);line-height:1.45
+ font-size:18px!important;font-weight:var(--ko-emphasis);line-height:1.45
 }
 /* Detail fields: no borders or boxes in the resting state. A gentle focus
    surface follows the existing palette without changing the available space. */
@@ -2016,7 +2016,7 @@ function createWritingSettingsMenu(o){
 :root[lang] .writing-settings-menu{font-size:16px;line-height:1.4;font-weight:var(--ko-regular)}
 :root[lang] .writing-settings-menu .wsm-version{font-size:14px}
 :root[lang] :is(.modal,.history-v2-dialog) h2{font-size:18px;font-weight:var(--ko-emphasis)}
-:root[lang] .modal:has(>.common-help-table) h2{font-weight:var(--ko-regular)}
+:root[lang] .modal:has(>.common-help-table) h2{font-weight:var(--ko-emphasis)}
 :root[lang] :is(.modal .field .fl,.modal .field legend,.modal .common-settings .cm-note){font-size:14px;font-weight:var(--ko-regular);color:var(--muted)}
 :root[lang] :is(.modal input:not([type=checkbox],[type=radio],[type=file],[type=button]),.modal textarea,.modal select){font-size:16px;font-weight:var(--ko-regular)}
 :root[lang] :is(.modal .prow,.modal .btn,.modal .linkish,.history-v2-dialog button){font-size:16px;font-weight:var(--ko-regular)}
@@ -2108,7 +2108,7 @@ function createWritingSettingsMenu(o){
 
 
 
-/* Kousei UI typography: 14 / 16 / 18 / 20 px, Hiragino Sans W3 / W4. */
+/* Kousei UI typography: 14 / 16 / 18 px, Hiragino Sans W3 / W4. */
 @font-face{font-family:"Writing Hiragino Sans";src:local("HiraginoSans-W3");font-style:normal;font-weight:300}
 @font-face{font-family:"Writing Hiragino Sans";src:local("HiraginoSans-W4");font-style:normal;font-weight:400}
 :root[lang]{

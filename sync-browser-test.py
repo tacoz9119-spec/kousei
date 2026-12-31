@@ -519,6 +519,7 @@ with sync_playwright() as p:
         assert page.locator('#b-len').evaluate("e=>getComputedStyle(e).fontSize")==expected
         assert page.locator('.work-top .wtitle').evaluate("e=>[getComputedStyle(e).fontSize,getComputedStyle(e).fontWeight]")==['18px','300']
         assert page.locator('#b-venue').evaluate("e=>getComputedStyle(e).fontWeight")=='300'
+        assert page.locator('#b-title').evaluate("e=>[getComputedStyle(e).fontSize,getComputedStyle(e).fontWeight]")==['18px','400']
         page.locator('[data-act="tab"][data-v="plot"]').click()
         assert page.locator('#pl-a1').get_attribute('rows')=='1'
         assert page.locator('#pl-a1').get_attribute('placeholder').startswith('（セットアップ：')
@@ -625,6 +626,7 @@ with sync_playwright() as p:
             row.click()
             assert not page.locator('.material-open').count()
             assert title.input_value()=='資料タイトル' and body.input_value()=='参照 https://example.com'
+            assert title.evaluate("e=>[getComputedStyle(e).fontSize,getComputedStyle(e).fontWeight]")==['18px','400']
             more=page.locator('[data-act=material-menu]')
             more.click()
             assert page.get_by_role('menuitem',name='この資料を削除').count()==1
