@@ -173,6 +173,54 @@ with sync_playwright() as p:
         page.wait_for_function('window.T && T.ready()',timeout=20000)
     def row(id='w-item'):return ev('T.rows()')[id]
     def meta(id='w-item'):return ev('T.state()')['meta']['works'][id]
+    def check_work_spacing():
+        # Actual DOM geometry on the existing isolated app, at phone/tablet/Mac widths.
+        # Temporarily disable just the spacing stylesheet to measure the old geometry.
+        def tab(key):page.locator('[data-act="tab"][data-v="'+key+'"]').click()
+        def css(sel,prop):return page.locator(sel).first.evaluate("(e,p)=>getComputedStyle(e)[p]",prop)
+        def heading(sel):
+            return page.locator(sel).first.evaluate("""e=>{
+                const r=e.getBoundingClientRect(),p=e.closest('main').getBoundingClientRect();
+                return {height:r.height,bottom:r.bottom-p.top}
+            }""")
+        tab('basic')
+        basic=heading('.kb-title')
+        assert abs(basic['height']-43)<1,basic
+        assert css('.kb-meta>.kf>.kl','marginBottom')=='6px'
+        assert css('.kb-meta>.kf','paddingTop')=='8px'
+        assert css('.kb-core','gap')=='12px'
+        assert css('.kb .ks','marginTop')=='24px'
+        assert css('.kb .ks-h','paddingTop')=='0px'
+        tab('plot')
+        plot=heading('.kpv-act>.pn-h')
+        assert abs(plot['bottom']-basic['bottom'])<1,(basic,plot)
+        assert css('.kpv-sub','marginTop')=='12px'
+        assert css('.kpv-pp','marginTop')=='12px'
+        assert css('.kpv-act+.kpv-act','marginTop')=='24px'
+        assert css('.kpv-act+.kpv-act>.pn-h','paddingTop')=='0px'
+        assert css('.kpv-pp .kpv-pta','marginTop')=='6px'
+        tab('boxes')
+        box=heading('.kx-act>.kx-h')
+        assert abs(box['bottom']-basic['bottom'])<1,(basic,box)
+        assert css('.kx-act+.kx-act','marginTop')=='24px'
+        assert css('.kx-act+.kx-act>.kx-h','paddingTop')=='0px'
+        assert css('.kx-pp','marginTop')=='12px'
+        assert css('.kx .kx-r','minHeight')==('44px' if ev("matchMedia('(pointer:coarse)').matches") else '40px')
+        # Actual distance from first rule to text field, including row padding.
+        leading=page.locator('.kx-act').first.evaluate("""e=>{
+          const h=e.querySelector('.kx-h').getBoundingClientRect(),f=e.querySelector('.kx-r textarea').getBoundingClientRect();
+          return f.top-h.bottom
+        }""")
+        assert abs(leading-12)<1,(leading,box)
+        for key,sel in [('people','.kp-w>.pn-h'),('materials','.materials>.pn-h')]:
+            tab(key)
+            a=heading(sel)
+            assert abs(a['bottom']-basic['bottom'])<1,(key,a,basic)
+            if key=='materials':
+                assert css('.materials>.pn-h','marginBottom')=='0px'
+        assert ev('document.documentElement.scrollWidth<=innerWidth+1')
+        tab('basic')
+        print('PASS: common first-line alignment and internal spacing across work pages at '+str(ev('innerWidth'))+'px',flush=True)
     def check_person_photo_layout(w, photo_width):
         page.locator('[data-act="tab"][data-v="people"]').click()
         page.locator('[data-act="add-person"]').click()
@@ -282,6 +330,21 @@ with sync_playwright() as p:
                 assert geometry['direction']=='column' and b['y']>a['y'],geometry
             else:
                 assert geometry['direction']=='row' and abs(b['y']-a['y'])<1 and b['x']>a['x'] and b['left']=='1px',geometry
+        rhythm=goals.evaluate("""e=>{
+            const sheet=document.getElementById('app-spacing-style').sheet, next=e.nextElementSibling;
+            const gap=(sec,prev)=>sec.querySelector('.pn-h h2').getBoundingClientRect().top-
+                Math.max(...[...prev.querySelectorAll('textarea,.kp-relv,input')].filter(x=>x.getBoundingClientRect().width>2).map(x=>x.getBoundingClientRect().bottom));
+            const snapshot=()=>({g:gap(e,e.previousElementSibling),a:gap(next,e),
+                margin:getComputedStyle(next).marginTop,headingPad:getComputedStyle(e.querySelector('.pn-h')).paddingTop,
+                labelGap:getComputedStyle(e.querySelector('.kl')).marginBottom});
+            const after=snapshot();sheet.disabled=true;
+            const before=snapshot();sheet.disabled=false;
+            return {before,after};
+        }""")
+        assert rhythm['after']['margin']=='24px' and rhythm['after']['headingPad']=='0px' and rhythm['after']['labelGap']=='6px',rhythm
+        assert abs(rhythm['after']['g']-rhythm['after']['a'])<=2,rhythm
+        assert rhythm['after']['g']<rhythm['before']['g'] and rhythm['after']['a']<rhythm['before']['a'],rhythm
+        print(f'PASS: person section gaps reduced and aligned at {w}px: {rhythm}',flush=True)
         before=state();assert before['goals']==vals[:2] and before['arc']==vals[2:],before
         assert '目的・障害' in ev('T.personOptionalPdf()') and 'アーク' in ev('T.personOptionalPdf()')
         goals.locator('[data-act="remove-goals"]').click()
@@ -650,6 +713,7 @@ with sync_playwright() as p:
         assert ev("()=>matchMedia('(pointer:coarse)').matches")
         ev('T.start(null)');ev('T.seed()')
         ev('T.prepareSettings()')
+        assert page.locator('.wl-open').first.evaluate("e=>getComputedStyle(e).minHeight")=='44px'
         list_pos=page.locator('#bSet').bounding_box()
         page.locator('button[data-act="open-work"][data-id="w-item"]').click()
         work_pos=page.locator('#bSet').bounding_box()
@@ -662,6 +726,7 @@ with sync_playwright() as p:
         menu.get_by_role('menuitem',name='作品一覧',exact=True).click()
         assert page.locator('button[data-act="open-work"][data-id="w-item"]').is_visible()
         page.locator('button[data-act="open-work"][data-id="w-item"]').click()
+        check_work_spacing()
         assert page.locator('#b-venue').evaluate("e=>getComputedStyle(e).fontSize")==expected
         assert page.locator('#b-len').evaluate("e=>getComputedStyle(e).fontSize")==expected
         assert page.locator('.kb-meta > .kf > .kl').all_text_contents()==['ジャンル','長さ','掲載先・応募先']
@@ -720,6 +785,8 @@ with sync_playwright() as p:
             assert not page.locator('.material-actions,[data-act=material-delete]').count()
             title=page.locator('.materials .material-title')
             body=page.locator('.materials textarea.ref-ta')
+            assert page.locator('.material-editor').evaluate("e=>getComputedStyle(e).rowGap")=='12px'
+            assert page.locator('.material-detail .kp-nav').evaluate("e=>getComputedStyle(e).marginBottom")=='8px' 
             page.wait_for_function("document.activeElement===document.querySelector('.materials .material-title')")
             title.fill('資料タイトル')
             ev("()=>{window.originalMaterialTitle=document.activeElement;window.materialPush=T.push()}")
@@ -776,6 +843,7 @@ with sync_playwright() as p:
             assert page.locator('.materials > .pn-h .pn-c').inner_text()=='1件'
             assert not page.locator('.material-detail,.material-editor').count()
             row=page.locator('.material-open')
+            assert page.locator('.material-row').evaluate("e=>getComputedStyle(e).minHeight")=='44px' 
             assert row.locator('b').inner_text()=='資料タイトル'
             assert row.locator('.material-image-count').inner_text()=='1'
             assert row.locator('.material-preview').inner_text()=='参照 https://example.com'
@@ -812,6 +880,7 @@ with sync_playwright() as p:
     page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
     load();ev('T.start(null)');ev('T.seed()');ev('T.prepareSettings()')
     page.locator('button[data-act="open-work"][data-id="w-item"]').click()
+    check_work_spacing()
     check_person_photo_layout(1440,120)
     check_person_optional(1440)
     page.set_viewport_size({'width':820,'height':820})
