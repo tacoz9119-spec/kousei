@@ -1247,11 +1247,11 @@ body.is-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .kp-list{padding-top:6px}
 .kp-list .p-row{display:flex;align-items:stretch;border-radius:5px}
 .kp-list .p-row:hover{background:var(--hov)}
-.kp-list [data-hold-person] .kp-item,.kx-r[data-id]{cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.kp-list [data-hold-person] .kp-item,.materials [data-hold-material] .material-open,.kx-r[data-id]{cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .kx-r[data-id] input,.kx-r[data-id] textarea{cursor:text;-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
 .kx-r[data-id] input:not(:focus),.kx-r[data-id] textarea:not(:focus){cursor:grab;-webkit-touch-callout:none}
 .kx-r[data-id].drag-lift input,.kx-r[data-id].drag-lift textarea{cursor:grabbing;-webkit-user-select:none;user-select:none}
-body.is-dragging .kx-r[data-id],body.is-dragging .kp-item{cursor:grabbing}
+body.is-dragging .kx-r[data-id],body.is-dragging .kp-item,body.is-dragging .material-open{cursor:grabbing}
 :root .kp-list .kp-item{flex:1;min-width:0;display:flex;align-items:baseline;gap:14px;min-height:40px;margin:0;padding:8px 12px;box-sizing:border-box;border:0;background:transparent;color:var(--fg);font-size:14px;line-height:1.5;text-align:left}
 :root .kp-list .kp-nm{flex:none;width:10em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp-list .kp-nm.nn{color:var(--muted)}
@@ -2691,7 +2691,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.28';
+var VERSION = '1.98.29';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -4697,6 +4697,23 @@ function createMaterial(w,id,stamp){
   const r={id,kind:'material-v1',title:'',text:'',images:[],updated:stamp};
   (w.refs||(w.refs=[])).unshift(r);return r;
 }
+// Reorder visible materials only; keep legacy references in their original slots.
+function reorderMaterial(id,target,after){
+  const w=curWork();
+  if(!w||ownerLocked()||syncWait||S.view!=='work'||S.tab!=='materials'||S.refId)return;
+  const list=materialRefs(w),from=list.findIndex(r=>r.id===id),to=list.findIndex(r=>r.id===target);
+  if(from<0||to<0||from===to)return;
+  const next=list.slice(),item=next.splice(from,1)[0];
+  next.splice(next.indexOf(list[to])+(after?1:0),0,item);
+  if(next.every((r,i)=>r===list[i]))return;
+  checkpoint();let i=0;
+  w.refs=w.refs.map(r=>r&&r.kind==='material-v1'?next[i++]:r);
+  saveWorkSoon(w);render();focusSoon('.material-open[data-id="'+CSS.escape(id)+'"]');
+}
+function moveMaterial(id,dir){
+  const list=materialRefs(curWork()),i=list.findIndex(r=>r.id===id),target=list[i+dir];
+  if(i>=0&&target)reorderMaterial(id,target.id,dir>0);
+}
 function renderMaterials(w){
   if(S.materialWorkId!==w.id){S.materialWorkId=w.id;S.refId=null;S.materialListY=0}
   const list=materialRefs(w),r=list.find(x=>x.id===S.refId);
@@ -4704,7 +4721,7 @@ function renderMaterials(w){
   S.refId=null;
   const rows=list.map(r=>{
     const id=esc(r.id),name=esc(r.title||'無題'),imgs=Array.isArray(r.images)?r.images:[];
-    return '<article class="material-row"><button type="button" class="material-open" data-act="material-open" data-id="'+id+'"><span class="material-list-heading"><b>'+name+'</b>'+
+    return '<article class="material-row" data-id="'+id+'"'+(list.length>1?' data-hold-material="1"':'')+'><button type="button" class="material-open" data-act="material-open" data-id="'+id+'"'+(list.length>1?' aria-keyshortcuts="ArrowUp ArrowDown" title="ドラッグして並べ替え"':'')+'><span class="material-list-heading"><b>'+name+'</b>'+
       (imgs.length?'<span class="material-image-count" aria-label="画像 '+imgs.length+'件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>'+imgs.length+'</span>':'')+'</span>'+
       (r.text?'<span class="material-preview">'+esc(String(r.text).replace(/\s+/g,' '))+'</span>':'')+'</button></article>';
   }).join('');
@@ -5027,7 +5044,7 @@ function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
   if(m.type === 'material-image') return materialImageModalHTML(m);
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「＋新規」から作品の種類・長さなどを設定。左上のメニューの「作品一覧」で一覧へ戻る</td></tr><tr><th scope="row">基本</th><td>作品の基本情報を編集</td></tr><tr><th scope="row">人物</th><td>人物を登録し、ドラッグして並べ替え（タッチでは長押し）。人物画像はMac・iPadで追加・表示できる。目的・障害とアークは必要な人物に追加でき、外しても内容は保持される。主人公は目的・障害を初期表示</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">資料</th><td>「＋ 資料を追加」で新規作成。一覧から資料を開いてタイトル・本文を編集し、資料名の右側の「＋」で画像を追加、「…」から資料を削除。本文のURLは自動でリンク化し、クリックするとブラウザで開く。画像を押すと拡大・削除できる</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を押して再登録（資料では「画像を選ぶ」）</td></tr><tr><th scope="row">元に戻す</th><td>ツールバーの「元に戻す」「やり直す」のアイコンで編集を戻す・やり直す</td></tr><tr><th scope="row">書き出し</th><td>左上のメニューの「PDFで書き出す」から基本・人物・筋書き・箱書きを選択して出力。資料は対象外</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は同期しない</td></tr><tr><th scope="row">以前の版</th><td>左上のメニューの「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>メニューの「データ管理」→「ゴミ箱」から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>メニューの「バックアップ」からJSON形式で保存・読み込み。作品・履歴・ゴミ箱も保存対象。画像ファイルは対象外</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは、メニューの「データ管理」→「端末データを緊急退避」から読み込み済みの作品をJSON形式で退避。履歴・ゴミ箱・画像ファイルは対象外</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「＋新規」から作品の種類・長さなどを設定。左上のメニューの「作品一覧」で一覧へ戻る</td></tr><tr><th scope="row">基本</th><td>作品の基本情報を編集</td></tr><tr><th scope="row">人物</th><td>人物を登録し、ドラッグして並べ替え（タッチでは長押し）。人物画像はMac・iPadで追加・表示できる。目的・障害とアークは必要な人物に追加でき、外しても内容は保持される。主人公は目的・障害を初期表示</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">資料</th><td>「＋ 資料を追加」で新規作成。一覧から資料を開いてタイトル・本文を編集し、資料名の右側の「＋」で画像を追加、「…」から資料を削除。本文のURLは自動でリンク化し、クリックするとブラウザで開く。画像を押すと拡大・削除できる。一覧の行をドラッグして並べ替え（タッチ操作では長押ししてから）</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を押して再登録（資料では「画像を選ぶ」）</td></tr><tr><th scope="row">元に戻す</th><td>ツールバーの「元に戻す」「やり直す」のアイコンで編集を戻す・やり直す</td></tr><tr><th scope="row">書き出し</th><td>左上のメニューの「PDFで書き出す」から基本・人物・筋書き・箱書きを選択して出力。資料は対象外</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は同期しない</td></tr><tr><th scope="row">以前の版</th><td>左上のメニューの「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>メニューの「データ管理」→「ゴミ箱」から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>メニューの「バックアップ」からJSON形式で保存・読み込み。作品・履歴・ゴミ箱も保存対象。画像ファイルは対象外</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは、メニューの「データ管理」→「端末データを緊急退避」から読み込み済みの作品をJSON形式で退避。履歴・ゴミ箱・画像ファイルは対象外</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -5682,6 +5699,7 @@ document.addEventListener('contextmenu', function(e){
 var drag = null;
 function flipNodes(){
   var sel = drag.kind === 'person' ? '.kp-list > .p-row, .kp-list > .drag-ph'
+    : drag.kind === 'material' ? '.materials > .material-row, .materials > .drag-ph'
     : drag.kind === 'ref' ? '.ref-grid > *' : '.grp-h, .cards > *';
   return [].slice.call(document.querySelectorAll(sel)).filter(function(n){ return n !== drag.card; });
 }
@@ -5707,6 +5725,7 @@ function phSibling(d, dir, match){
 }
 function phMatch(d){
   if(d.kind === 'person') return function(n){ return n.classList.contains('p-row') && n.dataset.rank === d.rank; };
+  if(d.kind === 'material') return function(n){ return n.classList.contains('material-row'); };
   if(d.kind === 'ref') return function(n){ return n.classList.contains('ref-card'); };
   return function(n){ return n.classList.contains('card'); };
 }
@@ -5725,6 +5744,11 @@ function findDrop(){
     /* 人物は同じ役割の中でだけ動かせる */
     var pr = el.closest('.p-row'); if(!pr || pr === drag.card || pr.dataset.rank !== drag.rank) return;
     var rr = pr.getBoundingClientRect(); placePh(pr, drag.y < rr.top + rr.height / 2); return;
+  }
+  if(drag.kind === 'material'){
+    const row=el.closest('.materials > .material-row');
+    if(!row||row===drag.card||row.parentNode!==drag.ph.parentNode)return;
+    const rect=row.getBoundingClientRect();placePh(row,drag.y<rect.top+rect.height/2);return;
   }
   /* 章の区切りは、プロットポイントのまとまりには入れない */
   if(drag.card.classList.contains('chdiv') && el.closest('.kx-pp')) return;
@@ -5751,7 +5775,7 @@ function startDrag(){
   var d = drag, c = d.card; d.started = true;
   document.body.classList.add('is-dragging');
   var r = c.getBoundingClientRect(), ph = document.createElement('div');
-  ph.className = 'drag-ph' + (d.kind === 'person' ? ' ph-row' : c.classList.contains('chdiv') ? ' ph-ch' : '');
+  ph.className = 'drag-ph' + ((d.kind === 'person'||d.kind === 'material') ? ' ph-row' : c.classList.contains('chdiv') ? ' ph-ch' : '');
   ph.style.height = r.height + 'px'; ph.setAttribute('aria-hidden', 'true');
   c.parentNode.insertBefore(ph, c); d.ph = ph;
   c.style.width = r.width + 'px';
@@ -5784,6 +5808,10 @@ function endDrag(apply){
   if(d.ghost) d.ghost.remove();
   document.body.classList.remove('is-dragging');
   if(!apply || !d.started || (!d.target && !d.grp)) return;
+  if(d.kind === 'material'){
+    if(curWork()?.id===d.workId)reorderMaterial(d.id,d.target,d.pos==='after');
+    return;
+  }
   if(d.kind === 'ref'){
     var wr = curWork(); if(!wr || !wr.refs) return;
     var mvr = wr.refs.find(function(x){ return x.id === d.id; }), tgr = wr.refs.find(function(x){ return x.id === d.target; });
@@ -5917,6 +5945,8 @@ function holdRow(target){
   if(target.closest('select,[contenteditable="true"],label,a,.card-more'))return null;
   const person=target.closest('.kp-list .p-row[data-hold-person]');
   if(person)return person;
+  const material=target.closest('.materials > .material-row[data-hold-material]');
+  if(material)return material;
   if(target.closest('button'))return null;
   return target.closest('.kx-r[data-id]');
 }
@@ -5929,8 +5959,9 @@ installHoldDrag(document,holdRow,(source,x,y)=>{
   // the drag has actually started, relinquish that temporary editing focus.
   if(field&&document.activeElement===field)field.blur();
   if(!card.isConnected)return false;
-  const kind=card.matches('.p-row')?'person':'scene';
-  drag={kind,id:kind==='person'?card.dataset.pid:card.dataset.id,rank:card.dataset.rank,card,x,y,sx:x,sy:y,started:false};
+  const kind=card.matches('.p-row')?'person':card.matches('.material-row')?'material':'scene';
+  if(kind==='material'&&(ownerLocked()||syncWait))return false;
+  drag={kind,id:kind==='person'?card.dataset.pid:card.dataset.id,workId:curWork()?.id,rank:card.dataset.rank,card,x,y,sx:x,sy:y,started:false};
   startDrag();
 },(x,y)=>{
   if(!drag||drag.kind==='ref')return;
@@ -5944,7 +5975,7 @@ installHoldDrag(document,holdRow,(source,x,y)=>{
 });
 // A native text drag must not take over once a scene has been lifted.
 document.addEventListener('dragstart', e=>{
-  if(drag?.kind==='scene'&&drag.card.contains(e.target))e.preventDefault();
+  if((drag?.kind==='scene'||drag?.kind==='material')&&drag.card.contains(e.target))e.preventDefault();
 },true);
 document.addEventListener('pointerdown', function(e){
   var h=e.target.closest && e.target.closest('.grip.rgrip'); if(!h||drag||(e.pointerType==='mouse'&&e.button!==0))return;
@@ -5964,13 +5995,14 @@ document.addEventListener('pointermove',function(e){
 document.addEventListener('pointerup',e=>{if(drag?.kind==='ref'&&e.pointerId===drag.pid)endDrag(true)});
 document.addEventListener('pointercancel',e=>{if(drag?.kind==='ref'&&e.pointerId===drag.pid)endDrag(false)});
 document.addEventListener('keydown',function(e){
-  const r=e.target.closest&&e.target.closest('.p-row[data-hold-person] .kp-item,.kx-r[data-id],.grip.rgrip');
+  const r=e.target.closest&&e.target.closest('.p-row[data-hold-person] .kp-item,.material-row[data-hold-material] .material-open,.kx-r[data-id],.grip.rgrip');
   if(!r||!['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.key))return;
   if(r.matches('.kx-r')&&e.target!==r)return; // never intercept text editing
   const dir=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1;
   e.preventDefault();
   if(r.matches('.rgrip'))moveRef(r.dataset.rid,dir);
   else if(r.matches('.kp-item'))movePerson(r.dataset.id,dir);
+  else if(r.matches('.material-open'))moveMaterial(r.dataset.id,dir);
   else moveScene(r.dataset.id,dir);
 });
 /* ---------- copy as text ---------- */
