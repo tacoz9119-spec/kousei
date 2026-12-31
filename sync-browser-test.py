@@ -269,9 +269,9 @@ with sync_playwright() as p:
     stamp=ev('T.status().last');assert stamp>0 and ev('T.reloadStamp()')==stamp
     # Actual toolbar and nested menu, using the production click path.
     ev('T.prepareSettings()')
-    # Pane boundaries match Tebikae; the toolbar keeps its original color.
+    # Kousei is the representative for the approved A palette; other apps retain their current palette.
     colors=ev("()=>{const r=document.documentElement,old=r.getAttribute('data-theme');try{return ['light','dark'].map(theme=>{r.setAttribute('data-theme',theme);const hair=getComputedStyle(r).getPropertyValue('--hair').trim();const pane=[].map((sel)=>{const e=document.querySelector(sel);const p=sel==='#cmts'?'::before':null;const c=getComputedStyle(e,p);return p?c.backgroundColor:c.borderRightColor});const toolbar=null;return {hair,pane,toolbar:toolbar?getComputedStyle(document.querySelector(toolbar)).backgroundColor:null}})}finally{if(old===null)r.removeAttribute('data-theme');else r.setAttribute('data-theme',old)}}")
-    assert colors==[{'hair': '#E6E9E9', 'pane': [], 'toolbar': None}, {'hair': '#2C3335', 'pane': [], 'toolbar': None}],colors
+    assert colors==[{'hair': '#E1E1E1', 'pane': [], 'toolbar': None}, {'hair': '#2C3335', 'pane': [], 'toolbar': None}],colors
     gear=page.get_by_role('button',name='メニュー',exact=True)
     assert gear.locator('svg').evaluate("e=>getComputedStyle(e).width")=='16px'
     gear.click()
@@ -327,7 +327,7 @@ with sync_playwright() as p:
     assert re.search(r'Version \d+\.\d+\.\d+',help_table.locator('..').inner_text()) is None
     assert 'PDFの書体：' not in help_table.locator('..').inner_text() and not page.locator('.common-help-license:visible').count()
     help_style=help_table.evaluate("t=>{const p=t.parentElement,a=getComputedStyle(p),h=getComputedStyle(p.querySelector('h2')),first=getComputedStyle(t.querySelector('th')),last=getComputedStyle(t.querySelector('tr:last-child td'));return {width:Math.round(p.getBoundingClientRect().width),padding:a.padding,gap:a.gap,title:h.fontSize,weight:h.fontWeight,line:first.borderBottomWidth,color:first.borderBottomColor,last:last.borderBottomWidth,cellPadding:first.paddingTop}}")
-    assert help_style=={'width':960,'padding':'20px','gap':'12px','title':'18px','weight':'400','line':'1px','color':help_style['color'],'last':'0px','cellPadding':'9px'} and help_style['color'] in ('rgb(230, 233, 233)','rgb(44, 51, 53)'),help_style
+    assert help_style=={'width':960,'padding':'20px','gap':'12px','title':'18px','weight':'400','line':'1px','color':help_style['color'],'last':'0px','cellPadding':'9px'} and help_style['color'] in ('rgb(225, 225, 225)','rgb(44, 51, 53)'),help_style
     assert not menu.is_visible()
     size=page.viewport_size
     # Tablet landscape, tablet portrait, and phone: adapt to available width,
@@ -493,7 +493,7 @@ with sync_playwright() as p:
     c.close()
     # Verify real computed input text sizes in touch device emulation. iPhone Safari
     # itself is not emulated exactly; the 16px anti-zoom rule is verified here.
-    for w,h,expected in [(390,844,'16px'),(1024,768,'14px')]:
+    for w,h,expected in [(390,844,'16px'),(1024,768,'16px')]:
         c=browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,device_scale_factor=2,service_workers='block')
         # Permit only blob URLs created by this isolated page, as well as its HTTP origin.
         c.route('**/*',lambda r:r.continue_() if r.request.url.startswith('blob:'+base+'/') or (r.request.url.startswith(base+'/') and not re.search(r'firebase(?:-config)?\.js',r.request.url)) else r.abort())
@@ -608,6 +608,10 @@ with sync_playwright() as p:
             assert row.locator('b').inner_text()=='資料タイトル'
             assert row.locator('.material-image-count').inner_text()=='1'
             assert row.locator('.material-preview').inner_text()=='参照 https://example.com'
+            # C: title, excerpt and count share one baseline; the excerpt is limited to one line.
+            assert row.evaluate("e=>getComputedStyle(e).display")== 'grid'
+            assert row.locator('.material-preview').evaluate("e=>[getComputedStyle(e).whiteSpace,getComputedStyle(e).fontSize]")==['nowrap','16px']
+            assert row.locator('b').evaluate("e=>getComputedStyle(e).fontSize")== '17px'
             row.click()
             assert not page.locator('.material-open').count()
             assert title.input_value()=='資料タイトル' and body.input_value()=='参照 https://example.com'

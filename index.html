@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kousei</title>
-<meta name="theme-color" content="#F5F6F6">
+<meta name="theme-color" content="#F8F8F8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kousei">
@@ -1925,6 +1925,179 @@ function createWritingSettingsMenu(o){
 :root .kp-d :is(.kp-imgadd,[data-act="add-arc"]):hover,:root .kx .kx-add:hover{color:var(--wu-action)}
 :root :is(.kb,.kp,.kpv,.kx,.materials) :is(.in,.ta)::placeholder{color:var(--wu-muted);opacity:.6}
 </style>
+<style id="app-typography-style">
+/* Kousei design: approved A palette and readable type; C compact lists. */
+:root[lang]{
+ --f-body:var(--wu-ui-font);--f-title:var(--wu-ui-font);
+}
+:root[lang][data-theme="light"]{
+ --bg:#F8F8F8;--surface:#FCFCFC;--surface2:#F8F8F8;--sunken:#F0F0F0;
+ --input-bg:#FCFCFC;--accent-weak:#EAEAEA;--line:#D5D5D5;--line2:#C6C6C6;
+ --wu-toolbar:#F8F8F8;--wu-hover:#F0F0F0;--wu-selected:#EAEAEA;
+ --hair:#E1E1E1;--hov:var(--wu-hover);--sel:var(--wu-selected);
+}
+@media(prefers-color-scheme:light){
+:root[lang]:not([data-theme]){
+ --bg:#F8F8F8;--surface:#FCFCFC;--surface2:#F8F8F8;--sunken:#F0F0F0;
+ --input-bg:#FCFCFC;--accent-weak:#EAEAEA;--line:#D5D5D5;--line2:#C6C6C6;
+ --wu-toolbar:#F8F8F8;--wu-hover:#F0F0F0;--wu-selected:#EAEAEA;
+ --hair:#E1E1E1;--hov:var(--wu-hover);--sel:var(--wu-selected);
+}
+}
+:root[lang][data-theme="light"]{
+ --fg:#1D2224;--fg2:#3A4244;--muted:#4C5557;--on-accent:var(--surface);
+}
+@media(prefers-color-scheme:light){
+:root[lang]:not([data-theme]){
+ --fg:#1D2224;--fg2:#3A4244;--muted:#4C5557;--on-accent:var(--surface);
+}
+}
+:root[lang][data-theme="dark"]{
+ --fg2:#D0D2CE;--muted:#A6AFB0;
+}
+@media(prefers-color-scheme:dark){
+:root[lang]:not([data-theme]){
+ --fg2:#D0D2CE;--muted:#A6AFB0;
+}
+}
+:root[lang] :is(body,button,input,select,textarea){font-family:var(--wu-ui-font)}
+:root[lang] body{font-size:15px;font-weight:400}
+:root[lang] :is(.topbar .tab,.topbar .seg button){font-size:14px;font-weight:400}
+:root[lang] :is(.topbar .tab[aria-current="page"],.topbar .seg button[aria-pressed="true"]){font-weight:600}
+:root[lang] .work-top .wtitle{font-size:18px;font-weight:400}
+:root[lang] :is(.work-top .meta,.pn-c,.kx-m,.kpv-r,.material-image-count,.wl-d,.wl-m,.kl,.kp-alias label,.kpv-pl,.kx-ph,.kp-imgadd,.kp-del,.kp-rel,.kp-rel-k,.material-image .missing,.kx-cont){font-size:13px}
+:root[lang] :is(.pn-h h2,.pn-h b,.ks-h,.kx-h h2){font-size:15px;font-weight:600}
+:root[lang] :is(.wl-open,.kp-list .kp-item,.material-open b){font-size:15px;font-weight:400;line-height:1.5}
+:root[lang] :is(.wl-t,.kp-list .kp-nm,.material-open b){font-size:15px;font-weight:500}
+:root[lang] :is(.kp-list .kp-rlb,.wl-v){font-size:14px;color:var(--fg2)}
+:root[lang] :is(.kp-sm,.material-preview){font-size:15px;font-weight:400;color:var(--fg2);line-height:1.55}
+:root[lang] :is(.kb,.kp,.kpv,.kx,.materials) :is(.in,.ta):not(.k0),
+:root[lang] :is(.material-body .ref-view,.kp-relv,.kv){font-size:16px;color:var(--fg);font-weight:400}
+:root[lang] :is(.kb,.kp) :is(.kb-title,.kp-name) .in,
+:root[lang] .materials .ta.auto.material-title:not(.k0){font-size:20px!important;font-weight:600;line-height:1.45}
+:root[lang] :is(.kx-chl .ch-no,.kx .kx-chl .ch-title){font-size:16px;font-weight:600}
+:root[lang] :is(.kp-nb,.kp-role button,.kp-link,.kp .pn-h .kp-add,.materials .pn-h .kp-add,.kx .kx-add,.empty p){font-size:15px}
+:root[lang] :is(.modal h2,.ep-head h2){font-size:18px;font-weight:600}
+:root[lang] :is(.modal p,.modal .small,.modal label,.writing-settings-menu .wsm-item,.modal .common-help-table){font-size:15px;font-weight:400}
+:root[lang] :is(.modal .pgroup h3,.modal.settings h3){font-size:15px;font-weight:600}
+:root[lang] .modal:has(>.common-help-table) h2{font-weight:400}
+:root[lang] :is(.common-help-license,.wsm-version){font-size:13px}
+:root[lang] :is(.kb,.kp,.kpv,.kx,.materials) :is(.in,.ta)::placeholder{opacity:.75}
+@media(pointer:coarse) and (max-width:700px){
+ :root[lang] :is(.wl-open,.kp-list .kp-item,.material-open b){font-size:16px}
+}
+
+/* Detail surfaces and management dialogs. */
+:root[lang] :is(.kb,.kp-d,.kpv) .kl,
+:root[lang] .kp-d .kp-alias label{
+ font-size:14px;font-weight:400;color:var(--muted);line-height:1.5;margin-bottom:3px
+}
+:root[lang] .kp-d .kp-alias label{margin-bottom:0}
+:root[lang] :is(.kb,.kp-d,.kpv,.materials.material-detail) :is(.in,.ta):not(.k0),
+:root[lang] :is(.kp-d .kp-relv,.material-detail .ref-view){
+ font-size:16px;font-weight:400;line-height:1.75;color:var(--fg)
+}
+:root[lang] :is(.kb .kb-title .in,.kp-d .kp-name .in,.materials .ta.auto.material-title:not(.k0)){
+ font-size:20px!important;font-weight:600;line-height:1.45
+}
+/* Detail fields: no borders or boxes in the resting state. A gentle focus
+   surface follows the existing palette without changing the available space. */
+:root[lang] :is(.kb,.kp-d,.kpv,.material-detail) :is(.in,.ta):not(.k0):focus{
+ background:var(--wu-hover);border-radius:3px
+}
+:root[lang] :is(.kb,.kp-d) :is(.kb-title,.kp-name) .in:focus,
+:root[lang] .material-detail .material-title:focus{background:transparent}
+:root[lang] .material-detail .ref-tawrap.has-link .ref-ta:not(:focus){color:transparent}
+:root[lang] :is(.kpv .kpv-pl,.kx .kx-ph){font-size:13px;line-height:1.5}
+:root[lang] .kx :is(.ta.auto,.in):not(.k0){font-size:16px;line-height:1.6}
+:root[lang] .kp-d .kp-role button{font-weight:400}
+:root[lang] .kp-d .kp-role button[aria-pressed="true"]{font-weight:500}
+:root[lang] :is(.kp-d .kp-rel-k,.kp-d .kp-rel,.kp-d .kp-imgadd,.kp-d .kp-del){font-size:14px}
+:root[lang] :is(.modal,.history-v2-dialog,.writing-settings-menu){font-family:var(--wu-ui-font)}
+:root[lang] .writing-settings-menu{font-size:15px;line-height:1.4;font-weight:400}
+:root[lang] .writing-settings-menu .wsm-version{font-size:13px}
+:root[lang] :is(.modal,.history-v2-dialog) h2{font-size:18px;font-weight:600}
+:root[lang] .modal:has(>.common-help-table) h2{font-weight:400}
+:root[lang] :is(.modal .field .fl,.modal .field legend,.modal .common-settings .cm-note){font-size:14px;font-weight:400;color:var(--muted)}
+:root[lang] :is(.modal input:not([type=checkbox],[type=radio],[type=file],[type=button]),.modal textarea,.modal select){font-size:16px;font-weight:400}
+:root[lang] :is(.modal .prow,.modal .btn,.modal .linkish,.history-v2-dialog button){font-size:15px;font-weight:400}
+:root[lang] :is(.modal .pgroup>h3,.history-v2-dialog h3){font-size:15px;font-weight:600}
+:root[lang] :is(.modal p,.history-v2-dialog>p,.history-v2-dialog .history-v2-preview){font-size:15px;line-height:1.65}
+:root[lang] :is(.modal .cm-note,.history-v2-dialog section p){font-size:13px;line-height:1.6}
+:root[lang] .modal>.common-help-table{font-size:15px;line-height:1.65;font-weight:400}
+:root[lang] .modal>.common-help-table :is(th,td){padding-block:9px;border-color:var(--wu-hair)}
+:root[lang] .modal>.common-help-table th{color:var(--muted)}
+:root[lang] .modal>.common-help-license{font-size:13px}
+:root[lang] .history-v2-dialog section{border-top-color:var(--wu-hair)}
+/* Respect touch layouts and avoid introducing a new fixed-height field. */
+
+/* Typography and row rhythm for people and materials. */
+:root[lang] .kp-list .kp-item{
+ font-size:16px;line-height:1.6;min-height:40px;padding-block:8px;
+}
+:root[lang] .kp-list .kp-nm{
+ font-size:17px;font-weight:500;line-height:1.5;width:9em;
+}
+:root[lang] .kp-list .kp-rlb{
+ font-size:15px;font-weight:400;line-height:1.6;width:5em;
+}
+:root[lang] .kp-list .kp-sm,
+:root[lang] .materials .material-preview{
+ font-size:16px;font-weight:400;line-height:1.6;color:var(--fg2);
+ display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+:root[lang] .materials .material-row{
+ padding-block:8px;
+}
+:root[lang] .materials .material-open b{
+ font-size:17px;font-weight:500;line-height:1.5;
+}
+:root[lang] .materials .material-image-count{font-size:14px}
+@media(pointer:coarse){
+ :root[lang] .kp-list .kp-item,
+ :root[lang] .materials .material-row{min-height:44px}
+}
+/* iPhone: name and role use the available width. */
+@media(max-width:600px){
+ :root[lang] .kp-list .kp-item{
+   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;
+   align-items:baseline;
+ }
+ :root[lang] .kp-list :is(.kp-nm,.kp-rlb){width:auto}
+}
+
+/* Compact lists: use the available width for one-line identification,
+   never enlarge a row to display the overview. */
+:root[lang] .kp-list .kp-item{
+ align-items:baseline;
+}
+/* Materials use the same single-row composition as people: identity,
+   preview, compact image count. Heading wrapper is present in original DOM. */
+:root[lang] .materials .material-open{
+ display:grid;
+ grid-template-columns:minmax(0,12.5rem) minmax(0,1fr) minmax(2.5rem,max-content);
+ align-items:baseline;gap:14px;
+}
+:root[lang] .materials .material-list-heading{display:contents}
+:root[lang] .materials .material-list-heading>b{
+ grid-row:1;grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+:root[lang] .materials .material-preview{
+ grid-row:1;grid-column:2;margin-top:0;min-width:0;
+}
+:root[lang] .materials .material-image-count{
+ grid-row:1;grid-column:3;justify-self:end;
+}
+/* Phone: keep the critical title/name and role/image indicator visible;
+   inspect the overview in the detail page instead of squeezing it into
+   a few characters. Landscape iPads keep the desktop columns. */
+@media(max-width:600px){
+ :root[lang] .kp-list .kp-sm,
+ :root[lang] .materials .material-preview{display:none}
+ :root[lang] .materials .material-open{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+ :root[lang] .materials .material-image-count{grid-column:2}
+}
+</style>
 </head>
 <body>
 
@@ -2358,7 +2531,7 @@ g.AtomicSyncV1={hash,equal,valid,read,target,commit,remove,parts,readParts,confi
 'use strict';
 
 /* ---------- constants ---------- */
-var VERSION = '1.98.19';
+var VERSION = '1.98.20';
 var KINDS = {
   single:{label:'脚本', def:null, hint:'長さを入力'},
   novel:{label:'小説', def:null, hint:'長さを入力'}
@@ -3846,7 +4019,7 @@ function applyTheme(){
   var t = getTheme(), root = document.documentElement;
   if(t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
   var dark = t === 'dark' || (t === 'auto' && darkMQ && darkMQ.matches);
-  var meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute('content', dark ? '#131718' : '#F5F6F6');
+  var meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute('content', dark ? '#131718' : '#F8F8F8');
 }
 function setTheme(t){ try{ if(t === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t); }catch(e){} applyTheme(); }
 if(darkMQ){ if(darkMQ.addEventListener) darkMQ.addEventListener('change', applyTheme); else if(darkMQ.addListener) darkMQ.addListener(applyTheme); }
