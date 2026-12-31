@@ -61,7 +61,17 @@ function cloudWork(id,body){
  return {id,title:id,kind:'single',schema:defaultTemplate(),basic:{x:body},people:[],length:20,plot:{x:body},scenes:[],...Object.fromEntries([2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32].map(n=>['mig'+n,true]))};
 }
 let materialMockBlob=null,materialMockUrl=null,materialStored=false;
+let sceneSpacingOriginal=null;
 window.T={
+ sceneSpacingFixture:enabled=>{
+  const w=curWork();
+  if(!enabled){w.plot=sceneSpacingOriginal.plot;w.scenes=sceneSpacingOriginal.scenes;sceneSpacingOriginal=null;render();return}
+  sceneSpacingOriginal={plot:w.plot,scenes:w.scenes};
+  w.plot={...w.plot,a1:'一行',a1b:'一行',a1c:'一行',pp1:'一行',a2a:'一行',mp:'一行'};
+  const ids=w.schema.card.map(f=>f.id),scene=(id,seg,value)=>({id,seg,values:{[ids[0]]:'場面',[ids[1]]:value}});
+  w.scenes=[scene('spacing1','a1','一行'),scene('spacing2','a1','一行'),scene('spacing3','a1','一行'),scene('spacing4','a1','一行\n二行\n三行'),scene('spacing5','pp1','一行'),scene('spacing6','a2a','一行'),scene('spacing7','mp','一行'),scene('spacing8','mp','一行\n二行')];
+  render()
+ },
  personOptionalFixture:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId);delete p.goalsShown;delete p.arcShown;render()},
  personOptionalState:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId);return {id:p.id,goals:personGoalFields(w).map(f=>personFieldValue(w,p,f)),arc:(w.schema.arc||[]).map(f=>getPath(p,['arc',f.id])),goalVisible:personGoalsVisible(w,p),arcVisible:personArcVisible(p),backup:backupWork(w).people.find(q=>q.id===p.id)}},
  personOptionalPdf:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId),rows=[],dummy=new Proxy({CW:175,ML:10,C:{muted:''},getY:()=>30,lh:()=>5,head:t=>rows.push(t),cells:a=>rows.push(...a.map(x=>x[0])),row:l=>rows.push(l)},{get:(o,k)=>k in o?o[k]:()=>{}});pdfPeople(dummy,{...w,people:[p]},{});return rows},
@@ -204,14 +214,48 @@ with sync_playwright() as p:
         assert abs(box['bottom']-basic['bottom'])<1,(basic,box)
         assert css('.kx-act+.kx-act','marginTop')=='24px'
         assert css('.kx-act+.kx-act>.kx-h','paddingTop')=='0px'
-        assert css('.kx-pp','marginTop')=='12px'
-        assert css('.kx .kx-r','minHeight')==('44px' if ev("matchMedia('(pointer:coarse)').matches") else '40px')
+        assert css('.kx-pp','marginTop')==('4px' if ev("matchMedia('(pointer:coarse)').matches") else '5px')
+        assert css('.kx .kx-r','minHeight')==('44px' if ev("matchMedia('(pointer:coarse)').matches") else '42px')
         # Actual distance from first rule to text field, including row padding.
         leading=page.locator('.kx-act').first.evaluate("""e=>{
           const h=e.querySelector('.kx-h').getBoundingClientRect(),f=e.querySelector('.kx-r textarea').getBoundingClientRect();
           return f.top-h.bottom
         }""")
         assert abs(leading-12)<1,(leading,box)
+        # Compare rendered text positions, not just computed minimum heights.
+        # Exercise real populated rows, an empty row, and multiline point rows.
+        ev('T.sceneSpacingFixture(true)')
+        tab('plot')
+        plot_metrics=ev("""()=>{
+          const r=e=>e.getBoundingClientRect(),a=[...document.querySelectorAll('.kpv-act:first-child .kpv-sub textarea')].map(r),
+          point=document.querySelector('.kpv-pp'),label=r(point.querySelector('.kpv-pl')),text=r(point.querySelector('textarea'));
+          return {pitch:a[1].top-a[0].top,gap:r(point).top-a[2].bottom,point:r(point).height,labelGap:text.top-label.bottom}
+        }""")
+        tab('boxes')
+        box_metrics=ev("""()=>{
+          const r=e=>e.getBoundingClientRect(),rows=[...document.querySelectorAll('.kx-g[data-seg="a1"] .kx-r')],
+          fields=rows.map(x=>r(x.querySelector('.kx-c textarea'))),point=document.querySelector('.kx-pp'),pr=point.querySelector('.kx-r'),
+          label=r(point.querySelector('.kx-ph')),text=r(pr.querySelector('.kx-c textarea')),
+          mp=[...document.querySelectorAll('.kx-pp[data-seg="mp"] .kx-r')],ghost=document.querySelector('.kx-gh');
+          return {pitch:fields[1].top-fields[0].top,pitch2:fields[2].top-fields[1].top,gap:r(point).top-fields[3].bottom,
+            point:r(point).height,labelGap:text.top-label.bottom,normal:rows.slice(0,3).map(x=>r(x).height),
+            multi:r(rows[3]).height,multiText:fields[3].height,pointRow:r(pr).height,ghost:r(ghost).height,
+            mpRows:mp.map(x=>r(x).height),mpText:r(mp[1].querySelector('.kx-c textarea')).height,
+            borderBox:getComputedStyle(rows[0]).boxSizing}
+        }""")
+        touch=ev("matchMedia('(pointer:coarse)').matches")
+        target=44 if touch else 42
+        assert abs(plot_metrics['pitch']-42)<1,plot_metrics
+        assert abs(box_metrics['pitch']-target)<1 and abs(box_metrics['pitch2']-target)<1,(plot_metrics,box_metrics)
+        assert abs(box_metrics['gap']-plot_metrics['gap'])<1.5,(plot_metrics,box_metrics)
+        assert abs(box_metrics['labelGap']-plot_metrics['labelGap'])<1,(plot_metrics,box_metrics)
+        assert abs(box_metrics['point']-plot_metrics['point']-(8 if touch else 0))<1.5,(plot_metrics,box_metrics)
+        assert all(abs(n-target)<1 for n in box_metrics['normal']) and abs(box_metrics['ghost']-target)<1,box_metrics
+        assert box_metrics['borderBox']=='border-box' and box_metrics['multiText']>70 and box_metrics['multi']>=box_metrics['multiText'],box_metrics
+        assert box_metrics['mpRows'][1]>=box_metrics['mpText'] and box_metrics['mpRows'][1]>box_metrics['mpRows'][0],box_metrics
+        assert not touch or min(box_metrics['pointRow'],box_metrics['ghost'],*box_metrics['normal'],*box_metrics['mpRows'])>=44,box_metrics
+        print('PASS: actual plot/box spacing at '+str(ev('innerWidth'))+'px: '+str({'plot':plot_metrics,'box':box_metrics}),flush=True)
+        ev('T.sceneSpacingFixture(false)')
         for key,sel in [('people','.kp-w>.pn-h'),('materials','.materials>.pn-h')]:
             tab(key)
             a=heading(sel)
