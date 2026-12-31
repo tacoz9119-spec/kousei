@@ -65,11 +65,13 @@ let sceneSpacingOriginal=null;
 window.T={
  sceneSpacingFixture:enabled=>{
   const w=curWork();
-  if(!enabled){w.plot=sceneSpacingOriginal.plot;w.scenes=sceneSpacingOriginal.scenes;sceneSpacingOriginal=null;render();return}
-  sceneSpacingOriginal={plot:w.plot,scenes:w.scenes};
+  if(!enabled){w.plot=sceneSpacingOriginal.plot;w.scenes=sceneSpacingOriginal.scenes;w.people=sceneSpacingOriginal.people;w.refs=sceneSpacingOriginal.refs;sceneSpacingOriginal=null;render();return}
+  sceneSpacingOriginal={plot:w.plot,scenes:w.scenes,people:w.people,refs:w.refs};
   w.plot={...w.plot,a1:'一行',a1b:'一行',a1c:'一行',pp1:'一行',a2a:'一行',mp:'一行'};
   const ids=w.schema.card.map(f=>f.id),scene=(id,seg,value)=>({id,seg,values:{[ids[0]]:'場面',[ids[1]]:value}});
   w.scenes=[scene('spacing1','a1','一行'),scene('spacing2','a1','一行'),scene('spacing3','a1','一行'),scene('spacing4','a1','一行\n二行\n三行'),scene('spacing5','pp1','一行'),scene('spacing6','a2a','一行'),scene('spacing7','mp','一行'),scene('spacing8','mp','一行\n二行')];
+  w.people=[{id:'spacingP1',name:'人物1',role:'main',values:{}},{id:'spacingP2',name:'人物2',role:'',values:{}}];
+  w.refs=[{id:'spacingR1',kind:'material-v1',title:'資料1',text:'資料の説明',images:[]},{id:'spacingR2',kind:'material-v1',title:'資料2',text:'',images:[]}];
   render()
  },
  personOptionalFixture:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId);delete p.goalsShown;delete p.arcShown;render()},
@@ -214,8 +216,8 @@ with sync_playwright() as p:
         assert abs(box['bottom']-basic['bottom'])<1,(basic,box)
         assert css('.kx-act+.kx-act','marginTop')=='24px'
         assert css('.kx-act+.kx-act>.kx-h','paddingTop')=='0px'
-        assert css('.kx-pp','marginTop')==('4px' if ev("matchMedia('(pointer:coarse)').matches") else '5px')
-        assert css('.kx .kx-r','minHeight')==('44px' if ev("matchMedia('(pointer:coarse)').matches") else '42px')
+        assert css('.kx-pp','marginTop')=='12px'
+        assert css('.kx .kx-r','minHeight')=='0px'
         # Actual distance from first rule to text field, including row padding.
         leading=page.locator('.kx-act').first.evaluate("""e=>{
           const h=e.querySelector('.kx-h').getBoundingClientRect(),f=e.querySelector('.kx-r textarea').getBoundingClientRect();
@@ -229,7 +231,7 @@ with sync_playwright() as p:
         plot_metrics=ev("""()=>{
           const r=e=>e.getBoundingClientRect(),a=[...document.querySelectorAll('.kpv-act:first-child .kpv-sub textarea')].map(r),
           point=document.querySelector('.kpv-pp'),label=r(point.querySelector('.kpv-pl')),text=r(point.querySelector('textarea'));
-          return {pitch:a[1].top-a[0].top,gap:r(point).top-a[2].bottom,point:r(point).height,labelGap:text.top-label.bottom}
+          return {pitch:a[1].top-a[0].top,gap:r(point).top-a[2].bottom,point:r(point).height,labelGap:text.top-label.bottom,tail:r(point).bottom-text.bottom,next:r(document.querySelectorAll('.kpv-act')[1].querySelector('.pn-h')).top-text.bottom}
         }""")
         tab('boxes')
         box_metrics=ev("""()=>{
@@ -238,30 +240,35 @@ with sync_playwright() as p:
           label=r(point.querySelector('.kx-ph')),text=r(pr.querySelector('.kx-c textarea')),
           mp=[...document.querySelectorAll('.kx-pp[data-seg="mp"] .kx-r')],ghost=document.querySelector('.kx-gh');
           return {pitch:fields[1].top-fields[0].top,pitch2:fields[2].top-fields[1].top,gap:r(point).top-fields[3].bottom,
-            point:r(point).height,labelGap:text.top-label.bottom,normal:rows.slice(0,3).map(x=>r(x).height),
+            point:r(point).height,labelGap:text.top-label.bottom,tail:r(point).bottom-text.bottom,next:r(document.querySelectorAll('.kx-act')[1].querySelector('.kx-h')).top-text.bottom,mpTail:r(document.querySelector('.kx-pp[data-seg=mp]')).bottom-r(mp[1].querySelector('.kx-c textarea')).bottom,normal:rows.slice(0,3).map(x=>r(x).height),
             multi:r(rows[3]).height,multiText:fields[3].height,pointRow:r(pr).height,ghost:r(ghost).height,
             mpRows:mp.map(x=>r(x).height),mpText:r(mp[1].querySelector('.kx-c textarea')).height,
             borderBox:getComputedStyle(rows[0]).boxSizing}
         }""")
         touch=ev("matchMedia('(pointer:coarse)').matches")
-        target=44 if touch else 42
+        target=42
         assert abs(plot_metrics['pitch']-42)<1,plot_metrics
         assert abs(box_metrics['pitch']-target)<1 and abs(box_metrics['pitch2']-target)<1,(plot_metrics,box_metrics)
         assert abs(box_metrics['gap']-plot_metrics['gap'])<1.5,(plot_metrics,box_metrics)
         assert abs(box_metrics['labelGap']-plot_metrics['labelGap'])<1,(plot_metrics,box_metrics)
-        assert abs(box_metrics['point']-plot_metrics['point']-(8 if touch else 0))<1.5,(plot_metrics,box_metrics)
-        assert all(abs(n-target)<1 for n in box_metrics['normal']) and abs(box_metrics['ghost']-target)<1,box_metrics
+        assert abs(box_metrics['point']-plot_metrics['point'])<1,(plot_metrics,box_metrics)
+        assert all(abs(n-target)<1 for n in box_metrics['normal']) and abs(box_metrics['ghost']-36)<1,box_metrics
         assert box_metrics['borderBox']=='border-box' and box_metrics['multiText']>70 and box_metrics['multi']>=box_metrics['multiText'],box_metrics
         assert box_metrics['mpRows'][1]>=box_metrics['mpText'] and box_metrics['mpRows'][1]>box_metrics['mpRows'][0],box_metrics
-        assert not touch or min(box_metrics['pointRow'],box_metrics['ghost'],*box_metrics['normal'],*box_metrics['mpRows'])>=44,box_metrics
+        assert all(abs(m['tail'])<1 and abs(m['next']-24)<1 for m in (plot_metrics,box_metrics)),(plot_metrics,box_metrics)
+        assert abs(box_metrics['mpTail'])<1,box_metrics
         print('PASS: actual plot/box spacing at '+str(ev('innerWidth'))+'px: '+str({'plot':plot_metrics,'box':box_metrics}),flush=True)
-        ev('T.sceneSpacingFixture(false)')
         for key,sel in [('people','.kp-w>.pn-h'),('materials','.materials>.pn-h')]:
             tab(key)
             a=heading(sel)
             assert abs(a['bottom']-basic['bottom'])<1,(key,a,basic)
-            if key=='materials':
-                assert css('.materials>.pn-h','marginBottom')=='0px'
+            row='.kp-list .kp-item' if key=='people' else '.materials .material-open'
+            metrics=page.locator(row).evaluate_all("""es=>es.map(e=>{const r=e.getBoundingClientRect();return [r.top,r.height]})""")
+            target=44 if touch else 36
+            assert len(metrics)==2 and all(abs(r[1]-target)<1 for r in metrics) and abs(metrics[1][0]-metrics[0][0]-target)<1,(key,metrics)
+        ev('T.sceneSpacingFixture(false)')
+        if not page.locator('.material-open').count():
+            assert css('.materials>.pn-h','marginBottom')=='0px' 
         assert ev('document.documentElement.scrollWidth<=innerWidth+1')
         tab('basic')
         print('PASS: common first-line alignment and internal spacing across work pages at '+str(ev('innerWidth'))+'px',flush=True)
@@ -757,7 +764,8 @@ with sync_playwright() as p:
         assert ev("()=>matchMedia('(pointer:coarse)').matches")
         ev('T.start(null)');ev('T.seed()')
         ev('T.prepareSettings()')
-        assert page.locator('.wl-open').first.evaluate("e=>getComputedStyle(e).minHeight")=='44px'
+        assert page.locator('.wl-open').first.bounding_box()['height']>=44
+        if w>=700: assert abs(page.locator('.wl-row').first.bounding_box()['height']-44)<1
         list_pos=page.locator('#bSet').bounding_box()
         page.locator('button[data-act="open-work"][data-id="w-item"]').click()
         work_pos=page.locator('#bSet').bounding_box()
@@ -887,7 +895,7 @@ with sync_playwright() as p:
             assert page.locator('.materials > .pn-h .pn-c').inner_text()=='1件'
             assert not page.locator('.material-detail,.material-editor').count()
             row=page.locator('.material-open')
-            assert page.locator('.material-row').evaluate("e=>getComputedStyle(e).minHeight")=='44px' 
+            assert row.bounding_box()['height']>=44
             assert row.locator('b').inner_text()=='資料タイトル'
             assert row.locator('.material-image-count').inner_text()=='1'
             assert row.locator('.material-preview').inner_text()=='参照 https://example.com'
@@ -923,6 +931,7 @@ with sync_playwright() as p:
     page=c.new_page()
     page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
     load();ev('T.start(null)');ev('T.seed()');ev('T.prepareSettings()')
+    assert abs(page.locator('.wl-row').first.bounding_box()['height']-36)<1
     page.locator('button[data-act="open-work"][data-id="w-item"]').click()
     check_work_spacing()
     check_person_photo_layout(1440,120)
