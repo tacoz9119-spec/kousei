@@ -180,7 +180,8 @@ with sync_playwright() as p:
         short=page.locator('.kp-top > .kp-short')
         summary=page.locator('.kp-summary textarea')
         photo=page.locator('.kp-photo')
-        following=page.locator('.kp-top + .kp-r').first
+        summary_row=page.locator('.kp-top + .kp-summary')
+        following=page.locator('.kp-summary + .kp-r').first
         def person_widths():
             assert fields.locator('.kl').all_text_contents()==['身分・職業','年齢','性別']
             a,b,d=[x.bounding_box() for x in fields.all()]
@@ -189,6 +190,11 @@ with sync_playwright() as p:
         initial_fields=person_widths()
         initial=short.bounding_box()
         initial_summary=summary.bounding_box()
+        # Long naturally wrapped prose must occupy exactly the same area with or without a photo.
+        prose='長い人物の概要を記入しても写真の有無によって折り返し位置は変わりません。'*5
+        summary.fill(prose)
+        initial_prose=summary.bounding_box()
+        initial_top=page.locator('.kp-top').bounding_box()['height']
         for mode in ['missing','present']:
             ev('T.personPhotoLayoutFixture('+json.dumps(mode)+')')
             if mode=='missing':
@@ -198,6 +204,9 @@ with sync_playwright() as p:
             current=person_widths()
             row=short.bounding_box()
             sb=summary.bounding_box()
+            assert summary.input_value()==prose
+            assert abs(sb['width']-initial_prose['width'])<1 and abs(sb['height']-initial_prose['height'])<1,(w,mode,sb,initial_prose)
+            assert abs(page.locator('.kp-top').bounding_box()['height']-initial_top)<1
             assert abs(row['height']-initial['height'])<1,(w,mode,initial,row)
             assert all(abs(b['height']-a['height'])<1 for a,b in zip(initial_fields,current)),(w,mode,initial_fields,current)
             if photo_width is None:
@@ -205,8 +214,8 @@ with sync_playwright() as p:
             else:
                 pb=photo.bounding_box()
                 assert abs(pb['width']-photo_width)<1 and abs(pb['height']-photo_width*4/3)<1,(w,mode,pb)
-                assert sb['x']+sb['width']+19<=pb['x'] and sb['width']>=initial_summary['width']*.70,(w,mode,sb,pb)
-                assert following.bounding_box()['y']+1>=pb['y']+pb['height'],(w,mode,pb)
+                assert summary_row.bounding_box()['y']+1>=pb['y']+pb['height'],(w,mode,pb)
+                assert abs(sb['x']-initial_summary['x'])<1 and abs(sb['width']-initial_summary['width'])<1,(w,mode,sb,initial_summary)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         # Long text is writable, expands downward and never enters the image area.
         value='人物の概要を入力します。\n'*8+'末尾'
@@ -217,13 +226,13 @@ with sync_playwright() as p:
         assert abs(short.bounding_box()['height']-initial['height'])<1
         if photo_width is not None:
             pb=photo.bounding_box()
-            assert sb['x']+sb['width']+19<=pb['x'] and following.bounding_box()['y']+1>=max(pb['y']+pb['height'],sb['y']+sb['height'])
+            assert summary_row.bounding_box()['y']+1>=pb['y']+pb['height'] and following.bounding_box()['y']+1>=sb['y']+sb['height']
         # Removing the displayed fixture restores the original full-width layout.
         ev("T.personPhotoLayoutFixture('none')")
         assert not photo.count() and abs(summary.bounding_box()['width']-initial_summary['width'])<1
         assert abs(short.bounding_box()['height']-initial['height'])<1
         assert summary.input_value()==value
-        print(f'PASS: person short-row height, image sizes, summary text and non-overlap at {w}px',flush=True)
+        print(f'PASS: person short-row height, image sizes, full-width summary and unchanged wrapping at {w}px',flush=True)
     def check_person_optional(w):
         goals=page.locator('section.kp-option:has(h2[id^="goals-h-"])')
         arc=page.locator('section.kp-option:has(h2[id^="arc-h-"])')
@@ -779,7 +788,7 @@ with sync_playwright() as p:
             print('PASS: material list/detail navigation, retained content, image count and delete menu',flush=True)
 
         # Person detail: actual image, missing image, and no-image geometry.
-        check_person_photo_layout(w, None if w==390 else 132)
+        check_person_photo_layout(w, None if w==390 else 120)
         if w==390:check_person_optional(w)
         c.close()
     print('PASS: phone and tablet touch input font sizes',flush=True)
@@ -790,10 +799,10 @@ with sync_playwright() as p:
     page.route(base+'/index.html',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=instrumented))
     load();ev('T.start(null)');ev('T.seed()');ev('T.prepareSettings()')
     page.locator('button[data-act="open-work"][data-id="w-item"]').click()
-    check_person_photo_layout(1440,132)
+    check_person_photo_layout(1440,120)
     check_person_optional(1440)
     page.set_viewport_size({'width':820,'height':820})
     page.locator('[data-act="person-back"]').click()
-    check_person_photo_layout(820,120)
+    check_person_photo_layout(820,108)
     c.close()
     browser.close()
