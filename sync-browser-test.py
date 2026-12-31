@@ -176,6 +176,9 @@ with sync_playwright() as p:
     def check_person_photo_layout(w, photo_width):
         page.locator('[data-act="tab"][data-v="people"]').click()
         page.locator('[data-act="add-person"]').click()
+        # The application schedules the new name field's focus after rendering.
+        # Wait for that interaction to finish before testing another field.
+        page.wait_for_function("document.activeElement?.id==='p-name'")
         fields=page.locator('.kp-top > .kp-short > .kp-s')
         short=page.locator('.kp-top > .kp-short')
         summary=page.locator('.kp-summary textarea')
@@ -193,6 +196,7 @@ with sync_playwright() as p:
         # Long naturally wrapped prose must occupy exactly the same area with or without a photo.
         prose='長い人物の概要を記入しても写真の有無によって折り返し位置は変わりません。'*5
         summary.fill(prose)
+        assert summary.input_value()==prose,(w,'before photo fixture')
         initial_prose=summary.bounding_box()
         initial_top=page.locator('.kp-top').bounding_box()['height']
         for mode in ['missing','present']:
@@ -238,7 +242,15 @@ with sync_playwright() as p:
         arc=page.locator('section.kp-option:has(h2[id^="arc-h-"])')
         addg=page.locator('[data-act="add-goals"]')
         adda=page.locator('[data-act="add-arc"]')
-        def role(r):page.locator('[data-act="set-role"][data-v="'+r+'"]').click()
+        def role(r):
+            sel='[data-act="set-role"][data-v="'+r+'"]'
+            page.locator(sel).click()
+            page.wait_for_function("(sel)=>document.activeElement===document.querySelector(sel)",arg=sel)
+        def add_section(action,section):
+            action.click()
+            field=section.locator('textarea').first
+            fid=field.get_attribute('id')
+            page.wait_for_function("(id)=>document.activeElement===document.getElementById(id)",arg=fid)
         def state():return ev('T.personOptionalState()')
         assert addg.is_visible() and adda.is_visible() and goals.count()==arc.count()==0
         assert page.locator('.kp-summary textarea').get_attribute('placeholder') in [None,'']
@@ -246,7 +258,7 @@ with sync_playwright() as p:
         assert all(x.get_attribute('placeholder') in [None,''] for x in page.locator('.kp-top .kp-short textarea').all())
         role('main');assert goals.is_visible() and adda.is_visible() and not addg.count()
         role('major');assert addg.is_visible() and adda.is_visible()
-        addg.click();adda.click()
+        add_section(addg,goals);add_section(adda,arc)
         assert goals.locator('.kl').all_text_contents()==['目的','障害']
         assert arc.locator('.kl').all_text_contents()==['始まりの状態','変化のきっかけ','終わりの状態']
         assert page.locator('.ka-ar').count()==0
@@ -254,6 +266,7 @@ with sync_playwright() as p:
         for i,field in enumerate(goals.locator('textarea').all()+arc.locator('textarea').all()):
             assert field.get_attribute('rows')=='1' and field.get_attribute('placeholder') in [None,'']
             field.fill(vals[i])
+            assert field.input_value()==vals[i],(w,i,field.input_value())
         # Capture all coordinates from a single DOM frame. WebKit may scroll
         # after the last textarea is filled, so separate viewport-relative
         # bounding_box calls can otherwise report different scroll offsets.
@@ -281,7 +294,7 @@ with sync_playwright() as p:
         assert next(x for x in saved if x['id']==hidden['id'])['values']==hidden['backup']['values']
         assert next(x for x in saved if x['id']==hidden['id'])['arc']==hidden['backup']['arc']
         role('');assert addg.is_visible() and adda.is_visible()
-        addg.click();adda.click()
+        add_section(addg,goals);add_section(adda,arc)
         assert [x.input_value() for x in goals.locator('textarea').all()+arc.locator('textarea').all()]==vals
         # A previously saved person without the new flags must show their existing values even if no role is assigned.
         ev('T.personOptionalFixture()')
