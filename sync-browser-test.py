@@ -62,6 +62,9 @@ function cloudWork(id,body){
 }
 let materialMockBlob=null,materialMockUrl=null,materialStored=false;
 window.T={
+ personOptionalFixture:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId);delete p.goalsShown;delete p.arcShown;render()},
+ personOptionalState:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId);return {id:p.id,goals:personGoalFields(w).map(f=>personFieldValue(w,p,f)),arc:(w.schema.arc||[]).map(f=>getPath(p,['arc',f.id])),goalVisible:personGoalsVisible(w,p),arcVisible:personArcVisible(p),backup:backupWork(w).people.find(q=>q.id===p.id)}},
+ personOptionalPdf:()=>{const w=curWork(),p=w.people.find(q=>q.id===S.personId),rows=[],dummy=new Proxy({CW:175,ML:10,C:{muted:''},getY:()=>30,lh:()=>5,head:t=>rows.push(t),cells:a=>rows.push(...a.map(x=>x[0])),row:l=>rows.push(l)},{get:(o,k)=>k in o?o[k]:()=>{}});pdfPeople(dummy,{...w,people:[p]},{});return rows},
  personPhotoLayoutFixture:mode=>{const p=curWork().people.find(p=>p.id===S.personId),id='fixture-'+mode+'-portrait';
   if(mode==='none'){delete p.img}else{
    if(mode==='present'){const tile=document.createElement('canvas');tile.width=12;tile.height=16;tile.getContext('2d').fillRect(0,0,12,16);imgURL[id]=tile.toDataURL('image/png')}
@@ -221,6 +224,64 @@ with sync_playwright() as p:
         assert abs(short.bounding_box()['height']-initial['height'])<1
         assert summary.input_value()==value
         print(f'PASS: person short-row height, image sizes, summary text and non-overlap at {w}px',flush=True)
+    def check_person_optional(w):
+        goals=page.locator('section.kp-option:has(h2[id^="goals-h-"])')
+        arc=page.locator('section.kp-option:has(h2[id^="arc-h-"])')
+        addg=page.locator('[data-act="add-goals"]')
+        adda=page.locator('[data-act="add-arc"]')
+        def role(r):page.locator('[data-act="set-role"][data-v="'+r+'"]').click()
+        def state():return ev('T.personOptionalState()')
+        assert addg.is_visible() and adda.is_visible() and goals.count()==arc.count()==0
+        assert page.locator('.kp-summary textarea').get_attribute('placeholder') in [None,'']
+        assert page.locator('.kp-relv').inner_text()=='' and page.locator('#p-alias').get_attribute('placeholder')=='（カンマ区切り）'
+        assert all(x.get_attribute('placeholder') in [None,''] for x in page.locator('.kp-top .kp-short textarea').all())
+        role('main');assert goals.is_visible() and adda.is_visible() and not addg.count()
+        role('major');assert addg.is_visible() and adda.is_visible()
+        addg.click();adda.click()
+        assert goals.locator('.kl').all_text_contents()==['目的','障害']
+        assert arc.locator('.kl').all_text_contents()==['始まりの状態','変化のきっかけ','終わりの状態']
+        assert page.locator('.ka-ar').count()==0
+        vals=['目的の記録','障害の記録','開始','転機','終幕']
+        for i,field in enumerate(goals.locator('textarea').all()+arc.locator('textarea').all()):
+            assert field.get_attribute('rows')=='1' and field.get_attribute('placeholder') in [None,'']
+            field.fill(vals[i])
+        if w==390:
+            for section in [goals,arc]:
+                a,b=section.locator('.kp-s').all()[:2]
+                assert b.bounding_box()['y']>a.bounding_box()['y']
+        else:
+            for section in [goals,arc]:
+                a,b=section.locator('.kp-s').all()[:2]
+                assert abs(b.bounding_box()['y']-a.bounding_box()['y'])<1
+                assert b.evaluate("e=>getComputedStyle(e).borderLeftWidth")=='1px'
+        before=state();assert before['goals']==vals[:2] and before['arc']==vals[2:],before
+        assert '目的・障害' in ev('T.personOptionalPdf()') and 'アーク' in ev('T.personOptionalPdf()')
+        goals.locator('[data-act="remove-goals"]').click()
+        arc.locator('[data-act="remove-arc"]').click()
+        assert addg.is_visible() and adda.is_visible() and not goals.count() and not arc.count()
+        hidden=state();assert hidden['goals']==before['goals'] and hidden['arc']==before['arc'] and hidden['backup']['goalsShown'] is False and hidden['backup']['arcShown'] is False
+        assert '目的・障害' not in ev('T.personOptionalPdf()') and 'アーク' not in ev('T.personOptionalPdf()')
+        ev('T.flush()')
+        saved=json.loads(ev('T.rawState()'))['works']['w-item']['people']
+        assert next(x for x in saved if x['id']==hidden['id'])['values']==hidden['backup']['values']
+        assert next(x for x in saved if x['id']==hidden['id'])['arc']==hidden['backup']['arc']
+        role('');assert addg.is_visible() and adda.is_visible()
+        addg.click();adda.click()
+        assert [x.input_value() for x in goals.locator('textarea').all()+arc.locator('textarea').all()]==vals
+        # A previously saved person without the new flags must show their existing values even if no role is assigned.
+        ev('T.personOptionalFixture()')
+        assert goals.is_visible() and arc.is_visible() and state()['goals']==vals[:2] and state()['arc']==vals[2:]
+        # An empty labelled relationship field still enters edit mode on click.
+        rel=page.locator('.kp-relv');rel.click()
+        assert page.locator('.kp-relw textarea').evaluate("e=>document.activeElement===e")
+        # The basic world's two states use ordinary columns instead of arrows; semantic plot hints are retained.
+        page.locator('[data-act="tab"][data-v="basic"]').click()
+        assert page.locator('.ks-states .ks-tc').count()==2 and page.locator('.ka-ar').count()==0
+        assert page.locator('#b-venue').get_attribute('placeholder') in [None,'']
+        assert page.locator('#b-title').get_attribute('placeholder')=='（作品名）'
+        page.locator('[data-act="tab"][data-v="people"]').click()
+        assert page.locator('.kp-d .kp-option').count()==2
+        print(f'PASS: optional sections, hidden data, backup, PDF visibility, blank fields and ordinary world layout at {w}px',flush=True)
     load();ev('T.start(null)');ev('T.seed()');ev('T.push()')
     assert ev('T.body()')=='alpha' and not meta()['dirty'] and meta()['syncFP']
     # Check production choice dialogs rather than matching CSS text.
@@ -713,6 +774,7 @@ with sync_playwright() as p:
 
         # Person detail: actual image, missing image, and no-image geometry.
         check_person_photo_layout(w, None if w==390 else 132)
+        if w==390:check_person_optional(w)
         c.close()
     print('PASS: phone and tablet touch input font sizes',flush=True)
     # Desktop pointer and narrower Mac window, using independent mock data.
@@ -723,6 +785,7 @@ with sync_playwright() as p:
     load();ev('T.start(null)');ev('T.seed()');ev('T.prepareSettings()')
     page.locator('button[data-act="open-work"][data-id="w-item"]').click()
     check_person_photo_layout(1440,132)
+    check_person_optional(1440)
     page.set_viewport_size({'width':820,'height':820})
     page.locator('[data-act="person-back"]').click()
     check_person_photo_layout(820,120)

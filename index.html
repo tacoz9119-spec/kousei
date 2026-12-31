@@ -1904,9 +1904,12 @@ function createWritingSettingsMenu(o){
 :root .kp-d .kp-nav{height:var(--wu-list-heading-height);margin-bottom:var(--wu-panel-gap)}
 :root .kp-d .kp-alias{gap:var(--wu-entry-gap)}
 :root .kp-d .kp-arc{margin-top:var(--ko-section-space)}
-:root .kp-d .kp-arc .ka-c{padding-top:var(--wu-list-row-pad-inline)}
+.kp-option-row{border-bottom:0}
+.kp-option-actions{display:flex;align-items:center;flex-wrap:wrap;gap:20px;margin-top:var(--ko-section-space)}
+.ks-tri.ks-states{border-bottom:0}
+@media(max-width:640px){.ks-tri.ks-states .ks-tc + .ks-tc{border-top:1px solid var(--hair);padding-top:12px}}
 /* Keep separators between distinct fields, not after the final field before a new section or delete action. */
-:root .kp-d :is(.kp-r,.kp-short.kp-pair):has(+.kp-arc,+div:last-child>.kp-del){border-bottom-color:transparent}
+:root .kp-d :is(.kp-r,.kp-short.kp-pair):has(+.kp-arc,+.kp-option-actions,+div:last-child>.kp-del){border-bottom-color:transparent}
 /* Plot and scene list use identical act heading metrics. Keep scene text line-height
    and drag geometry; the markers distinguish the plot points. */
 :root .kpv-act + .kpv-act,:root .kx-act + .kx-act{margin-top:var(--ko-section-space)}
@@ -1916,8 +1919,8 @@ function createWritingSettingsMenu(o){
 :root .kx .kx-h{height:var(--wu-list-heading-height);align-items:baseline;gap:var(--wu-panel-gap);padding:12px 2px var(--wu-list-heading-bottom)}
 :root .kx-act>.kx-h+.kx-g>.kx-rows,:root .kx-pp+.kx-g>.kx-rows{padding-top:var(--wu-panel-gap)}
 /* All add actions share the accent; destructive, close and navigation actions stay distinct. */
-:root .kp-d :is(.kp-imgadd,[data-act="add-arc"]),:root .kx .kx-add{color:var(--wu-action)}
-:root .kp-d :is(.kp-imgadd,[data-act="add-arc"]):hover,:root .kx .kx-add:hover{color:var(--wu-action)}
+:root .kp-d :is(.kp-imgadd,[data-act="add-arc"],[data-act="add-goals"]),:root .kx .kx-add{color:var(--wu-action)}
+:root .kp-d :is(.kp-imgadd,[data-act="add-arc"],[data-act="add-goals"]):hover,:root .kx .kx-add:hover{color:var(--wu-action)}
 :root :is(.kb,.kp,.kpv,.kx,.materials) :is(.in,.ta)::placeholder{color:var(--wu-muted);opacity:.6}
 </style>
 <style id="app-typography-style">/* Kousei design: approved A palette and readable type; C compact lists. */
@@ -2806,10 +2809,18 @@ function migPerson12(sch){
 function linkField(list, kind){ return (list || []).find(function(f){ return !isHead(f) && f.link === kind; }); }
 function visiblePF(w, p){ return (w.schema.person || []).filter(function(f){ return !f.who || f.who === p.role; }); }
 function hasProfile(p){ return p.role === 'main' || p.role === 'major'; }
+function isGoalField(f){ return !!f && (f.label === '目的' || f.label === '障害' || f.link === 'goal' || f.link === 'obstacle'); }
+function personGoalFields(w){ return (w.schema.person || []).filter(isGoalField); }
+function personFieldValue(w,p,f){ var bf=f.link && linkField(w.schema.basic,f.link); return bf ? getPath(w,['basic',bf.id]) : getPath(p,['values',f.id]); }
+function personGoalsVisible(w,p){
+  if(p.goalsShown === true || p.goalsShown === false) return p.goalsShown;
+  return p.role === 'main' || personGoalFields(w).some(function(f){ return !isBlank(personFieldValue(w,p,f)); });
+}
+function personArcVisible(p){ return !!p.arc && p.arcShown !== false; }
 /* 1.63：どの役割の人物にも、名前から身分・職業までの行・人物の概要・他の人物との関係を出す。それより下の欄は主人公と主要人物だけ */
 function shortCount(list){ var k = 0; while(k < list.length && !list[k].nl && list[k].w !== 'full' && list[k].w !== 'half') k++; return k; }
 function pfFor(w, p){
-  var l = visiblePF(w, p); if(hasProfile(p)) return l;
+  var l = visiblePF(w, p).filter(function(f){return !isGoalField(f)}); if(hasProfile(p)) return l;
   var k = shortCount(l);
   return l.filter(function(f, i){ return i < k || isSummary(f) || isRel(f); });
 }
@@ -3972,6 +3983,7 @@ function inputFor(bind, value, multi, id, extra){
   return '<input id="' + id + '" class="in" type="text" value="' + esc(value) + '" data-bind="' + esc(bind) + '"' + extra + '>';
 }
 function fieldInput(bind, value, f, id, ph){
+  if(ph === '書く') ph = '';
   var r = Math.max(1, Math.min(30, parseInt(f.rows, 10) || 1));
   return '<textarea id="' + id + '" class="ta auto" rows="' + r + '" style="--rows:' + r + '" data-bind="' + esc(bind) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + esc(value) + '</textarea>';
 }
@@ -4219,7 +4231,7 @@ function renderBasic(w){
   var core = groups.filter(isCore), rest = groups.filter(function(g){ return !isCore(g); });
   var len = kField(lenWord(w), '<div class="kb-len"><input id="b-len" class="in kb-num" type="text" inputmode="numeric" data-change="w-len" style="--ko-num-cols:' + lenInputCols(w.length) + '" value="' + w.length + '">' + unitSel('b-unit', w.unit, ' data-change="w-unit"', w.kind) + '</div>', 'b-len', 'kb-lenf');
   var meta = '<div class="kb-meta">' + sch.slice(0, headEnd).map(function(f){ return cell(f); }).join('') + len +
-    kField('掲載先・応募先', inputFor('W|venue', w.venue || '', 'line', 'b-venue', ' placeholder="書く"'), 'b-venue', 'kb-venue') + '</div>';
+    kField('掲載先・応募先', inputFor('W|venue', w.venue || '', 'line', 'b-venue', ''), 'b-venue', 'kb-venue') + '</div>';
   var coreHTML = core.map(function(g){
     return '<div class="kb-core">' + g.fields.map(function(f){ return cell(f, f.label === 'ログライン' ? 'kb-log' : ''); }).join('') + '</div>';
   }).join('');
@@ -4227,7 +4239,7 @@ function renderBasic(w){
     return '<section class="ks"' + (g.h ? ' aria-labelledby="bh-' + g.h.id + '"' : '') + '>' + (g.h ? '<h2 class="ks-h" id="bh-' + g.h.id + '">' + esc(g.h.label) + '</h2>' : '') +
       (g.fields.length ? secFields(g) : '<div class="ks-f"><p class="kl">この見出しには項目がありません。</p></div>') + '</section>';
   };
-  /* 1.81：w:'third' の欄が続くところは横に並べ（間と下に細い線）、ほかの欄はその下に1列で置く。1.82：w:'arrow' は「→」でつなぐ */
+  /* 横並びの項目は通常の列と区分線で表示する。既存の arrow はデータ互換性のため変更しない。 */
   var secFields = function(g){
     var F = g.fields, cls = isMemoOnly(g) ? 'kf-nolab' : '', out = '', i = 0, run;
     while(i < F.length){
@@ -4236,9 +4248,8 @@ function renderBasic(w){
         while(i < F.length && F[i].w === 'third') run.push(F[i++]);
         out += '<div class="ks-tri">' + run.map(function(f){ return '<div class="ks-tc">' + cell(f, cls) + '</div>'; }).join('') + '</div>';
       } else if(F[i].w === 'arrow'){
-        /* 1.82：w:'arrow' の欄が続くところは、人物のアークと同じく左右に並べて「→」でつなぐ（狭い画面では縦に「↓」） */
         while(i < F.length && F[i].w === 'arrow') run.push(F[i++]);
-        out += '<div class="ka ks-ka">' + run.map(function(f){ return '<div class="ka-c">' + cell(f, cls) + '</div>'; }).join('<div class="ka-ar" aria-hidden="true">→</div>') + '</div>';
+        out += '<div class="ks-tri ks-states">' + run.map(function(f){ return '<div class="ks-tc">' + cell(f, cls) + '</div>'; }).join('') + '</div>';
       } else {
         while(i < F.length && F[i].w !== 'third' && F[i].w !== 'arrow') run.push(F[i++]);
         out += '<div class="ks-f">' + run.map(function(f){ return cell(f, cls); }).join('') + '</div>';
@@ -4254,7 +4265,7 @@ function renderBasic(w){
     else { body += sec(g); i++; }
   }
   return '<main class="page gut kb"><div class="wrap kb-w">' +
-    kField('タイトル', inputFor('W|title', w.title, 'line', 'b-title', ' placeholder="書く"'), 'b-title', 'kb-title') +
+    kField('タイトル', inputFor('W|title', w.title, 'line', 'b-title', ' placeholder="作品名"'), 'b-title', 'kb-title') +
     meta + coreHTML + body + '</div></main>';
 }
 
@@ -4279,7 +4290,7 @@ function relMatch(w, p, key){
 }
 function relViewHTML(w, p, text){
   text = String(text || '');
-  if(!text) return '<span class="kp-relph">書く</span>';
+  if(!text) return '<span class="kp-relph"></span>';
   return text.split('\n').map(function(line){
     var m = line.match(REL_HEAD), hit = m ? relMatch(w, p, m[2]) : [];
     if(!hit.length) return esc(line);
@@ -4387,29 +4398,38 @@ function renderPersonDetail(w, p){
   var head = '<div class="kp-head"><div class="kf kp-name"><label class="sr" for="p-name">名前</label>' + inputFor('P:' + p.id + '|name', p.name, 'line', 'p-name', ' placeholder="名前"') + '</div>' +
     '<div class="kp-role" role="group" aria-label="役割">' +
     ROLES.map(function(r){ return '<button type="button" data-act="set-role" data-id="' + p.id + '" data-v="' + r[0] + '" aria-pressed="' + ((p.role || '') === r[0]) + '">' + r[1] + '</button>'; }).join('') + '</div></div>';
-  var arc = '';
-  if(hasProfile(p)){
-    if(p.arc){
-      /* アークの欄は、始まりから終わりへ矢印でつないで横に並べる（狭い画面では縦） */
-      var arcF = w.schema.arc || [];
-      var arcCells = arcF.map(function(f){
-        return '<div class="ka-c">' + kField(f.label, fieldInput('P:' + p.id + '|arc|' + f.id, getPath(p, ['arc', f.id]), f, 'a-' + p.id + '-' + f.id, '書く'), 'a-' + p.id + '-' + f.id) + '</div>';
-      }).join('<div class="ka-ar" aria-hidden="true">→</div>');
-      arc = '<section class="kp-arc" aria-labelledby="arc-h-' + p.id + '"><div class="pn-h"><h2 id="arc-h-' + p.id + '">アーク</h2>' +
-        '<button type="button" class="kp-link pn-c" data-act="remove-arc" data-id="' + p.id + '">アークを外す</button></div>' +
-        (arcF.length ? '<div class="ka">' + arcCells + '</div>' : '<p class="kl">アークの項目がありません。</p>') + '</section>';
-    } else {
-      arc = '<section class="kp-arc" aria-labelledby="arc-h-' + p.id + '"><div class="pn-h"><h2 id="arc-h-' + p.id + '">アーク</h2>' +
-        '<button type="button" class="kp-link pn-c" data-act="add-arc" data-id="' + p.id + '">＋ アークを追加</button></div></section>';
-    }
+  var extra = '', actions = [];
+  function section(key, label, content){
+    return '<section class="kp-arc kp-option" aria-labelledby="'+key+'-h-'+p.id+'"><div class="pn-h"><h2 id="'+key+'-h-'+p.id+'">'+label+'</h2>'+
+      '<button type="button" class="kp-link pn-c" data-act="remove-'+key+'" data-id="'+p.id+'" aria-label="'+label+'を外す">外す</button></div>'+
+      '<div class="kp-short kp-pair kp-option-row">'+content+'</div></section>';
   }
-  /* 通称：見出しのすぐ下の1行。「通称：」のあとに、カンマで区切って書く */
-  var alias = '<div class="kp-alias"><label for="p-alias">通称：</label>' + inputFor('P:' + p.id + '|alias', p.alias || '', 'line', 'p-alias', ' placeholder="カンマで区切って書く"') + '</div>';
+  function addAction(key,label){
+    return '<button type="button" class="kp-link" data-act="add-'+key+'" data-id="'+p.id+'">＋ '+label+'を追加</button>';
+  }
+  var goals=personGoalFields(w);
+  if(goals.length){
+    if(personGoalsVisible(w,p)){
+      extra += section('goals','目的・障害',goals.map(function(f){ return '<div class="kp-s">'+cell(f)+'</div>'; }).join(''));
+    }else actions.push(addAction('goals','目的・障害'));
+  }
+  var af=w.schema.arc || [];
+  if(af.length){
+    if(personArcVisible(p)){
+      extra += section('arc','アーク',af.map(function(f){
+        var id='a-'+p.id+'-'+f.id;
+        return '<div class="kp-s">'+kField(f.label,fieldInput('P:'+p.id+'|arc|'+f.id,getPath(p,['arc',f.id]),f,id,''),id)+'</div>';
+      }).join(''));
+    }else actions.push(addAction('arc','アーク'));
+  }
+  if(actions.length) extra += '<div class="kp-option-actions">'+actions.join('')+'</div>';
+  /* 通称：見出しのすぐ下の1行。「通称：」のあとに、カンマ区切りで入力 */
+  var alias = '<div class="kp-alias"><label for="p-alias">通称：</label>' + inputFor('P:' + p.id + '|alias', p.alias || '', 'line', 'p-alias', ' placeholder="カンマ区切り"') + '</div>';
   /* 画像。Mac・iPad では名前から概要までの右側に専用領域を確保し、iPhone では出さない。 */
   var photo = p.img ? '<button type="button" class="kp-photo" data-act="img-click" data-id="' + p.id + '" data-pid="' + p.id + '" data-img="' + esc(p.img.id) + '" data-name="' + esc(p.img.name || '画像') + '"></button>' : '';
   if(!p.img) alias = alias.replace(/<\/div>$/, '<button type="button" class="kp-imgadd" data-act="img-add" data-id="' + p.id + '">＋ 画像</button></div>');
   var top = '<div class="kp-top' + (p.img ? ' has-img' : '') + '"><div class="kp-l">' + head + alias + '</div>' + photo + shortHTML + summaryHTML + '</div>';
-  return '<main class="page gut kp kp-d"><div class="wrap kp-w">' + nav + top + restHTML + arc +
+  return '<main class="page gut kp kp-d"><div class="wrap kp-w">' + nav + top + restHTML + extra +
     '<div><button type="button" class="kp-del" data-act="delete-person" data-id="' + p.id + '">この人物を削除</button></div></div></main>';
 }
 
@@ -4545,7 +4565,7 @@ function ghostHTML(k, schema){
   var cell = function(f, cls, i){
     var id = 'g-' + k + '-' + f.id;
     return '<div class="kx-f ' + cls + '"><label class="sr" for="' + id + '">' + esc(nm) + 'の新しいシーンの' + esc(f.label) + '</label>' +
-      '<textarea id="' + id + '" class="ta auto" rows="1" data-gh="' + k + '" data-f="' + f.id + '" placeholder="' + esc(i ? f.label + 'を書く' : f.label) + '"></textarea></div>';
+      '<textarea id="' + id + '" class="ta auto" rows="1" data-gh="' + k + '" data-f="' + f.id + '" placeholder="' + esc(f.label) + '"></textarea></div>';
   };
   return '<div class="kx-r kx-gh" data-seg="' + k + '">' +
     (schema[0] ? cell(schema[0], 'kx-s', 0) : '') + '<div class="kx-b">' + schema.slice(1).map(function(f){ return cell(f, 'kx-c', 1); }).join('') + '</div></div>';
@@ -4914,7 +4934,7 @@ function mhead(t, busy){ return '<div class="phead"><h2 id="m-title">' + t + '</
 function modalHTML(m){
   if(m.type === 'settings') return settingsHTML();
   if(m.type === 'material-image') return materialImageModalHTML(m);
-  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「＋新規」から作品の種類・長さなどを設定。左上のメニューの「作品一覧」で一覧へ戻る</td></tr><tr><th scope="row">基本</th><td>作品の基本情報を編集</td></tr><tr><th scope="row">人物</th><td>人物を登録し、ドラッグして並べ替え（タッチでは長押し）。人物画像はMac・iPadで追加・表示できる</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">資料</th><td>「＋ 資料を追加」で新規作成。一覧から資料を開いてタイトル・本文を編集し、資料名の右側の「＋」で画像を追加、「…」から資料を削除。本文のURLは自動でリンク化し、クリックするとブラウザで開く。画像を押すと拡大・削除できる</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を押して再登録（資料では「画像を選ぶ」）</td></tr><tr><th scope="row">元に戻す</th><td>ツールバーの「元に戻す」「やり直す」のアイコンで編集を戻す・やり直す</td></tr><tr><th scope="row">書き出し</th><td>左上のメニューの「PDFで書き出す」から基本・人物・筋書き・箱書きを選択して出力。資料は対象外</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は同期しない</td></tr><tr><th scope="row">以前の版</th><td>左上のメニューの「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>メニューの「データ管理」→「ゴミ箱」から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>メニューの「バックアップ」からJSON形式で保存・読み込み。作品・履歴・ゴミ箱も保存対象。画像ファイルは対象外</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは、メニューの「データ管理」→「端末データを緊急退避」から読み込み済みの作品をJSON形式で退避。履歴・ゴミ箱・画像ファイルは対象外</td></tr></table>';
+  if(m.type === 'help') return mhead('ヘルプ') + '<table class="common-help-table"><tr><th scope="row">作品</th><td>一覧の「＋新規」から作品の種類・長さなどを設定。左上のメニューの「作品一覧」で一覧へ戻る</td></tr><tr><th scope="row">基本</th><td>作品の基本情報を編集</td></tr><tr><th scope="row">人物</th><td>人物を登録し、ドラッグして並べ替え（タッチでは長押し）。人物画像はMac・iPadで追加・表示できる。目的・障害とアークは必要な人物に追加でき、外しても内容は保持される。主人公は目的・障害を初期表示</td></tr><tr><th scope="row">筋書き</th><td>構成に沿って物語の内容を整理</td></tr><tr><th scope="row">箱書き</th><td>場面を追加し、行をドラッグ（入力中の欄は文字編集）。タッチでは長押しし、動かさず離すと行メニュー</td></tr><tr><th scope="row">資料</th><td>「＋ 資料を追加」で新規作成。一覧から資料を開いてタイトル・本文を編集し、資料名の右側の「＋」で画像を追加、「…」から資料を削除。本文のURLは自動でリンク化し、クリックするとブラウザで開く。画像を押すと拡大・削除できる</td></tr><tr><th scope="row">画像</th><td>画像がない端末では画像枠を押して再登録（資料では「画像を選ぶ」）</td></tr><tr><th scope="row">元に戻す</th><td>ツールバーの「元に戻す」「やり直す」のアイコンで編集を戻す・やり直す</td></tr><tr><th scope="row">書き出し</th><td>左上のメニューの「PDFで書き出す」から基本・人物・筋書き・箱書きを選択して出力。資料は対象外</td></tr><tr><th scope="row">保存・同期</th><td>端末に自動保存。ログイン中は作品・画像の参照情報を同期。画像ファイル・履歴・ゴミ箱は同期しない</td></tr><tr><th scope="row">以前の版</th><td>左上のメニューの「以前の版」から自動保存された版を確認・復元。重要な版は固定保存できる</td></tr><tr><th scope="row">ゴミ箱</th><td>メニューの「データ管理」→「ゴミ箱」から削除した作品を確認。原則30日間保管し、復元・完全削除が可能</td></tr><tr><th scope="row">バックアップ</th><td>メニューの「バックアップ」からJSON形式で保存・読み込み。作品・履歴・ゴミ箱も保存対象。画像ファイルは対象外</td></tr><tr><th scope="row">緊急退避</th><td>端末保存に失敗したときは、メニューの「データ管理」→「端末データを緊急退避」から読み込み済みの作品をJSON形式で退避。履歴・ゴミ箱・画像ファイルは対象外</td></tr></table>';
   if(m.type === 'new'){
     /* 種類（1.53）：一覧の行にして、選んだ行の右端に ✓ を付ける */
     var kindBtns = KIND_ORDER.map(function(k){ return '<button type="button" class="prow" data-act="nw-kind" data-v="' + k + '" aria-pressed="' + (m.kind === k) + '"><span class="pr-t">' + KINDS[k].label + '</span>' + (m.kind === k ? ICON.check : '') + '</button>'; }).join('');
@@ -5362,14 +5382,26 @@ document.addEventListener('click', function(e){
       checkpoint();
       w.people = w.people.filter(function(x){ return x.id !== id; }); S.personId = null; S.pDetail = false; saveWorkSoon(w); render(); window.scrollTo(0, 0);
       toast('人物を削除しました。「元に戻す」で戻せます'); break;
-    case 'add-arc':
-      var ap = w.people.find(function(x){ return x.id === id; }); checkpoint(); ap.arc = {}; saveWorkSoon(w); render();
-      var fa = (w.schema.arc || [])[0]; if(fa) focusSoon('#a-' + id + '-' + fa.id); break;
-    case 'remove-arc':
-      var rp = w.people.find(function(x){ return x.id === id; }), hadArc = hasContent(rp.arc);
-      checkpoint(); rp.arc = null; saveWorkSoon(w); render();
-      if(hadArc) toast('アークを外しました。「元に戻す」で内容ごと戻せます');
-      break;
+    case 'add-goals': {
+      var gp=w.people.find(function(x){return x.id===id}); if(!gp)break;
+      checkpoint(); gp.goalsShown=true; saveWorkSoon(w); render();
+      var gf=personGoalFields(w)[0]; if(gf)focusSoon('#pv-'+gf.id); break;
+    }
+    case 'remove-goals': {
+      var gp=w.people.find(function(x){return x.id===id}); if(!gp)break;
+      checkpoint(); gp.goalsShown=false; saveWorkSoon(w); render();
+      toast('目的・障害を外しました。内容は再追加すると表示されます'); break;
+    }
+    case 'add-arc': {
+      var ap=w.people.find(function(x){return x.id===id}); if(!ap)break;
+      checkpoint(); if(!ap.arc)ap.arc={}; ap.arcShown=true; saveWorkSoon(w); render();
+      var fa=(w.schema.arc||[])[0]; if(fa)focusSoon('#a-'+id+'-'+fa.id); break;
+    }
+    case 'remove-arc': {
+      var rp=w.people.find(function(x){return x.id===id}); if(!rp)break;
+      checkpoint(); rp.arcShown=false; saveWorkSoon(w); render();
+      toast('アークを外しました。内容は再追加すると表示されます'); break;
+    }
 
     case 'box-filter': S.boxFilter = v; render(); break;
     case 'add-scene': addScene(v); break;
@@ -6097,17 +6129,10 @@ function pdfBasic(P, w){
         continue;
       }
       if(F[i].w === 'arrow'){
-        /* 1.82：始まりの状態 → 終わりの状態。人物のアークのPDFと同じく横に並べて「→」でつなぐ（下の線は引かない） */
-        run = []; while(i < F.length && F[i].w === 'arrow') run.push(F[i++]);
-        var AW = 8.2, colW = (wd - AW * (run.length - 1)) / run.length, hmax = 0;
-        run.forEach(function(f){ hmax = Math.max(hmax, P.fieldH(f.label, getPath(w, ['basic', f.id]), colW - 2)); });
-        P.need(hmax); var top = P.getY(), yb = top;
-        run.forEach(function(f, j){
-          var xx = x + j * (colW + AW);
-          P.setY(top); P.field(f.label, getPath(w, ['basic', f.id]), {x:xx, w:colW - 2, after:0, cols:true}); yb = Math.max(yb, P.getY());
-          if(j < run.length - 1) P.put('→', xx + colW + AW / 2 - 0.6, top + P.lh(7.5) + 0.3, 10, P.C.faint, false, 'center');
-        });
-        P.setY(yb + 4);
+        run=[]; while(i<F.length && F[i].w==='arrow')run.push(F[i++]);
+        if(x===P.ML){
+          P.space(-1); P.cells(run.map(function(f){return [f.label,getPath(w,['basic',f.id])]}),run.map(function(){return 1}),wd); P.space(3);
+        }else run.forEach(function(f){P.field(f.label,getPath(w,['basic',f.id]),{x:x,w:wd,cols:true})});
         continue;
       }
       var f = F[i++]; P.field(isMemoOnly(g) ? '' : f.label, getPath(w, ['basic', f.id]), {x:x, w:wd, cols:true});
@@ -6192,21 +6217,15 @@ function pdfPeople(P, w, photos){
       var bf = f.link && linkField(w.schema.basic, f.link);
       P.row(bf ? f.label + '（基本画面と連動）' : f.label, pv(f)); return '';
     });
-    if(p.arc && hasProfile(p)){
-      P.head('アーク', {size:10.5, before:8, keep:14});
-      /* 1.76：アプリの広い画面と同じく、欄を横に並べて「→」でつなぐ。間に線は引かず、最後に細い線を1本 */
-      var af = w.schema.arc || [];
-      if(af.length){
-        var AW = 8.2, colW = (P.CW - AW * (af.length - 1)) / af.length;
-        var hmax = 0; af.forEach(function(f){ hmax = Math.max(hmax, P.fieldH(f.label, getPath(p, ['arc', f.id]), colW - 2)); });
-        P.need(hmax + 4); var top = P.getY() + 1.3, yb = top;
-        af.forEach(function(f, i){
-          var x = P.ML + i * (colW + AW);
-          P.setY(top); P.field(f.label, getPath(p, ['arc', f.id]), {x:x, w:colW - 2, after:0, cols:true}); yb = Math.max(yb, P.getY());
-          if(i < af.length - 1) P.put('→', x + colW + AW / 2 - 0.6, top + P.lh(7.5) + 0.3, 10, P.C.faint, false, 'center');
-        });
-        P.setY(yb + 1.4); P.hline(P.ML, P.ML + P.CW, P.getY(), P.C.hair, 0.25);
-      }
+    var gf=personGoalFields(w);
+    if(gf.length && personGoalsVisible(w,p)){
+      P.head('目的・障害',{size:10.5,before:8,keep:14});
+      P.cells(gf.map(function(f){return [f.label,personFieldValue(w,p,f)]}),gf.map(function(){return 1}),P.CW,[4.5,1.4]);
+    }
+    var af=w.schema.arc||[];
+    if(af.length && personArcVisible(p)){
+      P.head('アーク',{size:10.5,before:8,keep:14});
+      P.cells(af.map(function(f){return [f.label,getPath(p,['arc',f.id])]}),af.map(function(){return 1}),P.CW,[4.5,1.4]);
     }
   });
 }
