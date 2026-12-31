@@ -245,15 +245,21 @@ with sync_playwright() as p:
         for i,field in enumerate(goals.locator('textarea').all()+arc.locator('textarea').all()):
             assert field.get_attribute('rows')=='1' and field.get_attribute('placeholder') in [None,'']
             field.fill(vals[i])
-        if w==390:
-            for section in [goals,arc]:
-                a,b=section.locator('.kp-s').all()[:2]
-                assert b.bounding_box()['y']>a.bounding_box()['y']
-        else:
-            for section in [goals,arc]:
-                a,b=section.locator('.kp-s').all()[:2]
-                assert abs(b.bounding_box()['y']-a.bounding_box()['y'])<1
-                assert b.evaluate("e=>getComputedStyle(e).borderLeftWidth")=='1px'
+        # Capture all coordinates from a single DOM frame. WebKit may scroll
+        # after the last textarea is filled, so separate viewport-relative
+        # bounding_box calls can otherwise report different scroll offsets.
+        for section in [goals,arc]:
+            geometry=section.evaluate("""el=>{
+              const row=el.querySelector('.kp-option-row');
+              return {viewport:innerWidth,direction:getComputedStyle(row).flexDirection,
+                cells:[...row.children].map(c=>{const r=c.getBoundingClientRect();
+                  return {x:r.x,y:r.y,left:getComputedStyle(c).borderLeftWidth}})};
+            }""")
+            a,b=geometry['cells'][:2]
+            if w==390:
+                assert geometry['direction']=='column' and b['y']>a['y'],geometry
+            else:
+                assert geometry['direction']=='row' and abs(b['y']-a['y'])<1 and b['x']>a['x'] and b['left']=='1px',geometry
         before=state();assert before['goals']==vals[:2] and before['arc']==vals[2:],before
         assert '目的・障害' in ev('T.personOptionalPdf()') and 'アーク' in ev('T.personOptionalPdf()')
         goals.locator('[data-act="remove-goals"]').click()
